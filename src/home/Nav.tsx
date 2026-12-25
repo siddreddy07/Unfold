@@ -4,7 +4,7 @@ import './nav.css';
 
 const LINKS = [
   { id: 'explain', label: 'Explain' },
-  { id: 'teachers', label: 'Teachers' },
+  { id: 'creases', label: 'Creases' },
   { id: 'hand', label: 'Hand' },
   { id: 'boards', label: 'Boards' },
   { id: 'works', label: 'Your AI' },

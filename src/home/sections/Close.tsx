@@ -18,7 +18,7 @@ export function Close() {
         <nav aria-label="Features">
           <h3>Features</h3>
           <button type="button" onClick={() => goTo('explain')}>Explain</button>
-          <button type="button" onClick={() => goTo('teachers')}>Teachers</button>
+          <button type="button" onClick={() => goTo('creases')}>Creases</button>
           <button type="button" onClick={() => goTo('hand')}>Hand drawing</button>
           <button type="button" onClick={() => goTo('boards')}>Your boards</button>
         </nav>

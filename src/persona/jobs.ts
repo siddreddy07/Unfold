@@ -78,9 +78,9 @@ export async function addVideo(teacher: Teacher, url: string): Promise<void> {
     tell(`${name} has learned from ${more.length + 1} videos.`);
   } catch (error) {
     if (signal.aborted) return;
-    report('Teachers', `adding a video: ${SAYS[jobs.find((j) => j.id === id)?.stage ?? 'checking'].toLowerCase()}`, error);
+    report('Creases', `adding a video: ${SAYS[jobs.find((j) => j.id === id)?.stage ?? 'checking'].toLowerCase()}`, error);
     update(id, { problem: (error as Error).message, needsKey: error instanceof CardError && error.needsKey });
-    tell(`${name}: that video did not go through. Open Teachers to see why.`);
+    tell(`${name}: that video did not go through. Open Creases to see why.`);
   }
 }
 
@@ -99,9 +99,9 @@ export async function restyle(teacher: Teacher): Promise<void> {
     tell(`${name}'s style is read.`);
   } catch (error) {
     if (control.signal.aborted) return;
-    report('Teachers', 'reading their style', error);
+    report('Creases', 'reading their style', error);
     update(id, { problem: (error as CardError).message, needsKey: error instanceof CardError && error.needsKey });
-    tell(`${name}'s style could not be read. Open Teachers to see why.`);
+    tell(`${name}'s style could not be read. Open Creases to see why.`);
   }
 }
 
@@ -123,8 +123,8 @@ export async function startJob({ id, name, face, url, createdAt }: Spec): Promis
       const card = await readStyle(saved ? texts(saved) : [learned.transcript.text], signal);
       if (!signal.aborted) await patchTeacher(id, { card });
     } catch (error) {
-      report('Teachers', 'reading their style', error);
-      note = error instanceof CardError && error.needsKey ? ' Add an AI key to read their style.' : ' Their style can be read from Teachers.';
+      report('Creases', 'reading their style', error);
+      note = error instanceof CardError && error.needsKey ? ' Add an AI key to read their style.' : ' Their style can be read from Creases.';
     }
     if (signal.aborted) return;
     cancelJob(id);
@@ -132,9 +132,9 @@ export async function startJob({ id, name, face, url, createdAt }: Spec): Promis
   } catch (error) {
     if (signal.aborted) return;
     const failed = error as PipelineError;
-    report('Teachers', SAYS[jobs.find((j) => j.id === id)?.stage ?? 'checking'].toLowerCase(), failed);
+    report('Creases', SAYS[jobs.find((j) => j.id === id)?.stage ?? 'checking'].toLowerCase(), failed);
     const wait = failed.retryAt ? ` Ready in ${Math.max(1, Math.ceil((failed.retryAt - Date.now()) / 1000))} s.` : '';
     update(id, { problem: failed.message + wait });
-    tell(`${name} could not be learned. Open Teachers to see why.`);
+    tell(`${name} could not be learned. Open Creases to see why.`);
   }
 }

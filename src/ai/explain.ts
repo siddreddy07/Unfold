@@ -97,7 +97,7 @@ async function lesson(trail: { step: string }, editor: Editor, boardId: string, 
   const control = (narrator.abort = new AbortController());
   const gone = () => control.signal.aborted || editor.opened !== board;
 
-  trail.step = 'loading the teacher';
+  trail.step = 'loading the Crease';
   const teacher = await chosenTeacher();
   const like = teacher ? manner(teacher) : '';
   // Written once for a diagram and a teacher. "New script" is the only thing that pays again.

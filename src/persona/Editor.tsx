@@ -31,7 +31,7 @@ export function TeacherEditor({ teacher, onSave, onClose }: { teacher?: Teacher;
   };
 
   return (
-    <Dialog title={teacher ? `Edit ${teacher.name}` : 'New teacher'} className="teacher-editor" onClose={onClose}>
+    <Dialog title={teacher ? `Edit ${teacher.name}` : 'New Crease'} className="teacher-editor" onClose={onClose}>
       <form onSubmit={submit}>
         <div className="sitter">
           <FaceArt name={name} face={face} size={96} live interactive />
@@ -61,7 +61,7 @@ export function TeacherEditor({ teacher, onSave, onClose }: { teacher?: Teacher;
         </fieldset>
         <button type="submit" className="btn primary" disabled={!ready}>
           {!same && <Icon name="play" size={13} />}
-          {same ? 'Save' : kept ? 'Fetch transcript' : teacher ? 'Learn from this video' : 'Create teacher'}
+          {same ? 'Save' : kept ? 'Fetch transcript' : teacher ? 'Learn from this video' : 'Create Crease'}
         </button>
       </form>
     </Dialog>

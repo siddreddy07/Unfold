@@ -52,9 +52,9 @@ export function Teacher() {
   const said = theirs ? words(answer(now.habits, on)) : words(PLAIN);
 
   return (
-    <section id="teachers" className="h-screen h-teacher" ref={box} data-theirs={theirs} data-still={clock.paused || undefined}>
-      <h2>Explain it like your teacher</h2>
-      <p className="h-sub">Paste their YouTube lessons. It picks up how they talk, never their voice.</p>
+    <section id="creases" className="h-screen h-teacher" ref={box} data-theirs={theirs} data-still={clock.paused || undefined}>
+      <h2>Creases</h2>
+      <p className="h-sub"><b>Explain it like your teacher.</b> From their YouTube lessons, how they talk, never their voice.</p>
 
       <div className="h-river">
         <div className="h-rows" aria-hidden="true" key={who}>

@@ -13,7 +13,7 @@ A whiteboard for desktop browsers. Draw with a mouse and keyboard, with your han
 - Three dark canvases (Graphite, Chalkboard, Midnight).
 - Voice diagrams: hold `` ` `` and describe a flow or an architecture.
 - Explain: press `X` and the board is explained with captions, and a voice if you run the helper.
-- Teachers: explanations in the style of a teacher, learned from the captions of their YouTube videos.
+- Creases: explanations in the style of a teacher, learned from the captions of their YouTube videos.
 - Press `?` for shortcuts.
 
 ## Set up
@@ -40,13 +40,13 @@ pip install edge-tts youtube-transcript-api
 | Helper | Alone | What it does |
 |---|---|---|
 | Voice, port 5050 | `npm run voice` | Speaks explanations. Without it they play as captions only. |
-| Captions, port 5051 | `npm run transcripts` | Reads YouTube captions for teachers. |
+| Captions, port 5051 | `npm run transcripts` | Reads YouTube captions for Creases. |
 
 Both use unofficial services that can change or be blocked without notice. The voice uses [edge-tts](https://pypi.org/project/edge-tts/), which is not an official Microsoft API.
 
 ### AI
 
-Voice diagrams, Explain and Teachers need the internet and one of:
+Voice diagrams, Explain and Creases need the internet and one of:
 
 - an API key from Groq, Gemini, OpenRouter, Claude or OpenAI, typed into the app, or
 - [OpenCode](https://opencode.ai) running on your computer. `npm run dev` can start it for you.
@@ -64,10 +64,10 @@ Voice diagrams, Explain and Teachers need the internet and one of:
 
 Drawing and saving happen in your browser. Other things leave it only when you use these:
 
-- **AI features:** your words, the labels on the board and, for teachers, part of a video's captions go to the AI provider you choose.
+- **AI features:** your words, the labels on the board and, for Creases, part of a video's captions go to the AI provider you choose.
 - **Speech:** recognised on your computer where the browser supports it. Online recognition is used only if you allow it, and then your voice goes to Google or Microsoft.
 - **Voice helper:** caption sentences are sent to Microsoft to be spoken.
-- **Teachers:** the video is looked up on YouTube.
+- **Creases:** the video is looked up on YouTube.
 - **Camera:** off until you turn it on (`C`). Frames are processed in memory and are never saved or sent. The preview shows you as you are, so hide it (`Shift+C`) before sharing your screen.
 
 ## Build and host

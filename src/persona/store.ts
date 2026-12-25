@@ -43,7 +43,7 @@ export async function saveTeacher(teacher: Teacher): Promise<Roster> {
     const same = old.video.id === teacher.video.id;
     return write(teachers.with(at, { rules: old.rules, card: same ? old.card : undefined, more: same ? old.more : undefined, ...teacher }), picked);
   }
-  if (teachers.length >= MAX_TEACHERS) throw new Error(`You can keep ${MAX_TEACHERS} teachers. Delete one first.`);
+  if (teachers.length >= MAX_TEACHERS) throw new Error(`You can keep ${MAX_TEACHERS} Creases. Delete one first.`);
   return write([...teachers, teacher], teacher.id);
 }
 

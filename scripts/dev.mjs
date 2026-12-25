@@ -24,7 +24,7 @@ const options = new Command()
   .option('--ask', 'ask which AI again')
   .option('--port <number>', 'port for the app', '5173')
   .option('--no-voice', 'do not start the voice for explanations')
-  .option('--no-captions', 'do not start the YouTube captions helper for teachers')
+  .option('--no-captions', 'do not start the YouTube captions helper for Creases')
   .option('--new-password', 'make a new OpenCode password')
   .parse()
   .opts();

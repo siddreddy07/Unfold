@@ -20,7 +20,7 @@ type Entry = [string, ReactNode];
 const K2 = (...keys: string[]) => <>{keys.map((k) => <K key={k}>{k}</K>)}</>;
 const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   { name: 'Start', where: <>Unfold is a whiteboard you can draw on, talk to and listen to. It runs in the browser on your own computer, with no account. Drawing and saving work without internet.</>, items: [
-    ['What you need', <>A computer with a keyboard. Install Node.js to run Unfold, and Python if you want spoken explanations and teachers. To speak your diagrams, your browser needs built-in speech recognition.</>],
+    ['What you need', <>A computer with a keyboard. Install Node.js to run Unfold, and Python if you want spoken explanations and Creases. To speak your diagrams, your browser needs built-in speech recognition.</>],
     ['Setting it up', <>Open a terminal in the Unfold folder and install it once.<Cmd>npm install</Cmd><Cmd>pip install edge-tts youtube-transcript-api</Cmd></>],
     ['Running it', <>This one command starts the app and its helpers. The first time, it asks which AI you will use, then shows the address to open.<Cmd>npm run dev</Cmd></>],
   ] },
@@ -49,9 +49,9 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
     ['Replaying', <>The script is saved with the board, so playing it again costs nothing. Press <b>New script</b> only when you want it written again.</>],
     ['No sound', <>If you see the words but hear nothing, the voice helper is not running. Starting Unfold with <code>npm run dev</code> starts it.</>],
   ] },
-  { name: 'Teachers', where: <>If there is someone whose lessons you follow easily, explanations can use their words and pace. It does not copy their voice. Open it with the teacher button at the top.</>, items: [
-    ['Adding a teacher', <>Paste a YouTube link, give them a name and pick a face. The video needs captions and must be 15 minutes or shorter. You can keep 3 teachers, each learned from up to 3 videos.</>],
-    ['Using one', <>Choose a teacher and press Explain as usual. Choose them again to go back to the normal way.</>],
+  { name: 'Creases', where: <>A Crease is one person’s way of teaching. If there is someone whose lessons you follow easily, explanations can use their words and pace. It does not copy their voice. Open it with the Creases button at the top.</>, items: [
+    ['Adding a Crease', <>Paste a YouTube link, give them a name and pick a face. The video needs captions and must be 15 minutes or shorter. You can keep 3 Creases, each learned from up to 3 videos.</>],
+    ['Using one', <>Choose a Crease and press Explain as usual. Choose them again to go back to the normal way.</>],
     ['Correcting them', <>You can see what was learned: how they open and explain and the phrases they repeat. Remove anything wrong, or press <b>Read again</b>.</>],
     ['Your own rules', <>Write up to 10 lines of what they should always or never do. Your rules come before what was learned.</>],
   ] },

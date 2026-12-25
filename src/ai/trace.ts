@@ -1,7 +1,7 @@
 /** What went wrong, where. Kept in this browser only, and shown under History. */
 import { getSetting, setSetting } from '../storage/db';
 
-export type Feature = 'Explain' | 'Hold to talk' | 'Teachers' | 'App';
+export type Feature = 'Explain' | 'Hold to talk' | 'Creases' | 'App';
 export interface Problem { at: number; feature: Feature; step: string; message: string }
 
 const KEPT = 50;

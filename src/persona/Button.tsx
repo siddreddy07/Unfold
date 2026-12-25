@@ -13,9 +13,9 @@ export function TeacherButton({ onClick }: { onClick(): void }) {
   const busy = jobs.find((j) => !j.problem);
   const chosen = roster?.teachers.find((t) => t.id === roster.picked);
   return (
-    <button className="bar-btn" aria-label={busy ? `Teachers: learning ${busy.name}` : chosen ? `Teachers: ${chosen.name} is teaching` : 'Teachers'} onClick={onClick}>
+    <button className="bar-btn" aria-label={busy ? `Creases: learning ${busy.name}` : chosen ? `Creases: ${chosen.name} is teaching` : 'Creases'} onClick={onClick}>
       {busy ? <LearningArt name={busy.name} face={busy.face} size={22} stage={busy.stage} /> : chosen ? <FaceArt name={chosen.name} face={chosen.face} size={22} /> : <Icon name="teacher" size={18} />}
-      <Tip name={busy ? `Learning ${busy.name}` : chosen ? `Teacher: ${chosen.name}` : 'Teachers'} />
+      <Tip name={busy ? `Learning ${busy.name}` : chosen ? `Crease: ${chosen.name}` : 'Creases'} />
     </button>
   );
 }

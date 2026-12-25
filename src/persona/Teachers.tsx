@@ -31,13 +31,13 @@ export function Teachers({ onClose }: { onClose(): void }) {
   const taken = teachers.length + coming.length;
 
   return (
-    <Dialog title="Teachers" className="teacher-room" onClose={onClose}>
+    <Dialog title="Creases" className="teacher-room" onClose={onClose}>
     <div className="teachers">
       <MiniSeats teachers={teachers} coming={coming} jobs={jobs} picked={picked} onPick={(id) => void run(pickTeacher(id))} onAdd={() => setEditing('new')} />
-      <p className="lead">{chosen ? `Explain on your board now talks like ${chosen.name}. Choose them again to go back to the usual way.` : 'A teacher makes Explain talk the way one person does, learned from a video of theirs.'}</p>
+      <p className="lead">{chosen ? `Explain on your board now talks like ${chosen.name}. Choose them again to go back to the usual way.` : 'A Crease is one person’s way of teaching, learned from a video of theirs. With one chosen, Explain talks the way they do.'}</p>
       {problem && <p className="problem" role="alert">{problem}</p>}
 
-      <ul className="seats" aria-label="Your teachers">
+      <ul className="seats" aria-label="Your Creases">
         {Array.from({ length: MAX_TEACHERS }, (_, i) => {
           const t = teachers[i];
           const job = t ? jobs.find((j) => j.id === t.id) : coming[i - teachers.length];
@@ -71,7 +71,7 @@ export function Teachers({ onClose }: { onClose(): void }) {
                 {/* Only the first free seat asks, so the page has one thing to do. */}
                 <button onClick={() => setEditing('new')} disabled={i > taken}>
                   <Icon name="plus" size={22} />
-                  <span>{i === taken ? 'Add a teacher' : 'Free seat'}</span>
+                  <span>{i === taken ? 'Add a Crease' : 'Free seat'}</span>
                 </button>
               </li>
             );

@@ -96,14 +96,14 @@ export function MiniSeats({ teachers, coming, jobs, picked, onPick, onAdd }: {
   };
 
   return (
-    <div className="mini" ref={bar} role="group" aria-label="Switch teacher">
+    <div className="mini" ref={bar} role="group" aria-label="Switch Crease">
       {Array.from({ length: MAX_TEACHERS }, (_, i) => {
         const t = teachers[i];
         const job = t ? jobs.find((j) => j.id === t.id) : coming[i - teachers.length];
         const who = t ?? job;
         if (!who) {
           const next = i === teachers.length + coming.length;
-          const label = next ? 'Add a teacher' : 'Free seat';
+          const label = next ? 'Add a Crease' : 'Free seat';
           return (
             <button key={i} className="free" aria-label={label} disabled={i > teachers.length + coming.length} onClick={onAdd}>
               <span><Icon name="plus" size={16} /></span>

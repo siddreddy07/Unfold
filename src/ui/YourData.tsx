@@ -84,7 +84,7 @@ export function YourData({ session, onClose, onError }: { session: Session; onCl
       <h3>Everything</h3>
       <ul>
         <li>
-          <div><b>Boards, history, teachers, keys and settings</b><small>Unfold starts again as new. This cannot be undone.</small></div>
+          <div><b>Boards, history, Creases, keys and settings</b><small>Unfold starts again as new. This cannot be undone.</small></div>
           {erase('all', 'Delete everything', async () => {
             await session.close();
             await wipe();

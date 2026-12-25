@@ -14,7 +14,7 @@ function Teacher() {
   const [rule, setRule] = useState('');
   return (
     <>
-      <p className="m-title">How your teacher teaches
+      <p className="m-title">A Crease: how they teach
         <button type="button" onClick={() => setPhrases(PHRASES)}>Read again</button></p>
       <p className="m-label">Keeps saying</p>
       <ul className="m-chips">
@@ -276,7 +276,7 @@ function Hand() {
   );
 }
 
-const DEMOS: Record<string, () => JSX.Element> = { Canvas: Board, Talk, 'AI settings': Settings, Explain: Player, Teachers: Teacher, Hand, History };
+const DEMOS: Record<string, () => JSX.Element> = { Canvas: Board, Talk, 'AI settings': Settings, Explain: Player, Creases: Teacher, Hand, History };
 
 export const hasDemo = (topic: string) => topic in DEMOS;
 

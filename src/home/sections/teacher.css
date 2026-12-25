@@ -1,6 +1,7 @@
 .h-teacher { position: relative; isolation: isolate; overflow: clip; align-items: center; text-align: center; gap: 0; padding-bottom: 24px; }
-.h .h-teacher h2 { max-width: 16ch; font-size: clamp(34px, min(4.8vw, 8svh), 68px); line-height: 1.04; }
-.h .h-teacher .h-sub { margin-top: 14px; font-size: 17px; }
+.h .h-teacher h2 { font-size: clamp(34px, min(4.8vw, 8svh), 68px); line-height: 1.04; }
+.h .h-teacher .h-sub { max-width: 44em; margin-top: 8px; font-size: 16px; }
+.h-teacher .h-sub b { font-weight: 600; color: var(--ink); }
 
 /* Their lessons, running past in huge type. */
 .h-river { position: relative; flex: 1; min-height: 260px; width: 100vw; display: grid; place-items: center; }
@@ -63,7 +64,7 @@
 }
 @media (max-width: 640px) {
   .h .h-teacher h2 { font-size: clamp(28px, 8vw, 34px); }
-  .h .h-teacher .h-sub { margin-top: 8px; font-size: 15px; }
+  .h .h-teacher .h-sub { margin-top: 6px; font-size: 14px; }
   .h-river { height: 214px; }
   .h-rows { font-size: 30px; }
   .h .h-teacher .h-answer { min-height: 4.2em; font-size: 17px; }
