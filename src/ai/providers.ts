@@ -15,7 +15,7 @@ interface Provider {
 
 export const PROVIDERS: Record<ProviderId, Provider> = {
   groq: { name: 'Groq', model: 'openai/gpt-oss-20b', base: 'https://api.groq.com/openai/v1', keys: 'console.groq.com/keys', note: 'Very fast. Has a free tier with tight limits.', extra: { reasoning_effort: 'low', include_reasoning: false } },
-  opencode: { name: 'OpenCode', model: 'deepseek-v4.1-flash-free', base: 'http://127.0.0.1:4096', keys: 'the server you start', note: 'Free models, no account. Needs OpenCode running on this computer, and takes a few seconds. Some free models keep what you send.' },
+  opencode: { name: 'OpenCode', model: 'hy4-flash-free', base: 'http://127.0.0.1:4096', keys: 'the server you start', note: 'Free models, no account. Needs OpenCode running on this computer, and takes a few seconds. Some free models keep what you send.' },
   gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keys: 'aistudio.google.com/apikey', note: 'Has a free tier. On it, Google uses what you send to improve its products.', extra: { reasoning_effort: 'low' } },
   openrouter: { name: 'OpenRouter', model: 'google/gemma-4-26b-a4b-it:free', base: 'https://openrouter.ai/api/v1', keys: 'openrouter.ai/keys', note: 'Models ending in :free cost nothing, with about 50 requests a day. Free models may log what you send.' },
   claude: { name: 'Claude', model: 'claude-haiku-5-5', keys: 'console.anthropic.com', note: 'Paid.' },
