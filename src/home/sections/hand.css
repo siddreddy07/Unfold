@@ -1,0 +1,25 @@
+.h-hand { align-items: center; text-align: center; gap: 0; padding-bottom: 24px;
+  background: radial-gradient(55% 42% at 55% 58%, rgb(45 88 204 / 0.17), transparent 75%); }
+.h .h-hand h2 { font-size: clamp(38px, min(6vw, 10svh), 86px); }
+.h .h-hand .h-sub { margin-top: 14px; font-size: 18px; }
+.h-hand canvas { flex: 1; min-height: 0; width: 100%; margin-block: 16px; display: block; }
+.h-gestures { position: relative; width: 100%; display: flex; justify-content: center; gap: clamp(4px, 3vw, 48px); }
+.h-gestures > button[aria-pressed] { display: flex; flex-direction: column; min-height: 56px; padding: 10px 6px; border: 0; border-top: 2px solid rgb(255 255 255 / 0.12); background: none; font: inherit; color: #8f9096; cursor: pointer; width: 200px; transition: color 250ms var(--ease-out), border-color 250ms var(--ease-out); }
+.h-gestures b { font-weight: 650; font-size: 17px; }
+.h-gestures i { font-style: normal; font-size: 14px; }
+.h-gestures > button[aria-pressed='true'] { color: #fff; border-color: var(--brand-lit); }
+.h-gestures button:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 3px; }
+.h-gestures .h-pause { position: absolute; right: 0; bottom: 4px; }
+@media (max-width: 1100px) {
+  .h-hand canvas { flex: none; height: 340px; margin-block: 12px; }
+  .h-gestures { gap: 8px; align-items: flex-start; }
+  .h-gestures > button[aria-pressed] { flex: 1; min-width: 0; width: auto; max-width: 220px; padding-inline: 2px; }
+  .h-gestures .h-pause { position: static; flex: none; }
+}
+@media (max-width: 640px) {
+  .h .h-hand h2 { font-size: clamp(28px, 8vw, 36px); }
+  .h .h-hand .h-sub { margin-top: 8px; font-size: 15px; }
+  .h-hand canvas { height: 264px; margin-block: 4px; }
+  .h-gestures b { font-size: 13px; line-height: 1.35; }
+  .h-gestures i { font-size: 11.5px; line-height: 1.35; }
+}

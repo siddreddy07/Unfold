@@ -1,0 +1,58 @@
+.h-close { position: relative; isolation: isolate; overflow: clip; min-height: 100svh; display: flex; flex-direction: column; gap: clamp(36px, 6svh, 72px); padding: 112px var(--edge) 24px; }
+.h-close::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(70% 36% at 50% 88%, rgb(45 88 204 / 0.34), transparent 72%); }
+/* The closing line, said and then written out by hand. */
+.h-last { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.h .h-last h2 { margin: 0; width: 100%; font-size: clamp(42px, min(7vw, 11svh), 104px); line-height: 1; }
+.h-line-said { display: block; }
+.h-line-said span { display: inline-block; animation: h-said 500ms var(--ease-out) both; }
+.h-line-said span + span { margin-left: 0.25em; animation-delay: 220ms; }
+.h-line svg { display: block; width: min(100%, 8.6em); margin: 0 auto; overflow: visible; }
+.h-line text { font: 100px 'Gloria Hallelujah', cursive; letter-spacing: 0; text-anchor: middle; fill: #fff; stroke: #7ea2ff; stroke-width: 1.6; stroke-dasharray: 420; animation: h-write 1600ms 500ms cubic-bezier(0.4, 0, 0.3, 1) both, h-inked 600ms 1700ms both; }
+.h-line path { fill: none; stroke: #5a84f2; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; animation: h-under 600ms 1900ms var(--ease-out) both; }
+@keyframes h-said { from { opacity: 0; translate: 0 0.3em; filter: blur(8px); } }
+@keyframes h-write { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+@keyframes h-inked { from { fill: transparent; } }
+@keyframes h-under { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } }
+/* Held back until the line is on screen. */
+.h-line[data-wait] * { animation-play-state: paused !important; }
+.h-last .h-button { margin-top: 40px; border-radius: 999px; padding-inline: 38px; }
+.h .h-last p { margin: 14px 0 0; font-size: 14px; color: #8f9096; }
+@media (prefers-reduced-motion: reduce) { .h-line-said span, .h-line text, .h-line path { animation: none; } }
+.h-cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; padding-top: 28px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1); }
+.h .h-cols > p { max-width: 17em; }
+.h-cols nav { display: flex; flex-direction: column; align-items: flex-start; }
+.h .h-cols h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0; color: #8f9096; }
+.h-cols nav a, .h-cols nav button { display: inline-flex; align-items: center; min-height: 34px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+@media (hover: hover) { .h-cols nav a:hover, .h-cols nav button:hover { color: var(--brand-lit); } }
+/* The logo: its three panels, and the name in the page's own lettering. */
+.h .h-fold { margin: auto 0 0; display: flex; align-items: baseline; justify-content: center; font-size: min(20vw, 290px, 36svh); font-weight: 650; letter-spacing: -0.055em; line-height: 1.15; color: var(--ink); white-space: nowrap; }
+/* Drawn as tall as a capital, standing on the same baseline as the rest of the word. Only
+   transforms and opacity move, so the fold never lays the page out again. */
+.h-logo-box { position: relative; z-index: 1; flex: none; width: 0.538em; height: 0.74em; margin-right: 0.415em; will-change: transform; }
+.h-logo-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.h-u { display: block; transform-origin: 0 50%; will-change: transform, opacity; }
+.h-rest { display: block; will-change: transform; }
+.h-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 13px; color: #8f9096; }
+@media (max-width: 640px) {
+  .h-close { padding-top: 88px; }
+  .h-last .h-button { width: 100%; }
+  .h-cols { grid-template-columns: 1fr 1fr; }
+  .h-cols > p { grid-column: 1 / -1; }
+  .h-cols nav a, .h-cols nav button { min-height: 44px; }
+}
+
+
+/* Phones and tablets: the closing screen is as tall as what is in it. */
+@media (max-width: 1100px) {
+  .h-close { min-height: 0; gap: 32px; padding-top: 80px; }
+  .h-last .h-button { margin-top: 20px; }
+  .h-cols { padding-top: 16px; }
+  .h-cols nav a, .h-cols nav button { min-height: 44px; min-width: 44px; }
+  .h .h-fold { margin-top: 0; }
+}
+@media (max-width: 640px) {
+  .h-close { gap: 24px; padding: 72px 16px 20px; }
+  .h .h-cols > p { display: none; }
+  .h-cols { gap: 0 16px; }
+  .h-legal { font-size: 12px; }
+}

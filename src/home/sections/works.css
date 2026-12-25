@@ -1,0 +1,59 @@
+.h-screen.h-works { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 0 32px; overflow: clip; padding-block: 96px 32px; }
+.h-works-text { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.h .h-works h2 { font-size: clamp(40px, min(5.4vw, 9svh), 80px); line-height: 1; }
+.h-works-now { margin-top: 40px; min-height: 120px; animation: h-note 800ms var(--ease-out) both; }
+.h-works-now b { font-size: 15px; font-weight: 600; color: var(--brand-lit); }
+.h .h-works-now p { margin-top: 6px; max-width: 22em; font-size: 20px; line-height: 1.45; }
+@keyframes h-note { from { opacity: 0; translate: 0 10px; } }
+.h-works-foot { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+.h-works-foot .h-pause { position: static; }
+.h-doclink { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); font-weight: 600; }
+@media (hover: hover) { .h-doclink:hover { background: rgb(255 255 255 / 0.07); } }
+
+/* Names set huge on a slowly turning drum: the one facing you is lit, the others roll away above and below. */
+.h-drum { --step: clamp(76px, 15svh, 150px); position: relative; min-height: 0; margin: 0; padding: 0; list-style: none; perspective: 1100px; transform-style: preserve-3d;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.h-drum li { position: absolute; left: 0; right: 0; top: 50%; height: var(--step); margin-top: calc(var(--step) / -2); display: flex; align-items: center; transform-origin: 0 50%;
+  transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -24deg)) translateX(calc(var(--d) * var(--d) * 26px)) scale(calc(1 - (var(--d) * var(--d)) * 0.06));
+  transition: transform 1300ms cubic-bezier(0.7, 0, 0.15, 1), opacity 1300ms cubic-bezier(0.7, 0, 0.15, 1); }
+.h-drum li[data-d='-2'], .h-drum li[data-d='2'] { opacity: 0.12; }
+.h-drum li[data-d='-1'], .h-drum li[data-d='1'] { opacity: 0.3; }
+/* Under a mouse it can be taken and turned. */
+@media (pointer: fine) {
+  .h-drum, .h-drum button { cursor: grab; user-select: none; }
+  .h-drum[data-dragging], .h-drum[data-dragging] button { cursor: grabbing; }
+  .h-drum[data-dragging] li { transition: none; }
+}
+/* The one going round the back does it unseen. */
+.h-drum li[data-d='3'] { opacity: 0; transition: none; pointer-events: none; }
+.h-drum button { display: flex; align-items: center; gap: 0.3em; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: clamp(44px, min(8.4vw, 13svh), 124px); font-weight: 650; line-height: 1.15; letter-spacing: -0.05em; color: var(--ink); white-space: nowrap; }
+.h-drum button:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 6px; border-radius: 12px; }
+.h-drum img { width: 0.72em; height: 0.72em; flex: none; object-fit: contain; transition: filter 900ms var(--ease-out); }
+.h-drum button > span:last-child { padding-right: 0.06em; background: linear-gradient(105deg, #fff 0 35%, #9db8ff 50%, #fff 65%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* A sheen crosses the name as it arrives. */
+.h-drum button[aria-pressed='true'] > span:last-child { background-position: 0 0; transition: background-position 1800ms 500ms var(--ease-out); }
+.h-drum button[aria-pressed='true'] img { filter: drop-shadow(0 0 26px rgb(90 132 242 / 0.75)); }
+
+/* A tablet keeps the two columns, only shorter. */
+@media (max-width: 1100px) {
+  .h-screen.h-works { height: 460px; min-height: 0; padding-block: 76px 0; }
+  .h-drum { --step: 74px; }
+  .h-drum button { font-size: clamp(40px, 6.6vw, 72px); }
+  .h .h-works h2 { font-size: clamp(36px, 5.4vw, 60px); }
+  .h-works-now { margin-top: 24px; }
+  .h .h-works-now p { font-size: 17px; }
+}
+@media (max-width: 700px) {
+  .h-screen.h-works { display: flex; flex-direction: column; height: auto; gap: 0; }
+  .h-works-text { display: contents; }
+  .h .h-works h2 { text-align: center; }
+  .h .h-works h2 { font-size: clamp(27px, 7.8vw, 32px); }
+  .h .h-works h2 br { display: none; }
+  .h-drum { order: 1; flex: none; height: 196px; --step: 58px; }
+  .h-drum li { justify-content: center; transform-origin: 50% 50%; transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -24deg)) scale(calc(1 - (var(--d) * var(--d)) * 0.06)); }
+  .h-drum button { min-height: 50px; font-size: clamp(34px, 10vw, 56px); }
+  .h-works-now { order: 2; margin-top: 4px; min-height: 76px; text-align: center; }
+  .h .h-works-now p { margin-inline: auto; font-size: 14px; }
+  .h-works-foot { order: 3; justify-content: center; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .h-drum li, .h-drum img, .h-drum button > span:last-child { transition: none !important; } .h-works-now { animation: none; } }

@@ -1,0 +1,66 @@
+/* The notch: black, hanging from the top edge, with the app's concave corners and a light outside it. */
+.h-nav { position: fixed; z-index: 8; top: 0; left: 50%; translate: -50% 0; display: flex; align-items: center; height: 60px; padding: 0 9px 0 12px; border-radius: 0 0 26px 26px; background: #000; color: var(--ink); white-space: nowrap;
+  box-shadow: 0 0 0 1px rgb(120 150 240 / 0.16), 0 14px 40px -14px rgb(0 0 0 / 0.9);
+  transition: box-shadow 500ms var(--ease-out), height 500ms cubic-bezier(.22, 1.18, .36, 1); }
+.h-nav::before, .h-nav::after { content: ''; position: absolute; top: 0; width: 18px; height: 18px; pointer-events: none; }
+.h-nav::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 18px, #000 18.5px); }
+.h-nav::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 18px, #000 18.5px); }
+.h-nav:hover, .h-nav:focus-within { box-shadow: 0 0 0 1px rgb(120 150 240 / 0.45), 0 6px 26px rgb(39 86 210 / 0.55), 0 14px 70px 6px rgb(27 65 176 / 0.3); }
+
+.h-home { display: flex; align-items: center; min-height: 44px; }
+.h-home .h-ring { position: absolute; width: 38px; height: 38px; rotate: -90deg; fill: none; stroke: rgb(255 255 255 / 0.1); stroke-width: 2; }
+.h-home .h-arc { stroke: var(--brand-lit); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.h-home .h-navmark { flex: none; width: 18px; height: 17px; margin: 0 10px; overflow: visible; }
+.h-navmark g, .h-n3 { transition: transform 650ms var(--ease-out), fill 650ms; }
+/* Folded back on its hinge, under the middle panel; the pair that is left is centred in the ring. */
+.h-n3 { fill: #2f56c6; transform: translate(328px, 0) skewY(0deg) scaleX(1) translate(-328px, 0); }
+.h-nav[data-open='false'] .h-n3, .h-home:hover .h-n3, .h-home:focus-visible .h-n3 { fill: #132f88; transform: translate(328px, 0) skewY(-7.63deg) scaleX(-1) translate(-328px, 0); }
+.h-nav[data-open='false'] .h-navmark g, .h-home:hover .h-navmark g, .h-home:focus-visible .h-navmark g { transform: translateX(56px); }
+@media (prefers-reduced-motion: reduce) { .h-navmark g, .h-n3 { transition: none; } }
+.h-home b { overflow: hidden; margin-left: 6px; max-width: 0; opacity: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.04em; transition: max-width 550ms var(--ease-out), opacity 300ms; }
+.h-nav[data-open='true'] .h-home b { max-width: 90px; opacity: 1; }
+
+/* Where you are, shown only while the notch is closed. */
+.h-here { overflow: hidden; max-width: 130px; padding: 0 14px 0 12px; font-size: 14px; font-weight: 600; animation: h-here 500ms var(--ease-out); transition: max-width 550ms var(--ease-out), opacity 250ms, padding 550ms var(--ease-out); }
+@keyframes h-here { from { translate: 0 10px; opacity: 0; } }
+.h-nav[data-open='true'] .h-here { max-width: 0; padding: 0; opacity: 0; }
+
+.h-links { position: relative; display: flex; overflow: hidden; max-width: 0; opacity: 0; visibility: hidden; transition: max-width 600ms cubic-bezier(.22, 1.04, .36, 1), opacity 300ms, margin 600ms var(--ease-out), visibility 0s 600ms; }
+.h-nav[data-open='true'] .h-links { max-width: 640px; margin: 0 14px; opacity: 1; visibility: visible; transition: max-width 600ms cubic-bezier(.22, 1.04, .36, 1), opacity 400ms 120ms, margin 600ms var(--ease-out); }
+.h-links a, .h-links button { border: 0; background: none; font-family: inherit; cursor: pointer; }
+.h-links a, .h-links button { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; font-size: 14px; font-weight: 500; color: #9a9ca4; transition: color 250ms; }
+.h-links a:hover, .h-links button:hover, .h-links button[aria-current] { color: #fff; }
+.h-pill { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: rgb(90 132 242 / 0.16); box-shadow: inset 0 0 0 1px rgb(120 150 240 / 0.3); transition: translate 450ms cubic-bezier(.22, 1.18, .36, 1), width 450ms cubic-bezier(.22, 1.18, .36, 1), opacity 250ms; }
+.h-links a:focus-visible, .h-links button:focus-visible, .h-home:focus-visible, .h-cta:focus-visible, .h-burger:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 2px; border-radius: 999px; }
+
+.h-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--brand-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25); color: #fff; font-size: 14px; font-weight: 650; }
+/* A sheen crosses the button under the pointer. */
+.h-cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.32) 50%, transparent 65%); translate: -110% 0; }
+@media (hover: hover) { .h-cta:hover::after { translate: 110% 0; transition: translate 700ms var(--ease-out); } }
+.h-burger { display: none; }
+
+@media (max-width: 860px) {
+  .h-nav { width: min(420px, calc(100vw - 40px)); height: 58px; align-items: flex-start; flex-wrap: wrap; align-content: flex-start; padding-top: 7px; overflow: visible; }
+  .h-nav .h-home { order: 1; }
+  .h-nav .h-home b { max-width: 90px; opacity: 1; }
+  .h-here { display: none; }
+  .h-nav .h-cta { order: 2; margin-left: auto; height: 40px; margin-top: 2px; padding: 0 15px; }
+  .h-burger { order: 3; display: grid; place-content: center; gap: 6px; width: 44px; height: 44px; border: 0; background: none; cursor: pointer; }
+  .h-burger i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); transition: translate 300ms var(--ease-out), rotate 300ms var(--ease-out); }
+  .h-burger[aria-expanded='true'] i:first-child { translate: 0 4px; rotate: 45deg; }
+  .h-burger[aria-expanded='true'] i:last-child { translate: 0 -4px; rotate: -45deg; }
+  .h-nav .h-links, .h-nav[data-open='true'] .h-links { order: 4; flex-direction: column; width: 100%; max-width: none; margin: 8px 0 0; opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 0s 200ms; }
+  .h-nav[data-menu='true'] { height: 374px; }
+  .h-nav[data-menu='true'] .h-links { opacity: 1; visibility: visible; transition: opacity 350ms 150ms; }
+  .h-links a, .h-links button { min-height: 48px; font-size: 17px; }
+  .h-pill { display: none; }
+}
+@media (max-width: 360px) { .h-home b { display: none; } }
+@media (prefers-reduced-motion: reduce) { .h-nav, .h-nav *, .h-nav *::after { animation: none !important; transition: none !important; } }
+
+@media (max-width: 1100px) {
+  .h-home { min-width: 44px; }
+  .h-links a, .h-links button { min-height: 44px; }
+  .h-nav .h-cta { height: 44px; }
+}
+@media (max-width: 860px) { .h-nav .h-cta { margin-top: 0; } .h-links a, .h-links button { min-height: 48px; } }

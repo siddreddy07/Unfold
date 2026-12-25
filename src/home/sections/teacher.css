@@ -1,0 +1,73 @@
+.h-teacher { position: relative; isolation: isolate; overflow: clip; align-items: center; text-align: center; gap: 0; padding-bottom: 24px; }
+.h .h-teacher h2 { max-width: 16ch; font-size: clamp(34px, min(4.8vw, 8svh), 68px); line-height: 1.04; }
+.h .h-teacher .h-sub { margin-top: 14px; font-size: 17px; }
+
+/* Their lessons, running past in huge type. */
+.h-river { position: relative; flex: 1; min-height: 260px; width: 100vw; display: grid; place-items: center; }
+.h-rows { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.2em; rotate: -4deg; scale: 1.06; font-size: clamp(30px, min(5.4vw, 8svh), 78px); font-weight: 650; letter-spacing: -0.045em;
+  mask-image: radial-gradient(130px 130px at 50% 50%, transparent 60%, #000), linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-composite: intersect; }
+.h-row { display: flex; width: max-content; animation: h-run var(--speed) linear infinite; }
+.h-row:nth-child(2) { animation-direction: reverse; }
+.h .h-teacher .h-row p { margin: 0; padding-right: 0.5em; white-space: nowrap; line-height: 1.25; color: rgb(255 255 255 / 0.11); }
+.h-row em { font-style: normal; color: rgb(255 255 255 / 0.11); transition: color 900ms var(--ease-out), text-shadow 900ms var(--ease-out); }
+.h-teacher[data-theirs='true'] .h-row em { color: #8fafff; text-shadow: 0 0 34px #2d58cc; }
+@keyframes h-run { to { translate: -50% 0; } }
+
+.h-who { position: relative; }
+.h-halo { display: block; border-radius: 38px; filter: grayscale(1) brightness(0.55); scale: 0.86; transition: filter 700ms var(--ease-out), scale 700ms var(--ease-out), box-shadow 700ms var(--ease-out); }
+.h-teacher[data-theirs='true'] .h-halo { filter: none; scale: 1; box-shadow: 0 0 0 1px var(--brand-lit), 0 0 90px 6px #2d58cc; animation: h-arrive 700ms var(--ease-out); }
+@keyframes h-arrive { from { scale: 0.7; rotate: -10deg; } 60% { scale: 1.07; rotate: 3deg; } }
+/* The habits leave the captions and settle round the face. */
+.h-habit { position: absolute; left: 50%; top: 50%; padding: 8px 16px; border-radius: 999px; background: #10142a; box-shadow: inset 0 0 0 1px rgb(143 175 255 / 0.5), 0 8px 30px -8px #000; font-size: 15px; font-weight: 600; white-space: nowrap; color: #fff; cursor: pointer; pointer-events: none; border: 0; font-family: inherit;
+  opacity: 0; translate: -50% -50%; scale: 0.6; transition: opacity 500ms var(--ease-out), translate 900ms var(--ease-out), scale 900ms var(--ease-out); transition-delay: calc(var(--i) * 140ms); }
+.h-teacher[data-theirs='true'] .h-habit { opacity: 1; scale: 1; pointer-events: auto; }
+/* The app's own faded look for dead buttons must not bring these back. */
+.h-habit:disabled { opacity: 0; }
+.h-habit:hover { background: #1a2350; }
+.h-habit[aria-pressed='false'] { color: #6f7078; text-decoration: line-through; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+.h-habit:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
+.h-teacher[data-theirs='true'] .h-habit:nth-of-type(1) { translate: calc(-50% - 150px) calc(-50% - 52px); }
+.h-teacher[data-theirs='true'] .h-habit:nth-of-type(2) { translate: calc(-50% + 152px) calc(-50% - 16px); }
+.h-teacher[data-theirs='true'] .h-habit:nth-of-type(3) { translate: calc(-50% - 118px) calc(-50% + 76px); }
+
+.h .h-teacher .h-answer { max-width: 30em; min-height: 2.8em; font-size: clamp(20px, min(2.6vw, 4svh), 36px); line-height: 1.4; letter-spacing: -0.025em; color: #8f9096; }
+.h .h-teacher[data-theirs='true'] .h-answer { color: var(--ink); }
+.h-answer span { animation: h-word 500ms var(--ease-out) both; }
+.h-answer span[data-lit] { color: #8fafff; }
+@keyframes h-word { from { opacity: 0; filter: blur(6px); } }
+
+.h-switch { display: inline-flex; margin-top: 16px; padding: 5px; border-radius: 999px; background: #0f1014; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+.h-switch button { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 20px 0 7px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: #8f9096; cursor: pointer; transition: background-color 400ms var(--ease-out), color 400ms var(--ease-out); }
+.h-switch button[aria-pressed='true'] { background: var(--brand-fill); color: #fff; }
+.h-switch button:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
+.h-teacher-foot { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 16px; width: 100%; margin-top: 14px; font-size: 13px; color: #8f9096; }
+.h-teacher-foot > span { grid-column: 2; grid-row: 1; }
+.h-teacher-foot .h-pause { grid-column: 3; grid-row: 1; position: static; }
+.h-teacher[data-still] .h-row { animation-play-state: paused; }
+@media (max-width: 640px) {
+  .h-halo svg { width: 96px; height: 96px; }
+  .h-habit { font-size: 13px; padding: 6px 12px; }
+  .h-teacher[data-theirs='true'] .h-habit:nth-of-type(1) { translate: calc(-50% - 92px) calc(-50% - 70px); }
+  .h-teacher[data-theirs='true'] .h-habit:nth-of-type(2) { translate: calc(-50% + 98px) calc(-50% - 52px); }
+  .h-teacher[data-theirs='true'] .h-habit:nth-of-type(3) { translate: -50% calc(-50% + 82px); }
+  .h-switch button { padding: 0 12px 0 6px; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .h-row, .h-answer span { animation: none; } .h-halo, .h-habit, .h-row em { transition: none; } .h-teacher .h-halo { animation: none; } }
+
+
+@media (max-width: 1100px) {
+  .h-screen.h-teacher { gap: 0; }
+  .h-river { flex: none; min-height: 0; height: 264px; }
+  .h-habit { min-height: 44px; min-width: 52px; }
+  .h .h-teacher .h-answer { min-height: 2.8em; }
+}
+@media (max-width: 640px) {
+  .h .h-teacher h2 { font-size: clamp(28px, 8vw, 34px); }
+  .h .h-teacher .h-sub { margin-top: 8px; font-size: 15px; }
+  .h-river { height: 214px; }
+  .h-rows { font-size: 30px; }
+  .h .h-teacher .h-answer { min-height: 4.2em; font-size: 17px; }
+  .h-switch { margin-top: 4px; }
+  .h-how { display: none; }
+  .h-teacher-foot { margin-top: 8px; }
+}

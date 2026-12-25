@@ -1,0 +1,15 @@
+.h-soon { display: flex; height: 100svh; min-height: 640px; padding: 84px var(--edge) 32px; }
+.h-soon-glass { flex: 1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 24px; padding: clamp(24px, 4vw, 56px); border-radius: 28px; }
+.h-soon-words { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; text-shadow: 0 2px 24px #0b0c10, 0 0 8px #0b0c10; }
+.h .h-soon h2 { margin: 0; font-size: clamp(32px, min(4.2vw, 8svh), 60px); line-height: 1.04; }
+.h .h-soon p { margin: 0; }
+.h .h-soon-words a { color: #fff; text-shadow: none; }
+.h-soon-words small { font-size: 13px; color: #b4b6bf; }
+.h-soon-board { min-width: 0; min-height: 0; }
+
+@media (max-width: 860px) {
+  .h-soon { height: 92svh; min-height: 600px; padding: 72px 12px 16px; }
+  .h-soon-glass { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 24px 18px 56px; }
+  .h-soon-words { gap: 14px; }
+  .h .h-soon p { font-size: 15px; }
+}
