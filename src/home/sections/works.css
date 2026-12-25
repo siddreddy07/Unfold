@@ -1,59 +1,74 @@
-.h-screen.h-works { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 0 32px; overflow: clip; padding-block: 96px 32px; }
-.h-works-text { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
-.h .h-works h2 { font-size: clamp(40px, min(5.4vw, 9svh), 80px); line-height: 1; }
-.h-works-now { margin-top: 40px; min-height: 120px; animation: h-note 800ms var(--ease-out) both; }
-.h-works-now b { font-size: 15px; font-weight: 600; color: var(--brand-lit); }
-.h .h-works-now p { margin-top: 6px; max-width: 22em; font-size: 20px; line-height: 1.45; }
-@keyframes h-note { from { opacity: 0; translate: 0 10px; } }
-.h-works-foot { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
-.h-works-foot .h-pause { position: static; }
-.h-doclink { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); font-weight: 600; }
-@media (hover: hover) { .h-doclink:hover { background: rgb(255 255 255 / 0.07); } }
+/* One sentence to a screen: who draws it, and who explains it. Each name turns on its own drum. */
+.h-screen.h-works { display: flex; flex-direction: column; align-items: center; gap: 0; overflow: clip; padding-block: 96px 32px; }
+.h .h-works h2 { font-size: clamp(30px, min(3.4vw, 5.4svh), 48px); text-align: center; }
 
-/* Names set huge on a slowly turning drum: the one facing you is lit, the others roll away above and below. */
-.h-drum { --step: clamp(76px, 15svh, 150px); position: relative; min-height: 0; margin: 0; padding: 0; list-style: none; perspective: 1100px; transform-style: preserve-3d;
-  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
-.h-drum li { position: absolute; left: 0; right: 0; top: 50%; height: var(--step); margin-top: calc(var(--step) / -2); display: flex; align-items: center; transform-origin: 0 50%;
-  transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -24deg)) translateX(calc(var(--d) * var(--d) * 26px)) scale(calc(1 - (var(--d) * var(--d)) * 0.06));
-  transition: transform 1300ms cubic-bezier(0.7, 0, 0.15, 1), opacity 1300ms cubic-bezier(0.7, 0, 0.15, 1); }
-.h-drum li[data-d='-2'], .h-drum li[data-d='2'] { opacity: 0.12; }
-.h-drum li[data-d='-1'], .h-drum li[data-d='1'] { opacity: 0.3; }
+.h-sentence { --size: clamp(40px, min(6vw, 9.4svh), 104px); --step: calc(var(--size) * 1.22); flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); column-gap: calc(var(--size) * 0.34); }
+
+.h-drum { position: relative; min-height: 0; margin: 0; padding: 0; list-style: none; perspective: 1100px; transform-style: preserve-3d;
+  mask-image: linear-gradient(transparent 4%, #000 36%, #000 64%, transparent 96%); }
+.h-drum li { position: absolute; left: 0; right: 0; top: 50%; height: var(--step); margin-top: calc(var(--step) / -2); display: flex; align-items: center; justify-content: flex-end; transform-origin: 100% 50%;
+  transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -28deg)) translateX(calc(var(--d) * var(--d) * -30px)) scale(calc(1 - (var(--d) * var(--d)) * 0.07));
+  transition: transform 1200ms cubic-bezier(0.7, 0, 0.15, 1), opacity 1200ms cubic-bezier(0.7, 0, 0.15, 1); }
+.h-drum li[data-d='-1'], .h-drum li[data-d='1'] { opacity: 0.24; }
+.h-drum li[data-d='-2'], .h-drum li[data-d='2'] { opacity: 0.08; }
+/* The one going round the back does it unseen. */
+.h-drum li[data-d='3'] { opacity: 0; transition: none; pointer-events: none; }
 /* Under a mouse it can be taken and turned. */
 @media (pointer: fine) {
   .h-drum, .h-drum button { cursor: grab; user-select: none; }
   .h-drum[data-dragging], .h-drum[data-dragging] button { cursor: grabbing; }
   .h-drum[data-dragging] li { transition: none; }
 }
-/* The one going round the back does it unseen. */
-.h-drum li[data-d='3'] { opacity: 0; transition: none; pointer-events: none; }
-.h-drum button { display: flex; align-items: center; gap: 0.3em; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: clamp(44px, min(8.4vw, 13svh), 124px); font-weight: 650; line-height: 1.15; letter-spacing: -0.05em; color: var(--ink); white-space: nowrap; }
+.h-drum button { display: flex; align-items: center; gap: 0.3em; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--size); font-weight: 650; line-height: 1.15; letter-spacing: -0.05em; color: var(--ink); white-space: nowrap; }
 .h-drum button:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 6px; border-radius: 12px; }
-.h-drum img { width: 0.72em; height: 0.72em; flex: none; object-fit: contain; transition: filter 900ms var(--ease-out); }
+.h-drum img { width: 0.68em; height: 0.68em; flex: none; object-fit: contain; transition: filter 900ms var(--ease-out); }
 .h-drum button > span:last-child { padding-right: 0.06em; background: linear-gradient(105deg, #fff 0 35%, #9db8ff 50%, #fff 65%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* A sheen crosses the name as it arrives. */
 .h-drum button[aria-pressed='true'] > span:last-child { background-position: 0 0; transition: background-position 1800ms 500ms var(--ease-out); }
 .h-drum button[aria-pressed='true'] img { filter: drop-shadow(0 0 26px rgb(90 132 242 / 0.75)); }
 
-/* A tablet keeps the two columns, only shorter. */
+/* The rest of the sentence stays where it is, level with the name facing you. */
+.h-say { position: relative; display: flex; align-items: center; min-width: 0; }
+.h .h-works .h-verb { font-size: var(--size); font-weight: 500; line-height: 1.15; letter-spacing: -0.05em; color: #74767e; white-space: nowrap; }
+.h-drawn { position: relative; display: inline-block; }
+.h-drawn svg { position: absolute; left: 0; bottom: -0.1em; width: 92%; height: 0.22em; overflow: visible; fill: none; stroke: var(--brand-lit); stroke-width: 0.045em; stroke-linecap: round; }
+.h-drawn path { stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-dasharray: 1 1; animation: h-ink 1000ms 900ms var(--ease-out) both; }
+@keyframes h-ink { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+.h-spoken span { padding-bottom: 0.02em; background: linear-gradient(var(--brand-lit), var(--brand-lit)) left bottom / 100% 0.05em no-repeat; }
+.h-spoken span:first-child { animation: h-word-said 620ms 850ms linear both; }
+.h-spoken span:last-child { animation: h-word-says 620ms 1470ms linear both; }
+/* The word being said is white and underlined, then the line moves to the next. */
+@keyframes h-word-said { from { color: #fff; background-size: 100% 0.05em; } 99% { color: #fff; background-size: 100% 0.05em; } to { background-size: 0 0.05em; color: inherit; } }
+@keyframes h-word-says { from { background-size: 0 0.05em; color: #74767e; } 1% { color: #fff; background-size: 100% 0.05em; } to { color: #fff; background-size: 100% 0.05em; } }
+/* Before its turn a word is not underlined yet. */
+.h-spoken span:last-child { background-size: 0 0.05em; }
+
+.h .h-works .h-note { position: absolute; left: 2px; top: calc(50% + var(--size) * 0.82); max-width: 30em; font-size: 15px; line-height: 1.5; color: var(--ink-soft); animation: h-note 600ms 600ms var(--ease-out) both; }
+.h-note b { margin-right: 10px; font-weight: 600; color: var(--brand-lit); }
+@keyframes h-note { from { opacity: 0; translate: 0 8px; } }
+
+.h-works-foot { display: flex; align-items: center; gap: 12px; }
+.h-works-foot .h-pause { position: static; }
+.h-doclink { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); font-weight: 600; }
+@media (hover: hover) { .h-doclink:hover { background: rgb(255 255 255 / 0.07); } }
+
+/* A tablet keeps the sentence on two lines, only shorter. */
 @media (max-width: 1100px) {
-  .h-screen.h-works { height: 460px; min-height: 0; padding-block: 76px 0; }
-  .h-drum { --step: 74px; }
-  .h-drum button { font-size: clamp(40px, 6.6vw, 72px); }
-  .h .h-works h2 { font-size: clamp(36px, 5.4vw, 60px); }
-  .h-works-now { margin-top: 24px; }
-  .h .h-works-now p { font-size: 17px; }
+  .h-screen.h-works { min-height: 0; padding-block: 76px 0; }
+  .h-sentence { --size: clamp(34px, 6vw, 62px); flex: none; height: 230px; }
+  .h .h-works .h-note { font-size: 14px; }
 }
+/* A phone stacks each name over its words. */
 @media (max-width: 700px) {
-  .h-screen.h-works { display: flex; flex-direction: column; height: auto; gap: 0; }
-  .h-works-text { display: contents; }
-  .h .h-works h2 { text-align: center; }
   .h .h-works h2 { font-size: clamp(27px, 7.8vw, 32px); }
-  .h .h-works h2 br { display: none; }
-  .h-drum { order: 1; flex: none; height: 196px; --step: 58px; }
-  .h-drum li { justify-content: center; transform-origin: 50% 50%; transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -24deg)) scale(calc(1 - (var(--d) * var(--d)) * 0.06)); }
-  .h-drum button { min-height: 50px; font-size: clamp(34px, 10vw, 56px); }
-  .h-works-now { order: 2; margin-top: 4px; min-height: 76px; text-align: center; }
-  .h .h-works-now p { margin-inline: auto; font-size: 14px; }
-  .h-works-foot { order: 3; justify-content: center; margin-top: 8px; }
+  .h-sentence { --size: clamp(34px, 10vw, 52px); height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; justify-items: center; margin-top: 8px; }
+  .h-drum { width: 100%; height: calc(var(--step) * 2.1); mask-image: linear-gradient(transparent 6%, #000 36%, #000 62%, transparent 82%); }
+  .h-drum li { justify-content: center; transform-origin: 50% 50%; transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -28deg)) scale(calc(1 - (var(--d) * var(--d)) * 0.07)); }
+  .h-say { flex-direction: column; align-items: center; }
+  .h .h-works .h-note { position: static; margin-top: 10px; min-height: 63px; text-align: center; font-size: 14px; }
+  .h-works-foot { margin-top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .h-drum li, .h-drum img, .h-drum button > span:last-child { transition: none !important; } .h-works-now { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .h-drum li, .h-drum img, .h-drum button > span:last-child { transition: none !important; }
+  .h-note, .h-drawn path, .h-spoken span { animation: none !important; }
+}
