@@ -561,7 +561,8 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   // The voice list opens upwards, and Escape shuts only the list.
   await page.getByRole('button', { name: 'Voice: Ava' }).click();
   // Five built-in voices, and the way to another service.
-  await expect(page.getByRole('menuitemradio')).toHaveCount(6);
+  await expect(page.getByRole('menuitemradio')).toHaveCount(5);
+  await expect(page.getByRole('menuitem', { name: /Other services/ })).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${shots}/${info.project.name}-15d-voices.png` });
   await page.keyboard.press('Escape');
@@ -647,7 +648,7 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect(page.locator('.caption')).not.toContainText('[');
 
   await page.getByRole('button', { name: 'Voice: Ava' }).click();
-  await page.getByRole('menuitemradio', { name: /Other services/ }).click();
+  await page.getByRole('menuitem', { name: /Other services/ }).click();
   await expect(page.getByRole('tab', { name: 'Explanation voice' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: /^ElevenLabs/ }).click();
   await page.getByLabel('ElevenLabs API key').fill('el-test-0123456789');
@@ -667,7 +668,9 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect(page.getByRole('dialog')).toContainText('In use. ElevenLabs speaks now.');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Voice: ElevenLabs' })).toBeVisible();
+  // A service's voice is chosen in Settings only, so the player offers none.
+  await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Voice:/ })).toHaveCount(0);
   await page.keyboard.press(' ');
   await expect.poll(() => spoken[0]).toBe('[curious] Why does this matter?');
   await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
