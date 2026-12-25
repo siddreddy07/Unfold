@@ -730,6 +730,12 @@ test('Deepgram has a free sample without a key, and speaks only once Use is pres
   await expect(page.getByRole('button', { name: /^Edge/ })).toContainText('In use');
   await use.click();
   await expect(page.getByRole('dialog')).toContainText('In use. Deepgram speaks now.');
+  // The voice that speaks is marked, and picking another does not move the mark until it is saved.
+  await expect(page.getByRole('radio', { name: 'Thalia, in use' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Apollo' }).click();
+  await expect(page.getByRole('radio', { name: 'Apollo, in use' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Thalia, in use' })).toBeVisible();
+  await page.getByRole('radio', { name: /Thalia/ }).click();
   await expect(page.getByRole('button', { name: /^Deepgram/ })).toContainText('In use');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

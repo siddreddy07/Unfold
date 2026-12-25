@@ -75,6 +75,8 @@ export function VoicePanel() {
   /** As last saved: the service in use is not always the one being looked at. */
   const [saved, setSaved] = useState<VoiceConfig>();
   const [edgeVoice, setEdgeVoice] = useState(VOICES[0][0]);
+  /** The built-in voice as last saved, which is the one that speaks. */
+  const [savedEdge, setSavedEdge] = useState(VOICES[0][0]);
   const [voices, setVoices] = useState<Voice[]>([]);
   /** The key may speak but not list voices, so an id has to be pasted. */
   const [unlisted, setUnlisted] = useState(false);
@@ -85,7 +87,7 @@ export function VoicePanel() {
   const sample = useSample(setStatus);
   useEffect(() => {
     void loadVoice().then((c) => { setConfig(c); setSaved(c); });
-    void getSetting('narration', NARRATION).then((s) => s.voice && setEdgeVoice(s.voice));
+    void getSetting('narration', NARRATION).then((s) => { if (s.voice) { setEdgeVoice(s.voice); setSavedEdge(s.voice); } });
   }, []);
 
   const id = config && config.provider !== 'edge' ? config.provider : null;
@@ -133,6 +135,8 @@ export function VoicePanel() {
   const picked = own ? own.voice || (service!.stock?.[0].id ?? '') : edgeVoice;
   const chosen = offered.find((v) => v.id === picked);
   const pasted = chosen ? '' : picked;
+  /** The voice that speaks now, marked on the service in use. With none chosen it is the first offered. */
+  const speaking = config.provider !== saved.provider ? '' : id ? saved.voices[id] || listed[0]?.id : savedEdge;
   const pick = (voice: string) => {
     if (id) return change({ voices: { ...config.voices, [id]: voice } });
     sample.stop();
@@ -197,6 +201,7 @@ export function VoicePanel() {
         chooseVoice(edgeVoice);
         narrator.voice = edgeVoice;
         await setSetting('narration', { ...(await getSetting('narration', NARRATION)), voice: edgeVoice });
+        setSavedEdge(edgeVoice);
       }
       await saveVoice(next);
       // The settings stay open either way: only the person closes them.
@@ -267,8 +272,8 @@ export function VoicePanel() {
 
           <div className="voice-list" role="radiogroup" aria-label="Voice">
             {listed.map((v) => (
-              <button type="button" role="radio" key={v.id} aria-label={v.name} aria-checked={v.id === picked} onClick={() => pick(v.id)}>
-                <i>{v.name[0]}</i><span>{v.name}<small>{v.note}</small></span>
+              <button type="button" role="radio" key={v.id} aria-label={v.id === speaking ? `${v.name}, in use` : v.name} aria-checked={v.id === picked} onClick={() => pick(v.id)}>
+                <i>{v.name[0]}</i><span>{v.name}{v.id === speaking && <small className="used"><Icon name="check" size={11} />In use</small>}<small>{v.note}</small></span>
               </button>
             ))}
             {service?.voices && !voices.length && !unlisted && <p className="about">{whole ? 'Looking for voices…' : 'Your voices appear once the key is in.'}</p>}
@@ -278,6 +283,7 @@ export function VoicePanel() {
             <div className="field">
               <span className="label-row">
                 <label htmlFor="tts-voice">{unlisted ? 'Voice ID (this key cannot list voices)' : 'Or another voice, by its ID'}</label>
+                {pasted && pasted === speaking && <small className="used"><Icon name="check" size={11} />In use</small>}
                 <a href={`https://${service.browse}`} target="_blank" rel="noreferrer">Browse voices</a>
               </span>
               <span className="secret">
@@ -289,7 +295,7 @@ export function VoicePanel() {
                 <div className="kept" role="group" aria-label="Your saved voices">
                   {saves.map((m) => (
                     <span key={m.id} data-on={m.id === picked || undefined}>
-                      <button type="button" aria-pressed={m.id === picked} title={m.id} onClick={() => pick(m.id)}>{m.name}</button>
+                      <button type="button" aria-pressed={m.id === picked} aria-label={m.id === speaking ? `${m.name}, in use` : m.name} title={m.id} onClick={() => pick(m.id)}>{m.id === speaking && <Icon name="check" size={11} />}{m.name}</button>
                       <button type="button" aria-label={`Remove ${m.name}`} onClick={() => void keepList(mine.filter((x) => x.id !== m.id), m.id)}><Icon name="close" size={11} /></button>
                     </span>
                   ))}

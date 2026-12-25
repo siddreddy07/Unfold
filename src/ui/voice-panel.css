@@ -9,7 +9,7 @@
 .services [aria-pressed='true'] small { color: rgb(255 255 255 / 0.75); }
 .services [aria-pressed='true'] .mark { background: #000; color: #fff; }
 /* The one that will be used, on either tab, whichever is being looked at. */
-.services small.used, .providers small.used { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; color: var(--brand-lit); }
+.services small.used, .providers small.used, .voice-setup .voice-pick small.used { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; color: var(--brand-lit); }
 .services [aria-pressed='true'] small.used { color: #fff; }
 
 .voice-pick { display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-template-rows: 300px; gap: 16px; }
@@ -48,14 +48,19 @@
 .voice-list button[aria-checked='true'] { background: rgb(27 65 176 / 0.2); box-shadow: inset 0 0 0 1.5px var(--brand-lit), 0 0 18px -6px rgb(90 132 242 / 0.8); }
 .voice-list i { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: #000; font-style: normal; font-weight: 700; font-size: 12px; }
 .voice-list [aria-checked='true'] i { background: var(--brand-fill); color: #fff; }
-.voice-list span { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.voice-list span { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .voice-list small { overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 400; color: var(--ink-soft); }
+/* The note sits at the far end; the mark of the voice in use stays by its name. */
+.voice-list small:last-child { margin-left: auto; }
+.voice-pick small.used { flex: none; font-size: 10px; }
+.label-row small.used { margin-right: auto; }
 
 /* Voice ids the person kept: one line of small chips, each with its way out. */
 .kept { display: flex; flex-wrap: wrap; gap: 6px; }
 .kept > span { display: inline-flex; align-items: center; max-width: 100%; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--hair); }
 .kept > span[data-on] { background: rgb(27 65 176 / 0.2); box-shadow: inset 0 0 0 1.5px var(--brand-lit); }
 .kept button:first-child { overflow: hidden; max-width: 108px; padding: 4px 4px 4px 11px; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 600; border-radius: 20px 0 0 20px; }
+.kept button:first-child svg { margin-right: 5px; vertical-align: -1px; color: var(--brand-lit); }
 .kept button:last-child { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 0 20px 20px 0; color: var(--ink-soft); }
 .kept button:last-child:hover { color: var(--ink); }
 
