@@ -1,0 +1,283 @@
+import { measureText } from '../canvas/text';
+import { resolveBindings } from '../shapes/binding';
+import { fromWorld, unionBounds } from '../shapes/geometry';
+import { canHoldText, isLinear, newSeed, uid, type Box, type El, type Point, type Style } from '../shapes/types';
+
+/**
+ * The language the model answers in. One thing per line, no coordinates, so replies stay tiny
+ * and each line can be drawn the moment it arrives:
+ *   a[Box]   b(Oval)   c{Decision}   a>b   a>b>c   b>c yes   -a   -a>b
+ */
+const NODE = /^([A-Za-z_]\w*)\s*(\[.*\]|\(.*\)|\{.*\})$/;
+const EDGE = /^([A-Za-z_]\w*(?:\s*>\s*[A-Za-z_]\w*)+)(?:\s+(.+))?$/;
+const KIND = { '[': 'rect', '(': 'ellipse', '{': 'diamond' } as const;
+const FONT = 22, GAP_X = 92, GAP_Y = 44, BAND_GAP = 100;
+
+export interface Known { els: Map<string, El>; text: string }
+
+/** What is already on the board, in the same language, so a follow-up costs few tokens. */
+export function describe(els: El[]): Known {
+  const map = new Map<string, El>(), ids = new Map<string, string>(), lines: string[] = [];
+  for (const e of els.filter((x) => canHoldText(x) && x.text).slice(-60)) {
+    const id = `n${map.size + 1}`;
+    map.set(id, e);
+    ids.set(e.id, id);
+    const [open, close] = e.kind === 'ellipse' ? '()' : e.kind === 'diamond' ? '{}' : '[]';
+    lines.push(`${id}${open}${e.text!.replace(/\s+/g, ' ').slice(0, 60)}${close}`);
+  }
+  for (const e of els) {
+    const a = e.start && ids.get(e.start), b = e.end && ids.get(e.end);
+    if (a && b) lines.push(`${a}>${b}${e.text ? ` ${e.text}` : ''}`);
+  }
+  return { els: map, text: lines.join('\n') };
+}
+
+type Edge = { a: string; b: string; text?: string };
+interface Node { key: string; kind: 'rect' | 'ellipse' | 'diamond'; text: string; w: number; h: number }
+
+/** Turns reply lines into board elements. Safe to call again with more lines: ids and strokes stay put. */
+/** Splits a shape written inside an arrow, as in `a[API] -> b[Model]`, onto its own line. */
+function inline(reply: string): string[] {
+  const seen = new Set<string>();
+  return reply.split('\n').flatMap((line) => {
+    const shape = /([A-Za-z_]\w*)(\[[^\]]*\]|\([^)]*\)|\{[^}]*\})/g;
+    if (!/->|>/.test(line) || line.trim().startsWith('=')) {
+      for (const m of line.matchAll(shape)) seen.add(m[1]);
+      return [line];
+    }
+    const found: string[] = [];
+    const rest = line.replace(shape, (all, key) => {
+      if (!seen.has(key)) found.push(all);
+      seen.add(key);
+      return key;
+    });
+    return [...found, rest];
+  });
+}
+
+export function diagramBuilder(base: El[], known: Known, style: Style, centre: Point, maxWidth = 1300) {
+  const marks = new Map<string, { id: string; seed: number }>();
+  const mark = (key: string) => marks.get(key) ?? marks.set(key, { id: uid(), seed: newSeed() }).get(key)!;
+  const area = unionBounds(base);
+
+  return (reply: string): El[] => {
+    const nodes = new Map<string, Node>(), edges = new Map<string, { a: string; b: string; text?: string }>();
+    const renamed = new Map<string, Node>(), dropped = new Set<string>(), cut = new Set<string>();
+
+    for (const raw of inline(reply)) {
+      const line = raw.trim();
+      const node = NODE.exec(line);
+      if (node) {
+        const [, key, shape] = node;
+        const kind = KIND[shape[0] as keyof typeof KIND];
+        const text = shape.slice(1, -1).trim().slice(0, 80);
+        const m = measureText(text, FONT);
+        const n: Node = kind === 'diamond'
+          ? { key, kind, text, w: Math.max(150, m.w * 1.5 + 40), h: Math.max(96, m.h * 2 + 30) }
+          : { key, kind, text, w: Math.max(130, m.w + (kind === 'ellipse' ? 70 : 44)), h: Math.max(64, m.h + 30) };
+        (known.els.has(key) ? renamed : nodes).set(key, n);
+      } else if (line.startsWith('-')) {
+        const [a, b] = line.slice(1).split('>').map((s) => s.trim());
+        if (b) cut.add(`${a}>${b}`);
+        else dropped.add(a);
+      } else {
+        const edge = EDGE.exec(line.replace(/\s*-+>\s*\|([^|]*)\|\s*(\w+)/, '>$2 $1').replace(/-+>/g, '>').replace(/;$/, ''));
+        if (!edge) continue;
+        const chain = edge[1].split('>').map((s) => s.trim());
+        for (let i = 1; i < chain.length; i++) edges.set(`${chain[i - 1]}>${chain[i]}`, { a: chain[i - 1], b: chain[i], text: edge[2]?.slice(0, 40) });
+      }
+    }
+
+    // Changes to what was already there.
+    const oldId = new Map([...known.els].map(([k, e]) => [e.id, k]));
+    const gone = new Set([...dropped].map((k) => known.els.get(k)?.id).filter(Boolean));
+    let kept = base
+      .filter((e) => !gone.has(e.id) && !gone.has(e.start) && !gone.has(e.end) && !cut.has(`${oldId.get(e.start!)}>${oldId.get(e.end!)}`))
+      .map((e) => {
+        const next = renamed.get(oldId.get(e.id) ?? '');
+        if (!next || (next.text === e.text && next.kind === e.kind)) return e;
+        const w = Math.max(e.w, next.w);
+        return { ...e, kind: next.kind, text: next.text, x: e.x - (w - e.w) / 2, w };
+      });
+
+    // A line that would loop back or cut through a box becomes a short note beside where it starts.
+    let placed = layout(nodes, edges, kept, known, area, centre, maxWidth);
+    for (let pass = 0; pass < 2; pass++) {
+      const rank = ranks([...nodes.keys()], [...edges.values()]);
+      const box = (k: string): Box | undefined => (nodes.has(k) ? { ...placed.get(k)!, w: nodes.get(k)!.w, h: nodes.get(k)!.h } : known.els.get(k));
+      let changed = false;
+      for (const [key, e] of [...edges]) {
+        const a = box(e.a), b = box(e.b), target = nodes.get(e.b) ?? known.els.get(e.b);
+        if (!a || !b || !target?.text || !nodes.has(e.a) || e.a === e.b || e.b.startsWith('ref:')) continue;
+        const back = nodes.has(e.b) && rank.get(e.b)! <= rank.get(e.a)!;
+        const others = [...nodes.keys()].filter((k) => k !== e.a && k !== e.b).map((k) => box(k)!);
+        const onlyWayIn = ![...edges.values()].some((x) => x !== e && x.b === e.b && x.a !== e.a);
+        if (!back && onlyWayIn) continue;
+        if (!back && !crosses(a, b, [...others, ...kept.filter((x) => !isLinear(x) && x !== known.els.get(e.b))])) continue;
+        const text = `${back ? 'back to' : 'to'} ${target.text}`, m = measureText(text, FONT), ref = `ref:${key}`;
+        nodes.set(ref, { key: ref, kind: 'ellipse', text, w: Math.max(130, m.w + 70), h: 56 });
+        edges.delete(key);
+        edges.set(`${e.a}>${ref}`, { a: e.a, b: ref, text: e.text });
+        changed = true;
+      }
+      if (!changed) break;
+      placed = layout(nodes, edges, kept, known, area, centre, maxWidth);
+    }
+    const byKey = new Map<string, El>([...known.els].filter(([k]) => !dropped.has(k)).map(([k, e]) => [k, e]));
+    const depth = ranks([...nodes.keys()], [...edges.values()]);
+    const shapes: El[] = [...nodes.values()].sort((a, b) => depth.get(a.key)! - depth.get(b.key)!).map((n) => {
+      const el: El = { ...style, ...mark(n.key), kind: n.kind, angle: 0, text: n.text, fontSize: FONT, w: n.w, h: n.h, ...placed.get(n.key)! };
+      byKey.set(n.key, el);
+      return el;
+    });
+    const arrows: El[] = [];
+    for (const [key, edge] of edges) {
+      const a = byKey.get(edge.a), b = byKey.get(edge.b);
+      if (!a || !b || a === b || (known.els.has(edge.a) && known.els.has(edge.b) && kept.some((e) => e.start === a.id && e.end === b.id))) continue;
+      const geo = fromWorld([{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]);
+      arrows.push({ ...style, fill: 'none', ...mark(key), kind: 'arrow', angle: 0, ...geo, start: a.id, end: b.id, text: edge.text, fontSize: 18 });
+    }
+    return resolveBindings([...kept, ...shapes, ...arrows]);
+  };
+}
+
+/** Layers: each node comes after whatever points to it. */
+export function ranks(keys: string[], edges: { a: string; b: string }[]): Map<string, number> {
+  const out = new Map<string, string[]>(keys.map((k) => [k, []]));
+  for (const { a, b } of edges) if (out.has(a) && out.has(b)) out.get(a)!.push(b);
+  // Arrows that loop back are left out, or a cycle would push its nodes down forever.
+  const state = new Map<string, 1 | 2>(), order: string[] = [], back = new Set<string>();
+  const visit = (k: string) => {
+    state.set(k, 1);
+    for (const n of out.get(k)!) {
+      if (state.get(n) === 1) back.add(`${k}>${n}`);
+      else if (!state.has(n)) visit(n);
+    }
+    state.set(k, 2);
+    order.unshift(k);
+  };
+  for (const k of keys) if (!state.has(k)) visit(k);
+  const rank = new Map(keys.map((k) => [k, 0]));
+  for (const k of order) for (const n of out.get(k)!) if (!back.has(`${k}>${n}`)) rank.set(n, Math.max(rank.get(n)!, rank.get(k)! + 1));
+  return rank;
+}
+
+/** Flows left to right and turns back on itself at the edge, so a long flow stays a readable shape. */
+function place(nodes: Node[], edges: Edge[], kept: El[], known: Known, area: Box | null, centre: Point, maxWidth: number) {
+  const at = new Map<string, Point>();
+  if (!nodes.length) return at;
+  const rank = ranks(nodes.map((n) => n.key), edges);
+  const layers: Node[][] = [];
+  for (const n of nodes) (layers[rank.get(n.key)!] ??= []).push(n);
+  const columns = layers.filter(Boolean).map((list) => {
+    const keys = new Set(list.map((n) => n.key));
+    // Room for the longest words written on an arrow coming in.
+    const label = Math.max(0, ...edges.filter((e) => e.text && keys.has(e.b)).map((e) => measureText(e.text!, 18).w));
+    return { list, gap: Math.max(GAP_X, label + 56), w: Math.max(...list.map((n) => n.w)), h: list.reduce((sum, n) => sum + n.h + GAP_Y, -GAP_Y) };
+  });
+
+  const bands: (typeof columns)[] = [];
+  let used = 0;
+  for (const c of columns) {
+    const single = c.list.length === 1 && bands.at(-1)?.at(-1)!.list.length === 1;
+    if (!bands.length || (used + c.gap + c.w > maxWidth && single)) { bands.push([c]); used = c.w; }
+    else { bands[bands.length - 1].push(c); used += c.gap + c.w; }
+  }
+
+  // Lay out around (0, 0), then move the whole drawing into place.
+  let y = 0, turn = 0;
+  bands.forEach((band, i) => {
+    const h = Math.max(...band.map((c) => c.h)), dir = i % 2 ? -1 : 1;
+    let cx = turn;
+    band.forEach((c, j) => {
+      if (j) cx += dir * (band[j - 1].w / 2 + c.gap + c.w / 2);
+      let top = y + (h - c.h) / 2;
+      for (const n of c.list) {
+        at.set(n.key, { x: cx - n.w / 2, y: top });
+        top += n.h + GAP_Y;
+      }
+    });
+    turn = cx;
+    y += h + BAND_GAP;
+  });
+  const placed = nodes.map((n) => ({ ...at.get(n.key)!, w: n.w, h: n.h }));
+  const bx = Math.min(...placed.map((b) => b.x)), wide = Math.max(...placed.map((b) => b.x + b.w)) - bx, tall = y - BAND_GAP;
+
+  // Next to the shape the new part hangs from, else under the existing work.
+  let left = centre.x - wide / 2, top = centre.y - tall / 2;
+  const link = edges.find((e) => known.els.has(e.a) !== known.els.has(e.b) && (known.els.has(e.a) || known.els.has(e.b)));
+  const anchor = link && known.els.get(known.els.has(link.a) ? link.a : link.b);
+  if (anchor) {
+    left = known.els.has(link!.a) ? anchor.x + anchor.w + GAP_X : anchor.x - wide - GAP_X;
+    top = anchor.y + anchor.h / 2 - columns[0].h / 2;
+  } else if (area) {
+    left = area.x;
+    top = area.y + area.h + BAND_GAP;
+  }
+  const solid = kept.filter((e) => !isLinear(e));
+  const clash = () => solid.some((e) => e.x < left + wide && e.x + e.w > left && e.y < top + tall && e.y + e.h > top);
+  for (let i = 0; i < 60 && clash(); i++) top += GAP_Y * 2;
+
+  for (const [key, p] of at) at.set(key, { x: left + p.x - bx, y: top + p.y });
+  return at;
+}
+
+/** Places the flow itself, then tucks each short note into free space beside the step it comes from. */
+function layout(nodes: Map<string, Node>, edges: Map<string, Edge>, kept: El[], known: Known, area: Box | null, centre: Point, maxWidth: number) {
+  const note = (k: string) => k.startsWith('ref:');
+  const main = [...nodes.values()].filter((n) => !note(n.key));
+  const at = place(main, [...edges.values()].filter((e) => !note(e.b)), kept, known, area, centre, maxWidth);
+  const taken: Box[] = [...main.map((n) => ({ ...at.get(n.key)!, w: n.w, h: n.h })), ...kept.filter((e) => !isLinear(e))];
+  const boxOf = (k: string): Box | undefined => (nodes.has(k) ? (at.has(k) ? { ...at.get(k)!, w: nodes.get(k)!.w, h: nodes.get(k)!.h } : undefined) : known.els.get(k));
+  const lines = [...edges.values()].filter((e) => !note(e.b)).flatMap((e) => { const a = boxOf(e.a), b = boxOf(e.b); return a && b ? [[a, b]] : []; });
+  for (const e of edges.values()) {
+    if (!note(e.b)) continue;
+    const n = nodes.get(e.b)!, from = nodes.get(e.a)!, s = { ...at.get(e.a)!, w: from.w, h: from.h };
+    const mid = s.x + (s.w - n.w) / 2, below = s.y + s.h + 56, above = s.y - n.h - 56;
+    const spots = [
+      [mid, below], [mid, above], [s.x + s.w + 20, below], [s.x + s.w + 20, above], [s.x - n.w - 20, below], [s.x - n.w - 20, above],
+      [s.x + s.w + GAP_X, s.y + (s.h - n.h) / 2],
+    ].map(([x, y]) => ({ x, y, w: n.w, h: n.h }));
+    const free = (b: Box) => !taken.some((o) => o.x < b.x + b.w + 12 && b.x < o.x + o.w + 12 && o.y < b.y + b.h + 12 && b.y < o.y + o.h + 12)
+      && !crosses(s, b, taken.filter((o) => o.x !== s.x || o.y !== s.y))
+      && !lines.some(([p, q]) => crosses(p, q, [b]));
+    let spot = spots.find(free);
+    for (let i = 1; !spot && i < 20; i++) {
+      const lower = { x: mid, y: below + i * (n.h + 24), w: n.w, h: n.h };
+      if (free(lower)) spot = lower;
+    }
+    spot ??= spots[0];
+    taken.push(spot);
+    at.set(n.key, { x: spot.x, y: spot.y });
+  }
+  return at;
+}
+
+/** Does the straight line between two boxes' middles pass through a third box? */
+function crosses(a: Box, b: Box, others: Box[]) {
+  const x = a.x + a.w / 2, y = a.y + a.h / 2, dx = b.x + b.w / 2 - x, dy = b.y + b.h / 2 - y;
+  return others.some((o) => {
+    let from = 0, to = 1;
+    for (const [start, delta, lo, hi] of [[x, dx, o.x + 6, o.x + o.w - 6], [y, dy, o.y + 6, o.y + o.h - 6]]) {
+      if (!delta) { if (start < lo || start > hi) return false; continue; }
+      const p = (lo - start) / delta, q = (hi - start) / delta;
+      from = Math.max(from, Math.min(p, q));
+      to = Math.min(to, Math.max(p, q));
+    }
+    return from < to;
+  });
+}
+
+/** The new elements in the order to show them: each box, then the arrows it completes. */
+export function order(base: El[], next: El[]): El[] {
+  const had = new Set(base.map((e) => e.id)), shown = new Set(had), out: El[] = [];
+  const fresh = next.filter((e) => !had.has(e.id));
+  const arrows = fresh.filter(isLinear);
+  const add = (e: El) => { out.push(e); shown.add(e.id); };
+  for (const shape of fresh.filter((e) => !isLinear(e))) {
+    add(shape);
+    for (const a of arrows) if (!shown.has(a.id) && shown.has(a.start!) && shown.has(a.end!)) add(a);
+  }
+  for (const a of arrows) if (!shown.has(a.id)) add(a);
+  return out;
+}
