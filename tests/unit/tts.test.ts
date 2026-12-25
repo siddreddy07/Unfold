@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from '../../src/ai/explain';
-import { keptName, usableVoice, plain, refusal, wordsOf } from '../../src/ai/tts';
+import { choiceOf, keptName, usableVoice, plain, refusal, wordsOf } from '../../src/ai/tts';
 import { auraSample } from '../../src/ai/aura';
 import { usableKey, withTyped } from '../../src/ai/providers';
 import type { El } from '../../src/shapes/types';
@@ -51,5 +51,12 @@ describe('kept voice ids', () => {
     expect(usableVoice('21m00Tcm4TlvDq8ikWAM')).toBe(true);
     expect(keptName('aura-2-zeus-en')).toBe('Zeus');
     expect(keptName('21m00Tcm4TlvDq8ikWAM')).toBe('Voice kWAM');
+  });
+});
+
+describe('ElevenLabs', () => {
+  it('speaks with v4 only, whatever model was saved before', () => {
+    const before = { provider: 'eleven' as const, keys: { eleven: 'k' }, voices: {}, models: { eleven: 'eleven_flash_v2_5' } };
+    expect(choiceOf(before, 'eleven').model).toBe('eleven_v4');
   });
 });

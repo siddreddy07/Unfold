@@ -172,7 +172,7 @@ export function VoicePanel() {
     : chosen?.preview ? () => Promise.resolve(chosen.preview!)
     : picked && (whole || service.stock) ? () => service.sample(key, picked)
     : null;
-  const acts = !!service && service.acts(own!.model);
+  const acts = !!service?.acts;
   /** The sample line with the word being said marked, where the sound is known to say it. */
   const followed = !service || !!chosen?.words;
   // Where a browser may not ask what is left, there is no ring to draw: an empty one would look spent.
@@ -262,13 +262,6 @@ export function VoicePanel() {
                   <button type="button" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
                 </span>
               </div>
-              {service.models.length > 1 && (
-                <div className="models" role="group" aria-label="Model">
-                  {service.models.map(([model, label]) => (
-                    <button type="button" key={model} aria-pressed={own.model === model} onClick={() => change({ models: { ...config.models, [id]: model } })}>{label}</button>
-                  ))}
-                </div>
-              )}
             </>
           )}
 

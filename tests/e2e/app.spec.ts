@@ -652,7 +652,6 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect(page.getByRole('tab', { name: 'Explanation voice' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: /^ElevenLabs/ }).click();
   await page.getByLabel('ElevenLabs API key').fill('el-test-0123456789');
-  await page.getByRole('button', { name: /expressive/ }).click();
   await expect(page.getByRole('radio', { name: 'Rachel' })).toBeChecked();
   // Credit left is the ring around the logo; the figure is only there on hover.
   await expect(page.locator('.orb')).toHaveAttribute('aria-label', '9,500 of 10,000 credits left');

@@ -40,9 +40,6 @@
 .voice-setup .about { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .label-row a { font-size: 11px; }
-.models { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 11px; background: var(--paper); }
-.models button { padding: 7px 8px; border-radius: 8px; font-size: 12px; font-weight: 550; color: var(--ink-soft); }
-.models button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 
 /* The voices take what is left, so both columns end on the same line. */
 .voice-list { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(36px, 46px); align-content: start; gap: 6px; overflow-y: auto; }

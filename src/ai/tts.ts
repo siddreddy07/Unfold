@@ -76,7 +76,8 @@ interface Service {
   keys: string;
   /** Where its voices are listed, to copy an id from. */
   browse: string;
-  models: [id: string, name: string][];
+  /** The one model it speaks with. */
+  model: string;
   /** The service's own name for a voice, asked for with its id. */
   named?(key: string, voice: string): Promise<string>;
   /** Voices offered without asking the service, for one that does not let a browser list them. */
@@ -87,7 +88,7 @@ interface Service {
   sample(key: string, voice: string): Promise<string>;
   speak(text: string, choice: Choice): Promise<Speech>;
   /** Whether this model can act a mood. */
-  acts(model: string): boolean;
+  acts: boolean;
   /** What is left to spend: in words, and as a share of the plan. Not every service tells a browser. */
   left?(key: string): Promise<{ text: string; share?: number }>;
 }
@@ -116,16 +117,14 @@ const aura = (name: string, note: string, starts: number[]): Voice => ({
   id: `aura-2-${name.toLowerCase()}-en`, name, note, preview: `/samples/deepgram-${name.toLowerCase()}.mp3`,
   words: 'Why does this matter Let us follow one request step by step'.split(' ').map((word, i) => [starts[i], word]),
 });
-/** Only these ElevenLabs models act a mood. The others would read it out. */
-const acts = (model: string) => /^eleven_v[34]/.test(model);
 
 export const SERVICES: Record<ServiceId, Service> = {
   eleven: {
     name: 'ElevenLabs',
     keys: 'elevenlabs.io/app/settings/api-keys',
     browse: 'elevenlabs.io/app/voice-library',
-    models: [['eleven_flash_v2_5', 'Flash v2.5 (costs less)'], ['eleven_v4', 'v4 (expressive)']],
-    acts,
+    model: 'eleven_v4',
+    acts: true,
     async voices(key) {
       const res = await call('ElevenLabs', `${ELEVEN}/v2/voices?page_size=50`, { headers: { 'xi-api-key': key } });
       interface Listed { voice_id: string; name: string; category?: string; preview_url?: string; labels?: { gender?: string } }
@@ -152,7 +151,8 @@ export const SERVICES: Record<ServiceId, Service> = {
       if (!voice) throw new Error('Choose an ElevenLabs voice first');
       const res = await call('ElevenLabs', `${ELEVEN}/v1/text-to-speech/${encodeURIComponent(voice)}/with-timestamps?output_format=mp3_44100_64`, {
         method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ text: acts(model) ? text : plain(text), model_id: model }),
+        // This model acts the mood written in the sentence.
+        body: JSON.stringify({ text, model_id: model }),
       });
       const { audio_base64, alignment } = await res.json() as { audio_base64: string; alignment?: Alignment | null };
       return { audio: audioOf([audio_base64]), words: alignment ? wordsOf(alignment) : [] };
@@ -173,8 +173,8 @@ export const SERVICES: Record<ServiceId, Service> = {
       aura('Apollo', 'Confident, comfortable, casual', [0, 0.34, 0.54, 0.76, 1.88, 2.02, 2.18, 2.58, 2.9, 3.34, 3.7, 3.98]),
     ],
     // The voice is the model here, so there is nothing else to pick.
-    models: [['aura-2', 'Aura-2']],
-    acts: () => false,
+    model: 'aura-2',
+    acts: false,
     async sample(_key, voice) {
       const url = auraSample(voice);
       if (!url) throw new Error('This voice has no free sample');
@@ -206,11 +206,10 @@ export interface VoiceConfig {
   provider: 'edge' | ServiceId;
   keys: Partial<Record<ServiceId, string>>;
   voices: Partial<Record<ServiceId, string>>;
-  models: Partial<Record<ServiceId, string>>;
   mine?: Partial<Record<ServiceId, Kept[]>>;
 }
 export async function loadVoice(): Promise<VoiceConfig> {
-  const saved = await getSetting<VoiceConfig>('voiceService', { provider: 'edge', keys: {}, voices: {}, models: {} });
+  const saved = await getSetting<VoiceConfig>('voiceService', { provider: 'edge', keys: {}, voices: {} });
   // A service that is no longer offered may still be saved. The built-in voice takes its place.
   const keys = Object.fromEntries(Object.entries(saved.keys).filter(([id]) => id in SERVICES)) as VoiceConfig['keys'];
   return { ...saved, keys, provider: saved.provider in SERVICES ? saved.provider : 'edge' };
@@ -222,5 +221,5 @@ export const saveVoice = async (config: VoiceConfig) => {
   dispatchEvent(new CustomEvent(VOICE_CHANGED, { detail: config }));
 };
 export const choiceOf = (config: VoiceConfig, id: ServiceId): Choice => ({
-  key: config.keys[id] ?? '', voice: config.voices[id] ?? '', model: config.models[id] || SERVICES[id].models[0][0],
+  key: config.keys[id] ?? '', voice: config.voices[id] ?? '', model: SERVICES[id].model,
 });
