@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { parse } from '../../src/ai/explain';
+import { keptName, usableVoice, plain, refusal, wordsOf } from '../../src/ai/tts';
+import { auraSample } from '../../src/ai/aura';
+import { usableKey, withTyped } from '../../src/ai/providers';
+import type { El } from '../../src/shapes/types';
+
+describe('directions in a script', () => {
+  const known = new Map([['n1', { id: 'a' } as El]]);
+  it('keeps the mood and pause, and never shows the tags', () => {
+    expect(parse('n1: [curious] Why do we need this? [pause]', known)).toEqual([{ targets: ['a'], text: 'Why do we need this?', mood: 'curious', pause: 0.9 }]);
+    expect(parse('= [shouting] Hello there.', known)).toEqual([{ targets: [], text: 'Hello there.' }]);
+  });
+  it('drops the mood for a voice that cannot act it', () => {
+    expect(plain('[calm] Slow down.')).toBe('Slow down.');
+  });
+});
+
+describe('word timings', () => {
+  it('builds words from letters, leaving tags out', () => {
+    const characters = [...'[calm] Hi you.'];
+    expect(wordsOf({ characters, character_start_times_seconds: characters.map((_, i) => i) })).toEqual([[7, 'Hi'], [10, 'you.']]);
+  });
+  it('says what the service said, so a real key is not called wrong', () => {
+    const body = JSON.stringify({ detail: { status: 'missing_permissions', message: 'The API key is missing the permission voices_read.' } });
+    expect(refusal('ElevenLabs', 401, body)).toBe('ElevenLabs says: The API key is missing the permission voices_read');
+    expect(refusal('ElevenLabs', 401, '')).toBe('ElevenLabs did not accept the key');
+    expect(refusal('ElevenLabs', 401, '{"detail":{"status":"quota_exceeded","message":"x"}}')).toBe('ElevenLabs has no credit left');
+  });
+
+  it('reads Deepgram refusals in its own words, and has a free sample for its English voices', () => {
+    expect(refusal('Deepgram', 401, '{"err_code":"INVALID_AUTH","err_msg":"Invalid credentials."}')).toBe('Deepgram says: Invalid credentials');
+    expect(auraSample('aura-2-zeus-en')).toMatch(/^https:\/\/cdn\.sanity\.io\/.+\.wav$/);
+    expect(auraSample('aura-2-nobody-en')).toBeUndefined();
+    expect(auraSample('aura-2-constructor-en')).toBeUndefined();
+  });
+
+  it('takes only a whole key', () => {
+    for (const junk of ['', '   ', 'a', 'gsk_', 'half a key that was pasted']) expect(usableKey('groq', junk)).toBe(false);
+    expect(usableKey('groq', '  gsk_0123456789abcdef  ')).toBe(true);
+    expect(usableKey('opencode', 'pw-for-it')).toBe(true);
+    expect(withTyped({ groq: 'gsk_saved_0123456789' }, { groq: 'x', gemini: ' AIza-0123456789abcdef ' }))
+      .toEqual({ groq: 'gsk_saved_0123456789', gemini: 'AIza-0123456789abcdef' });
+  });
+});
+
+describe('kept voice ids', () => {
+  it('takes a whole id only, and names it from what it says', () => {
+    for (const junk of ['', ' ', 'a', 'ab', 'half an id', 'aura-2']) expect(usableVoice(junk)).toBe(false);
+    expect(usableVoice('aura-2-zeus-en')).toBe(true);
+    expect(usableVoice('21m00Tcm4TlvDq8ikWAM')).toBe(true);
+    expect(keptName('aura-2-zeus-en')).toBe('Zeus');
+    expect(keptName('21m00Tcm4TlvDq8ikWAM')).toBe('Voice kWAM');
+  });
+});

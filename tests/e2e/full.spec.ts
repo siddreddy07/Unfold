@@ -260,7 +260,7 @@ test('voice: everything that can go wrong says so', async ({ page, context }) =>
   });
   const t = await start(page);
   const label = page.locator('.notch-label'), dialog = page.getByRole('dialog');
-  const gear = () => page.getByRole('button', { name: 'Voice settings' }).click();
+  const gear = () => page.locator('.notch-gear').click();
   const save = () => page.getByRole('button', { name: 'Save', exact: true }).click();
   const say = async () => { await page.keyboard.down('Backquote'); await page.waitForTimeout(350); await page.keyboard.up('Backquote'); };
 
@@ -270,13 +270,16 @@ test('voice: everything that can go wrong says so', async ({ page, context }) =>
   await t.key('Escape');
 
   mode = 'badkey';
-  await gear(); await page.getByLabel('Groq API key').fill('gsk-bad'); await save();
+  await gear(); await page.getByLabel('Groq API key').fill('gsk-bad-01234567890'); await save();
   await expect(dialog).toContainText('refused the API key');
   mode = 'ok';
   await save();
+  // Saving leaves the settings open.
+  await expect(dialog).toContainText('Saved.');
+  await t.key('Escape');
   await expect(dialog).toHaveCount(0);
 
-  const clear = async () => { await gear(); await save(); await expect(dialog).toHaveCount(0); };
+  const clear = async () => { await gear(); await save(); await expect(dialog).toContainText('Saved.'); await t.key('Escape'); await expect(dialog).toHaveCount(0); };
   for (const [next, message] of [['500', 'having trouble'], ['404', 'does not offer'], ['413', 'too much'], ['down', 'Could not reach Groq'], ['junk', 'Nothing to draw']]) {
     mode = next; await say();
     await expect(label).toContainText(message);

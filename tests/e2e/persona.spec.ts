@@ -9,13 +9,13 @@ const teacher = (id: string, name: string, style: 'bauhaus' | 'pixels') => ({
 });
 
 /** The teachers dialog, opened from the top bar. */
-async function openTeachers(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: /^Teachers/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Teachers' })).toBeVisible();
+async function openCreases(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: /^Creases/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Creases' })).toBeVisible();
 }
 async function reload(page: import('@playwright/test').Page) {
   await page.reload();
-  await openTeachers(page);
+  await openCreases(page);
 }
 
 /** Puts teachers straight into storage, as the pipeline would have. */
@@ -34,16 +34,24 @@ async function seed(page: import('@playwright/test').Page, teachers: object[]) {
   await reload(page);
 }
 
+/** Saves the settings, which stay open, then closes them. */
+async function saveAndClose(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Saved.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 test('teachers are chosen, edited and deleted, and stay after a reload', async ({ page }, info) => {
   const problems: string[] = [];
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   await page.goto('/canvas');
-  await openTeachers(page);
-  await expect(page.getByRole('button', { name: 'Add a teacher' })).toBeVisible();
+  await openCreases(page);
+  await expect(page.getByRole('button', { name: 'Add a Crease' })).toBeVisible();
   await page.screenshot({ path: `${shots}/${info.project.name}-30-empty.png` });
 
-  await page.getByRole('button', { name: 'Add a teacher' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New teacher' }), create = dialog.getByRole('button', { name: 'Create teacher' });
+  await page.getByRole('button', { name: 'Add a Crease' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New Crease' }), create = dialog.getByRole('button', { name: 'Create Crease' });
   await dialog.getByLabel('YouTube video').fill('https://example.com/x');
   await expect(dialog).toContainText('That is not a YouTube video address.');
   await expect(create).toBeDisabled();
@@ -84,9 +92,11 @@ test('teachers are chosen, edited and deleted, and stay after a reload', async (
   await style.getByRole('button', { name: 'Read their style' }).click();
   await expect(style).toContainText('Add a Groq key first.');
   await style.getByRole('button', { name: 'AI settings' }).click();
-  await page.getByLabel('Groq API key').fill('gsk-test');
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
   const keys = page.getByRole('dialog').last();
   await keys.getByRole('button', { name: 'Save' }).click();
+  await expect(keys).toContainText('Saved.');
+  await page.keyboard.press('Escape');
   // Closing the settings leaves the teachers open.
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await style.getByRole('button', { name: 'Read their style' }).click();
@@ -94,7 +104,7 @@ test('teachers are chosen, edited and deleted, and stay after a reload', async (
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText("Maya's style is read.")).toBeVisible();
-  await openTeachers(page);
+  await openCreases(page);
   await expect(style).toContainText('Starts with a question.');
   await expect(style).toContainText('3,800 tokens');
   await expect(style.getByRole('link', { name: 'Queues explained with a coffee shop' })).toBeVisible();
@@ -151,7 +161,7 @@ test('teachers are chosen, edited and deleted, and stay after a reload', async (
   // Three is the most: no seat asks for a fourth.
   await seed(page, [teacher('a', 'Maya', 'bauhaus'), teacher('b', 'Ravi', 'pixels'), teacher('c', 'Lena', 'bauhaus')]);
   await expect(page.locator('.seat')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Add a teacher' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a Crease' })).toHaveCount(0);
   await page.screenshot({ path: `${shots}/${info.project.name}-33-three.png` });
   expect(problems).toEqual([]);
 });
@@ -180,12 +190,12 @@ async function standIn(page: import('@playwright/test').Page, seconds: number, a
 
 async function create(page: import('@playwright/test').Page) {
   await page.goto('/canvas');
-  await openTeachers(page);
-  await page.getByRole('button', { name: 'Add a teacher' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New teacher' });
+  await openCreases(page);
+  await page.getByRole('button', { name: 'Add a Crease' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New Crease' });
   await dialog.getByLabel('YouTube video').fill('https://youtu.be/dQw4w9WgXcQ');
   await dialog.getByLabel('Name').fill('Maya');
-  await dialog.getByRole('button', { name: 'Create teacher' }).click();
+  await dialog.getByRole('button', { name: 'Create Crease' }).click();
   return dialog;
 }
 
@@ -195,14 +205,14 @@ test('a teacher is learned from captions, with no key (YouTube and the helper st
   const form = await create(page);
   // The form closes at once and the seat shows the work going on.
   await expect(form).toHaveCount(0);
-  await expect(page.getByRole('list', { name: 'Your teachers' }).getByRole('progressbar', { name: 'Learning Maya' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Your Creases' }).getByRole('progressbar', { name: 'Learning Maya' })).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('Getting their captions');
   await page.screenshot({ path: `${shots}/${info.project.name}-38-learning.png` });
   // Leaving does not stop it.
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Teachers: learning Maya' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Creases: learning Maya' })).toBeVisible();
   await expect(page.locator('.toast')).toContainText('Maya is ready to teach.');
-  await openTeachers(page);
+  await openCreases(page);
   const learned = page.getByRole('region', { name: 'How Maya teaches' });
   await expect(learned.getByRole('link', { name: 'Queues' })).toBeVisible();
   await expect(learned).toContainText('72 words');
@@ -214,7 +224,7 @@ test('a video over 15 minutes is refused before its captions are asked for', asy
   const asked: string[] = [];
   await standIn(page, 901, asked);
   await create(page);
-  await expect(page.getByRole('dialog', { name: 'Teachers' }).getByRole('alert')).toContainText('longer than 15 minutes');
+  await expect(page.getByRole('dialog', { name: 'Creases' }).getByRole('alert')).toContainText('longer than 15 minutes');
   expect(asked).toEqual([]);
 });
 
@@ -228,10 +238,9 @@ test('Explain on the board talks like the chosen teacher, and the usual way with
     return route.fulfill({ headers: { ...cors, 'content-type': 'text/event-stream' }, body: `data: ${JSON.stringify({ choices: [{ delta: { content: '= Okay so, look.\n' } }] })}\n\ndata: [DONE]\n\n` });
   });
   await page.goto('/canvas');
-  await page.getByRole('button', { name: 'Voice settings' }).click();
-  await page.getByLabel('Groq API key').fill('gsk-test');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.notch-gear').click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
   const card = { opening: 'Starts with a question.', address: '', explaining: '', rhythm: '', closing: '', phrases: [{ text: 'okay so', count: 9 }], samples: [] };
   await seed(page, [{ ...teacher('a', 'Maya', 'bauhaus'), card, rules: ['Never say guys'] }]);
   // Let the dialog finish fading in.
@@ -258,7 +267,7 @@ test('Explain on the board talks like the chosen teacher, and the usual way with
   await page.keyboard.press('Escape');
 
   // A new rule does not pay for the script again, and nor does losing the saved copy: History has it.
-  await openTeachers(page);
+  await openCreases(page);
   const rules = page.getByRole('region', { name: 'Your rules for Maya' });
   await rules.getByLabel('New rule').fill('Speak slowly');
   await rules.getByLabel('New rule').press('Enter');
@@ -280,11 +289,11 @@ test('Explain on the board talks like the chosen teacher, and the usual way with
   await page.keyboard.press('Escape');
 
   // Choosing the chosen one again means nobody: the usual prompt, and a new script.
-  await openTeachers(page);
+  await openCreases(page);
   await page.getByRole('button', { name: /Maya/, pressed: true }).first().click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Teachers', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Creases', exact: true })).toBeVisible();
   // Scripts are spaced 8 seconds apart.
   await page.waitForTimeout(8200);
   await page.locator('.paper').focus();
@@ -299,7 +308,7 @@ test('scrolled, the three teachers sit in the header and can be switched there',
   const card = { opening: 'Starts with a question.', address: 'Says "you know" a lot.', explaining: 'Uses a shop.', rhythm: 'Short.', closing: 'Sums up.', phrases: [{ text: 'okay so', count: 9 }], samples: ['Okay so, here is the thing.'] };
   await page.goto('/canvas');
   await seed(page, [{ ...teacher('a', 'Maya', 'bauhaus'), card }, { ...teacher('b', 'Ravi', 'pixels'), card }, teacher('c', 'Lena', 'bauhaus')]);
-  const dialog = page.getByRole('dialog', { name: 'Teachers' });
+  const dialog = page.getByRole('dialog', { name: 'Creases' });
   const bar = dialog.locator('.mini'), seats = dialog.locator('.seats > .seat');
   const scroll = async (to: number) => {
     await dialog.evaluate((d, y) => { d.scrollTop = y; }, to);

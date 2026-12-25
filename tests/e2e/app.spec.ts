@@ -23,6 +23,14 @@ async function open(page: Page) {
   return { problems, outside, drag, stroke, at };
 }
 
+/** Saves the settings, which stay open, then closes them. */
+async function saveAndClose(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Saved.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 test('draw, tidy, connect, label, save and reload', async ({ page }, info) => {
   const { problems, outside, drag, stroke, at } = await open(page);
   await page.waitForTimeout(1800);
@@ -250,8 +258,8 @@ test('hold the key, speak, and the diagram draws', async ({ page }, info) => {
 
   await page.keyboard.press('Backquote');
   await page.getByRole('button', { name: 'Claude' }).click();
-  await page.getByLabel('Claude API key').fill('sk-ant-test');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByLabel('Claude API key').fill('sk-ant-test-0123456789');
+  await page.getByRole('button', { name: 'Use', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.keyboard.down('Backquote');
@@ -320,12 +328,12 @@ test('a limit is shown before talking, and the words are not lost', async ({ pag
   await page.route('https://generativelanguage.googleapis.com/**', serve(() => ({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: sse.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n' })));
   await open(page);
 
-  for (const [name, key] of [['Gemini', 'g-test'], ['Groq', 'gsk-test']]) {
-    await page.getByRole('button', { name: 'Voice settings' }).click();
+  for (const [name, key] of [['Gemini', 'g-test-012345678901'], ['Groq', 'gsk-test-0123456789']]) {
+    await page.locator('.notch-gear').click();
     await page.getByRole('button', { name, exact: false }).first().click();
     await page.getByLabel(`${name} API key`).fill(key);
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // The one in use says it is saved. Another also says to press Use.
+    await saveAndClose(page);
   }
   const say = async () => {
     await page.keyboard.down('Backquote');
@@ -378,7 +386,7 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
     const request = route.request(), path = new URL(request.url()).pathname;
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     calls.push(`${request.method()} ${path}`);
-    expect(request.headers().authorization).toBe(`Basic ${Buffer.from('opencode:pw').toString('base64')}`);
+    expect(request.headers().authorization).toBe(`Basic ${Buffer.from('opencode:pw-for-tests').toString('base64')}`);
     if (path === '/api/model') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'deepseek-v4.1-flash-free', providerID: 'opencode' }] } });
     if (path === '/api/session') {
       expect(request.postDataJSON().permissions).toEqual([{ action: '*', resource: '*', effect: 'ask' }]);
@@ -388,11 +396,13 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
     return route.fulfill({ status: 200, headers: cors, json: { data: {} } });
   });
   await open(page);
-  await page.getByRole('button', { name: 'Voice settings' }).click();
+  await page.locator('.notch-gear').click();
   await page.getByRole('button', { name: 'OpenCode' }).click();
   await expect(page.getByRole('dialog')).toContainText('opencode serve --port 4096 --cors http://127.0.0.1:4179');
-  await page.getByLabel('OpenCode server password').fill('pw');
-  await page.getByRole('button', { name: 'Save' }).click();
+  // Nothing to use until there is a password.
+  await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeDisabled();
+  await page.getByLabel('OpenCode server password').fill('pw-for-tests');
+  await page.getByRole('button', { name: 'Use', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(calls).toEqual(['GET /api/model']);
 
@@ -460,11 +470,10 @@ test('cancel stops words being sent, and Stop stops a reply part way', async ({ 
   });
   await page.goto('/canvas');
   await expect(page.locator('.title')).toContainText('Untitled');
-  await page.getByRole('button', { name: 'Voice settings' }).click();
+  await page.locator('.notch-gear').click();
   await page.getByRole('button', { name: 'Groq' }).first().click();
-  await page.getByLabel('Groq API key').fill('gsk-test');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
   const label = page.locator('.notch-label');
 
   await page.keyboard.down('Backquote');
@@ -507,10 +516,9 @@ test('a board is explained with captions, and can be paused, muted and replayed 
     return route.fulfill({ status: 200, headers: cors, json: { audio: wav.toString('base64'), words: text.split(' ').map((w: string, i: number) => [i * 0.15, w.replace(/\W/g, '')]) } });
   });
   const { problems, drag } = await open(page);
-  await page.getByRole('button', { name: 'Voice settings' }).click();
-  await page.getByLabel('Groq API key').fill('gsk-test');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.notch-gear').click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
 
   const start = page.getByRole('button', { name: 'Explain', exact: true });
   await expect(start).toHaveCount(0);
@@ -540,7 +548,8 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   await expect(page.locator('.lesson-dock')).not.toContainText('Paused');
   // The voice list opens upwards, and Escape shuts only the list.
   await page.getByRole('button', { name: 'Voice: Ava' }).click();
-  await expect(page.getByRole('menuitemradio')).toHaveCount(5);
+  // Five built-in voices, and the way to another service.
+  await expect(page.getByRole('menuitemradio')).toHaveCount(6);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${shots}/${info.project.name}-15d-voices.png` });
   await page.keyboard.press('Escape');
@@ -584,6 +593,163 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   expect(problems).toEqual([]);
 });
 
+test('another voice service speaks with its own key, acts the mood, and is not paid twice', async ({ page }, info) => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  const reply = '= [curious] Why does this matter? [pause]\nn1: The API takes the request.\n';
+  const sse = [{ choices: [{ delta: { content: reply } }] }, { choices: [], usage: { prompt_tokens: 20, completion_tokens: 30 } }];
+  await page.route('https://api.groq.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: sse.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n' });
+  });
+  // Two seconds of silence for every sentence.
+  const wav = Buffer.alloc(44 + 32_000);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 32_000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16_000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(32_000, 40);
+  // The built-in voice speaks until another service is chosen.
+  await page.route('http://127.0.0.1:5050/**', (route) => (route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 204, headers: cors })
+    : route.fulfill({ status: 200, headers: cors, json: { audio: wav.toString('base64'), words: [] } })));
+  const spoken: string[] = [];
+  await page.route('https://api.elevenlabs.io/**', async (route) => {
+    const request = route.request(), url = request.url();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (url.includes('/voices')) return route.fulfill({ status: 200, headers: cors, json: { voices: [{ voice_id: 'v1', name: 'Rachel - Calm', category: 'premade', labels: { gender: 'female' }, preview_url: 'https://storage.googleapis.com/previews/rachel.wav' }] } });
+    if (url.includes('/subscription')) return route.fulfill({ status: 200, headers: cors, json: { character_count: 500, character_limit: 10_000 } });
+    const { text } = request.postDataJSON() as { text: string };
+    spoken.push(text);
+    const characters = [...text];
+    return route.fulfill({ status: 200, headers: cors, json: { audio_base64: wav.toString('base64'), alignment: { characters, character_start_times_seconds: characters.map((_, i) => i * 0.03) } } });
+  });
+  const { problems, drag } = await open(page);
+  await page.locator('.notch-gear').click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
+  await page.keyboard.press('r');
+  await drag([300, 200], [480, 290]);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('API');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Explain', exact: true }).click();
+  await expect(page.locator('.caption')).toContainText('Why does this matter?');
+  await expect(page.locator('.caption')).not.toContainText('[');
+
+  await page.getByRole('button', { name: 'Voice: Ava' }).click();
+  await page.getByRole('menuitemradio', { name: /Other services/ }).click();
+  await expect(page.getByRole('tab', { name: 'Explanation voice' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: /^ElevenLabs/ }).click();
+  await page.getByLabel('ElevenLabs API key').fill('el-test-0123456789');
+  await page.getByRole('button', { name: /expressive/ }).click();
+  await expect(page.getByRole('radio', { name: 'Rachel' })).toBeChecked();
+  // Credit left is the ring around the logo; the figure is only there on hover.
+  await expect(page.locator('.orb')).toHaveAttribute('aria-label', '9,500 of 10,000 credits left');
+  // Listening plays the ready-made recording: nothing is asked of the paid voice.
+  let previews = 0;
+  await page.route('https://storage.googleapis.com/**', (route) => { previews++; return route.fulfill({ status: 200, headers: cors, contentType: 'audio/wav', body: wav }); });
+  await page.getByRole('button', { name: 'Hear a sample' }).click();
+  await expect.poll(() => previews).toBeGreaterThan(0);
+  expect(spoken).toEqual([]);
+  await page.screenshot({ path: `${shots}/${info.project.name}-15f-service.png` });
+  await page.getByRole('button', { name: 'Use', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Voice: ElevenLabs' })).toBeVisible();
+  await page.keyboard.press(' ');
+  await expect.poll(() => spoken[0]).toBe('[curious] Why does this matter?');
+  await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
+  await expect(page.locator('.caption-note')).toHaveCount(0);
+
+  // After a reload the sound comes from this browser, not the service.
+  const paid = spoken.length;
+  await page.reload();
+  await page.getByRole('button', { name: 'Explain', exact: true }).click();
+  await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
+  expect(spoken.length).toBe(paid);
+  expect(problems).toEqual([]);
+});
+
+test('Deepgram has a free sample without a key, and speaks only once Use is pressed', async ({ page }) => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  const wav = Buffer.alloc(44 + 16_000);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 16_000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16_000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16_000, 40);
+  let samples = 0;
+  page.on('response', (reply) => { if (reply.url().endsWith('/samples/deepgram-thalia.mp3') && reply.ok()) samples++; });
+  const asked: { url: string; auth: string; text: string }[] = [];
+  await page.route('https://api.deepgram.com/**', (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    asked.push({ url: request.url(), auth: request.headers().authorization, text: request.postDataJSON().text });
+    return route.fulfill({ status: 200, headers: cors, contentType: 'audio/wav', body: wav });
+  });
+  const { problems } = await open(page);
+  await page.locator('.notch-gear').click();
+  await page.getByRole('tab', { name: 'Explanation voice' }).click();
+  await page.getByRole('button', { name: /^Deepgram/ }).click();
+  const use = page.getByRole('button', { name: 'Use', exact: true });
+  await expect(use).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Browse voices' })).toHaveAttribute('href', /deepgram/);
+  await expect(page.getByRole('radio', { name: 'Thalia' })).toBeChecked();
+  // The app's own line, recorded in that voice, with the word being said marked.
+  await expect(page.getByRole('region', { name: 'Sample' })).toContainText('Why does this matter?');
+  await page.getByRole('button', { name: 'Hear a sample' }).click();
+  await expect.poll(() => samples).toBeGreaterThan(0);
+  await expect(page.locator('.voice-stage .line [data-now]')).toBeVisible();
+
+  // Saving keeps the key and leaves the built-in voice in use.
+  // Nothing typed, spaces or a stray letter cannot be saved.
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  for (const junk of ['', '   ', 'a', 'half a key pasted']) {
+    await page.getByLabel('Deepgram API key').fill(junk);
+    await expect(save).toBeDisabled();
+    await expect(use).toBeDisabled();
+  }
+  await page.getByLabel('Deepgram API key').fill('dg-test-0123456789');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Saved. Press Use to speak with Deepgram.');
+  await expect(page.getByRole('button', { name: /^Edge/ })).toContainText('In use');
+  await use.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.notch-gear').click();
+  await page.getByRole('tab', { name: 'Explanation voice' }).click();
+  await expect(page.getByRole('button', { name: /^Deepgram/ })).toContainText('In use');
+  await expect(page.getByRole('button', { name: 'In use', exact: true })).toBeDisabled();
+  // Nothing has been spoken yet, so nothing has been paid for.
+  expect(asked).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('up to 3 voice ids can be saved, picked again and removed', async ({ page }) => {
+  const { problems } = await open(page);
+  const show = async () => {
+    await page.locator('.notch-gear').click();
+    await page.getByRole('tab', { name: 'Explanation voice' }).click();
+    await page.getByRole('button', { name: /^Deepgram/ }).click();
+  };
+  await show();
+  const box = page.locator('#tts-voice'), keep = page.getByRole('button', { name: 'Save voice' }), kept = page.getByRole('group', { name: 'Your saved voices' });
+  await box.fill('ab');
+  await expect(keep).toBeDisabled();
+  for (const [id, name] of [['aura-2-zeus-en', 'Zeus'], ['aura-2-luna-en', 'Luna'], ['aura-2-orion-en', 'Orion']]) {
+    await box.fill(id);
+    await keep.click();
+    await expect(kept.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // It is in the list now, so the box is free for the next one.
+    await expect(box).toHaveValue('');
+  }
+  // Three is the most: a fourth is not taken.
+  await box.fill('aura-2-hera-en');
+  await expect(keep).toBeDisabled();
+
+  // They are still there after a reload, with no key and without pressing the footer's Save.
+  await page.reload();
+  await show();
+  await expect(kept.getByRole('button', { name: /^Remove / })).toHaveCount(3);
+  await kept.getByRole('button', { name: 'Remove Luna' }).click();
+  await expect(kept.getByRole('button', { name: /^Remove / })).toHaveCount(2);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('asks which diagram to explain, and the AI can be stopped while it writes', async ({ page }, info) => {
   let asked: string[] = [];
   await page.route('https://api.groq.com/**', async (route) => {
@@ -594,10 +760,9 @@ test('asks which diagram to explain, and the AI can be stopped while it writes',
     asked.push(route.request().postDataJSON().messages[1].content);
   });
   const { problems, drag } = await open(page);
-  await page.getByRole('button', { name: 'Voice settings' }).click();
-  await page.getByLabel('Groq API key').fill('gsk-test');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.notch-gear').click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
   for (const [word, y] of [['Login', 150], ['Payments', 420]] as const) {
     await page.keyboard.press('r');
     await drag([300, y], [480, y + 90]);
@@ -679,7 +844,7 @@ test('icon buttons say what they do, and a selection is marked in the brand colo
   await page.keyboard.press('r');
   await drag([600, 200], [780, 290]);
   await page.keyboard.press('Control+a');
-  for (const [button, says] of [['Undo', 'UndoCtrl Z'], ['Help', 'Shortcuts?'], ['Zoom in', 'Zoom inCtrl +'], ['Grid', 'Dot grid'], ['Voice settings', 'Voice settings']]) {
+  for (const [button, says] of [['Undo', 'UndoCtrl Z'], ['Help', 'Shortcuts?'], ['Zoom in', 'Zoom inCtrl +'], ['Grid', 'Dot grid'], ['Settings', 'Settings,']]) {
     const target = page.getByRole('button', { name: button, exact: true });
     await target.hover();
     await expect(target.locator('.tip')).toBeVisible();
@@ -690,6 +855,17 @@ test('icon buttons say what they do, and a selection is marked in the brand colo
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     if (button === 'Undo' || button === 'Zoom in') await page.screenshot({ path: `${shots}/${info.project.name}-18-${button === 'Undo' ? 'tips' : 'selection'}.png` });
   }
+  // The settings open from the keyboard too.
+  await page.keyboard.press(',');
+  await expect(page.getByRole('dialog')).toContainText('Who draws');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // And so does the history, without picking the Pan tool that H alone stands for.
+  await page.keyboard.press('Shift+H');
+  await expect(page.getByRole('dialog')).toContainText('Voice history');
+  await expect(page.getByRole('button', { name: 'Pan (H)' })).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
