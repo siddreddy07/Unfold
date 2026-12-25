@@ -258,6 +258,10 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
     const down = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest('input, textarea') || document.querySelector('dialog:modal') || editor.editing;
       if (e.code === 'Escape' && (held || busy)) { e.stopImmediatePropagation(); cancel.current(); return; }
+      // The notch's two windows. H alone is the Pan tool, so history takes Shift with it.
+      const plain = !typing && !held && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key === ',' && plain) { e.preventDefault(); setSetup(true); return; }
+      if (e.key.toLowerCase() === 'h' && e.shiftKey && plain) { e.preventDefault(); e.stopImmediatePropagation(); setHistory(true); return; }
       if (e.code !== KEY || typing || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       if (!e.repeat) start.current();
@@ -298,8 +302,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
             <Icon name="close" size={12} />{state === 'listening' ? 'Cancel' : 'Stop'}
           </button>
         )}
-        <button className="notch-log" onClick={() => setHistory(true)}>History</button>
-        <button className="notch-gear" aria-label="Voice settings" onClick={() => setSetup(true)}>···<Tip name="Voice settings" /></button>
+        <button className="notch-log" aria-keyshortcuts="Shift+H" onClick={() => setHistory(true)}>History<Tip name="History" keys="Shift H" /></button>
+        <button className="notch-gear" aria-label="Settings" aria-keyshortcuts="," onClick={() => setSetup(true)}>···<Tip name="Settings" keys="," /></button>
       </div>
       {drawing && progress.box && (
         <span className="spot" aria-hidden="true" style={{ translate: `${progress.box.x - 8}px ${progress.box.y - 8}px`, width: progress.box.w + 16, height: progress.box.h + 16 }} />

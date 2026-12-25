@@ -24,6 +24,8 @@ export const HELP: [string, string][] = [
   ['Zoom', 'Ctrl scroll, Ctrl + and −'],
   ['Reset zoom, fit to content', 'Ctrl 0, Shift 1'],
   ['Save now', 'Ctrl S'],
+  ['Settings', ','],
+  ['History', 'Shift H'],
   ['Open boards', 'Ctrl O'],
   ['Export PNG, SVG', 'Ctrl Shift E, Ctrl Alt E'],
   ['Speak a diagram', 'Hold `'],

@@ -123,7 +123,7 @@ export function excerpts(transcripts: string[], budget = BUDGET): string {
   return transcripts.map((t) => (t.length <= share ? t : [t.slice(0, part), t.slice((t.length - part) >> 1, (t.length + part) >> 1), t.slice(-part)].join('\n[...]\n'))).join('\n\n--- another video ---\n\n');
 }
 
-/** Writes the card with whichever AI is chosen in voice settings. */
+/** Writes the card with whichever AI is chosen in Settings. */
 export async function readStyle(transcripts: string[], signal: AbortSignal): Promise<StyleCard> {
   const config = await loadConfig(), id = config.provider, { name } = PROVIDERS[id];
   const key = config.keys[id];

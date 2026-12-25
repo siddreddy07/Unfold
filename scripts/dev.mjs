@@ -115,7 +115,7 @@ async function opencode(origin) {
   helper('OpenCode', `opencode serve --port ${OPENCODE} --cors ${origin}`, [], { cwd: folder, shell: true, env: { ...process.env, OPENCODE_SERVER_PASSWORD: password } });
   line('OpenCode', `on port ${OPENCODE}`);
   if (fresh || !saved.shown) {
-    line('', `Paste this password once, in voice settings: ${bold(password)}`);
+    line('', `Paste this password once, in Settings: ${bold(password)}`);
     remember({ shown: true });
   } else line('', dim(`Same password as before. It is in ${file}`));
 }
@@ -126,7 +126,7 @@ console.log(`\n${bold('Unfold')}`);
 if (options.voice) await python('Voice', VOICE, 'scripts/voice-server.py', 'edge_tts', 'edge-tts');
 if (options.captions) await python('Captions', CAPTIONS, 'scripts/transcript-server.py', 'youtube_transcript_api', 'youtube-transcript-api');
 if (ai === 'opencode') await opencode(app);
-else line('AI', 'add your key in voice settings, inside the app');
+else line('AI', 'add your key in Settings, inside the app');
 line('App', bold(app));
 console.log(dim('  Ctrl C stops everything started here.\n'));
 
