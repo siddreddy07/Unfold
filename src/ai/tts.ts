@@ -5,6 +5,7 @@
  */
 import { getSetting, setSetting } from '../storage/db';
 import { auraSample } from './aura';
+import { report } from './trace';
 
 export interface Speech { audio: Blob; words: [number, string][] }
 export type Synth<T = Speech> = (text: string) => Promise<T>;
@@ -47,22 +48,21 @@ async function call(name: string, url: string, init: RequestInit): Promise<Respo
   if (res.ok) return res;
   const why = await res.text().catch(() => '');
   if (res.status === 429) throw new VoiceBusy(Date.now() + Number(res.headers.get('retry-after') || 30) * 1000);
+  // The screen gets one line. The service's whole answer is kept with the other problems.
+  report('Explain', `${name} refused with ${res.status}`, why || res.statusText);
   throw new Error(refusal(name, res.status, why));
 }
 
-/**
- * Why a service said no, in its own words where it gives them. A real key can be refused for lacking
- * one permission, so "wrong key" is only said when nothing else is known.
- */
+/** Why a service said no, in one short line picked by its status code. */
 export function refusal(name: string, status: number, body: string): string {
-  let said = '';
-  try {
-    const { detail, message, err_msg } = JSON.parse(body);
-    said = String((typeof detail === 'string' ? detail : detail?.message) ?? message ?? err_msg ?? '').trim().replace(/\.$/, '');
-  } catch { /* Not every refusal is JSON. */ }
-  if (status === 402 || /quota_exceeded|insufficient/i.test(body)) return `${name} has no credit left`;
-  if (said) return `${name} says: ${said}`;
-  return status === 401 || status === 403 ? `${name} did not accept the key` : `${name} could not do that (${status})`;
+  if (/quota_exceeded/.test(body)) return `No ${name} credit left`;
+  // ElevenLabs asks for payment when a free plan uses a voice it may not, whatever credit is left.
+  if (status === 402) return /paid_plan|"payment_required"/.test(body) ? `This voice needs a paid ${name} plan` : `No ${name} credit left`;
+  const lacks = /missing the permission (\w+)/.exec(body)?.[1];
+  if (lacks) return `The ${name} key lacks ${lacks}`;
+  if (status === 401 || status === 403) return `${name} did not accept the key`;
+  if (status === 404 || /voice_not_found/.test(body)) return `${name} has no such voice`;
+  return `${name} error ${status}`;
 }
 
 export type ServiceId = 'eleven' | 'deepgram';

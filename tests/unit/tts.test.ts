@@ -21,15 +21,18 @@ describe('word timings', () => {
     const characters = [...'[calm] Hi you.'];
     expect(wordsOf({ characters, character_start_times_seconds: characters.map((_, i) => i) })).toEqual([[7, 'Hi'], [10, 'you.']]);
   });
-  it('says what the service said, so a real key is not called wrong', () => {
-    const body = JSON.stringify({ detail: { status: 'missing_permissions', message: 'The API key is missing the permission voices_read.' } });
-    expect(refusal('ElevenLabs', 401, body)).toBe('ElevenLabs says: The API key is missing the permission voices_read');
-    expect(refusal('ElevenLabs', 401, '')).toBe('ElevenLabs did not accept the key');
-    expect(refusal('ElevenLabs', 401, '{"detail":{"status":"quota_exceeded","message":"x"}}')).toBe('ElevenLabs has no credit left');
+  it('turns each refusal into one short line, by its status code', () => {
+    const paid = '{"detail":{"type":"payment_required","code":"paid_plan_required","status":"payment_required","message":"Free users cannot use library voices via the API."}}';
+    expect(refusal('ElevenLabs', 402, paid)).toBe('This voice needs a paid ElevenLabs plan');
+    expect(refusal('ElevenLabs', 401, '{"detail":{"status":"quota_exceeded","message":"x"}}')).toBe('No ElevenLabs credit left');
+    expect(refusal('Deepgram', 402, '{"err_code":"ASR_PAYMENT_REQUIRED","err_msg":"Not enough credits."}')).toBe('No Deepgram credit left');
+    expect(refusal('ElevenLabs', 401, '{"detail":{"message":"The API key is missing the permission voices_read."}}')).toBe('The ElevenLabs key lacks voices_read');
+    expect(refusal('Deepgram', 401, '{"err_code":"INVALID_AUTH","err_msg":"Invalid credentials."}')).toBe('Deepgram did not accept the key');
+    expect(refusal('ElevenLabs', 400, '{"detail":{"status":"voice_not_found"}}')).toBe('ElevenLabs has no such voice');
+    expect(refusal('ElevenLabs', 500, 'oops')).toBe('ElevenLabs error 500');
   });
 
-  it('reads Deepgram refusals in its own words, and has a free sample for its English voices', () => {
-    expect(refusal('Deepgram', 401, '{"err_code":"INVALID_AUTH","err_msg":"Invalid credentials."}')).toBe('Deepgram says: Invalid credentials');
+  it('has a free sample for Deepgram\'s English voices', () => {
     expect(auraSample('aura-2-zeus-en')).toMatch(/^https:\/\/cdn\.sanity\.io\/.+\.wav$/);
     expect(auraSample('aura-2-nobody-en')).toBeUndefined();
     expect(auraSample('aura-2-constructor-en')).toBeUndefined();
