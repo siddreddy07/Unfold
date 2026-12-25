@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { checkKey, IDS, loadConfig, PROVIDERS, saveConfig, usableKey, withTyped, type AiConfig, type ProviderId } from '../ai/providers';
 import { getSetting, setSetting } from '../storage/db';
 import { Icon, ProviderMark } from './Icons';
-import { Dialog, dismiss } from './Panels';
+import { Dialog } from './Panels';
 import { VoicePanel } from './VoicePanel';
 
 const TAGS: Record<ProviderId, string> = { groq: 'Free tier', opencode: 'Free', gemini: 'Free tier', openrouter: 'Free models', claude: 'Paid', openai: 'Paid' };
@@ -44,7 +44,7 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
   const change = (patch: Partial<AiConfig>) => { setConfig({ ...config, ...patch }); setStatus(''); };
 
   /** Save keeps what is filled in here. Use also makes this the provider that draws, once its key passes. */
-  const save = async (dialog: HTMLDialogElement, use: boolean) => {
+  const save = async (use: boolean) => {
     if (!whole) return;
     setBusy(true);
     const next = { ...config, provider: saved.provider, keys: withTyped(saved.keys, config.keys), blocks: { ...config.blocks } };
@@ -65,12 +65,12 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
       setStatus((error as Error).message + '.');
       return setBusy(false);
     }
-    // Only Use closes the settings: Save just keeps what was typed.
+    // The settings stay open either way: only the person closes them.
     if (use) {
       await saveConfig({ ...next, provider: id });
-      return dismiss(dialog);
-    }
-    setStatus(id === saved.provider ? 'Saved.' : `Saved. Press Use to draw with ${p.name}.`);
+      setSaved({ ...next, provider: id });
+      setStatus(`In use. ${p.name} draws now.`);
+    } else setStatus(id === saved.provider ? 'Saved.' : `Saved. Press Use to draw with ${p.name}.`);
     setBusy(false);
   };
 
@@ -79,7 +79,7 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
       <div className="tabs" role="tablist" aria-label="Settings">
         {(Object.keys(TABS) as Tab[]).map((x) => <button type="button" role="tab" key={x} aria-selected={x === tab} onClick={() => setTab(x)}>{TABS[x]}</button>)}
       </div>
-      {tab === 'voice' ? <VoicePanel /> : <form onSubmit={(e) => { e.preventDefault(); void save(e.currentTarget.closest('dialog')!, false); }}>
+      {tab === 'voice' ? <VoicePanel /> : <form onSubmit={(e) => { e.preventDefault(); void save(false); }}>
         {/* What leaves this computer, drawn the way the app draws. It follows the choices below. */}
         <ol className="route" aria-label="Where your words go">
           <li><b>Your voice</b><small>while you hold the key</small></li>
@@ -140,7 +140,7 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
           <p className="status-line" role="status">{status || (key && !whole ? `That is not a whole ${local ? 'password' : 'key'}. Paste all of it.` : used && used !== id ? `${PROVIDERS[used].name} is in use now.` : '')}</p>
           <span className="acts">
             <button className={canUse ? 'second' : 'primary'} disabled={busy || !whole}>Save</button>
-            <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={(e) => void save(e.currentTarget.closest('dialog')!, true)}>{id === used ? 'In use' : 'Use'}</button>
+            <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={() => void save(true)}>{id === used ? 'In use' : 'Use'}</button>
           </span>
         </footer>
       </form>}

@@ -260,6 +260,9 @@ test('hold the key, speak, and the diagram draws', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Claude' }).click();
   await page.getByLabel('Claude API key').fill('sk-ant-test-0123456789');
   await page.getByRole('button', { name: 'Use', exact: true }).click();
+  // Using a provider leaves the settings open, and says so.
+  await expect(page.getByRole('dialog')).toContainText('In use. Claude draws now.');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.keyboard.down('Backquote');
@@ -403,6 +406,9 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeDisabled();
   await page.getByLabel('OpenCode server password').fill('pw-for-tests');
   await page.getByRole('button', { name: 'Use', exact: true }).click();
+  // Using a provider leaves the settings open, and says so.
+  await expect(page.getByRole('dialog')).toContainText('In use. OpenCode draws now.');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(calls).toEqual(['GET /api/model']);
 
@@ -657,6 +663,9 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   expect(spoken).toEqual([]);
   await page.screenshot({ path: `${shots}/${info.project.name}-15f-service.png` });
   await page.getByRole('button', { name: 'Use', exact: true }).click();
+  // Using a provider leaves the settings open, and says so.
+  await expect(page.getByRole('dialog')).toContainText('In use. ElevenLabs speaks now.');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Voice: ElevenLabs' })).toBeVisible();
   await page.keyboard.press(' ');
@@ -716,6 +725,9 @@ test('Deepgram has a free sample without a key, and speaks only once Use is pres
   await expect(page.getByRole('dialog')).toContainText('Saved. Press Use to speak with Deepgram.');
   await expect(page.getByRole('button', { name: /^Edge/ })).toContainText('In use');
   await use.click();
+  await expect(page.getByRole('dialog')).toContainText('In use. Deepgram speaks now.');
+  await expect(page.getByRole('button', { name: /^Deepgram/ })).toContainText('In use');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('.notch-gear').click();
   await page.getByRole('tab', { name: 'Explanation voice' }).click();

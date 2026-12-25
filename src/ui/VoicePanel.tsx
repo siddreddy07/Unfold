@@ -6,7 +6,6 @@ import { report } from '../ai/trace';
 import { chooseVoice, marks } from '../ai/voice';
 import { getSetting, setSetting } from '../storage/db';
 import { Icon, ProviderMark, Ring, Tip } from './Icons';
-import { dismiss } from './Panels';
 import './voice-panel.css';
 
 const IDS: VoiceConfig['provider'][] = ['edge', ...(Object.keys(SERVICES) as ServiceId[])];
@@ -185,7 +184,7 @@ export function VoicePanel() {
   const share = !service ? 1 : left?.share ?? 0;
 
   /** Save keeps what is filled in here. Use also makes this the service that speaks. */
-  const save = async (dialog: HTMLDialogElement, use: boolean) => {
+  const save = async (use: boolean) => {
     if (id && !whole) return;
     setBusy(true);
     const next: VoiceConfig = {
@@ -200,10 +199,9 @@ export function VoicePanel() {
         await setSetting('narration', { ...(await getSetting('narration', NARRATION)), voice: edgeVoice });
       }
       await saveVoice(next);
-      // Only Use closes the settings: Save just keeps what was typed.
-      if (use) return dismiss(dialog);
+      // The settings stay open either way: only the person closes them.
       setSaved(next);
-      setStatus(inUse ? 'Saved.' : `Saved. Press Use to speak with ${name}.`);
+      setStatus(use ? `In use. ${name} speaks now.` : inUse ? 'Saved.' : `Saved. Press Use to speak with ${name}.`);
     } catch (error) {
       report('Explain', 'saving the voice service', error);
       setStatus(`${(error as Error).message}.`);
@@ -212,7 +210,7 @@ export function VoicePanel() {
   };
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void save(e.currentTarget.closest('dialog')!, false); }}>
+    <form onSubmit={(e) => { e.preventDefault(); void save(false); }}>
       <div className="services" role="group" aria-label="Who speaks" style={{ '--at': IDS.indexOf(config.provider), '--n': IDS.length } as React.CSSProperties}>
         {IDS.map((x) => (
           <button type="button" key={x} aria-pressed={x === config.provider} onClick={() => change({ provider: x })}>
@@ -313,7 +311,7 @@ export function VoicePanel() {
         <p className="status-line" role="status">{status || (!service ? '' : own!.key && !whole ? 'That is not a whole key. Paste all of it.' : `Your key stays in this browser. Only spoken lessons go to ${name} and use credits.`)}</p>
         <span className="acts">
           <button className={canUse ? 'second' : 'primary'} disabled={busy || (!!service && !whole)}>Save</button>
-          <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={(e) => void save(e.currentTarget.closest('dialog')!, true)}>{inUse ? 'In use' : 'Use'}</button>
+          <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={() => void save(true)}>{inUse ? 'In use' : 'Use'}</button>
         </span>
       </footer>
     </form>
