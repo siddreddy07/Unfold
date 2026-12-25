@@ -649,6 +649,9 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect(page.locator('.caption')).toContainText('Why does this matter?');
   await expect(page.locator('.caption')).not.toContainText('[');
 
+  // The player shows who wrote the script and who speaks it, inside the logo.
+  await expect(page.locator('.folds').getByRole('img', { name: 'Groq' })).toBeVisible();
+  await expect(page.locator('.folds').getByRole('img', { name: 'Edge' })).toBeVisible();
   await page.getByRole('button', { name: 'Voice: Ava' }).click();
   await page.getByRole('menuitem', { name: /Other services/ }).click();
   await expect(page.getByRole('tab', { name: 'Explanation voice' })).toHaveAttribute('aria-selected', 'true');

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 // One hand-made set: 24 grid, 1.7 stroke, currentColor. Lines lean slightly, like the board's own.
 const PATHS = {
   hide: 'M3 3l18 18M10.5 6.1Q11.2 6 12 6c5 0 8 4 9 6q-.8 1.6-2.3 3.1M6.6 7.6Q4.200 9.300 3 12c1 2 4 6 9 6q2 0 3.600-.700M9.900 9.900a3 3 0 004.200 4.200',
@@ -73,6 +74,40 @@ export function ProviderMark({ name, size = 13 }: { name: string; size?: number 
   return (
     <span className="mark" role="img" aria-label={name} title={name}>
       <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={MARKS[name]} /></svg>
+    </span>
+  );
+}
+
+/** Just outside the logo's three folded panels, from the top left and round. */
+const EDGE = 'M2 3L25 8L39 2L62 6.5V42L39 38L25 44L2 39.5Z';
+/** The logo's panels in its own colours (keep them as in `public/mark.svg`), drawn narrower to sit in the player. */
+const PANELS: [path: string, from: string, to: string, run: [number, number, number, number]][] = [
+  ['M5 7L25 11V41L5 37Z', '#c9d8ff', '#5d82e6', [0, 0, 1, 1]],
+  ['M25 11L39 5V35L25 41Z', '#0c1f62', '#2249b8', [0, 1, 1, 0]],
+  ['M39 5L59 9V39L39 35Z', '#3763da', '#132f88', [0, 0, 0, 1]],
+];
+
+/**
+ * A lesson's progress run round the logo, which holds who wrote the script × who speaks it.
+ * With no value there is nothing to measure yet, and a stretch of the edge runs round.
+ */
+export function Folds({ wrote, speaks, value, silent }: { wrote: string; speaks: string; value?: number; silent?: boolean }) {
+  const done = (value ?? 0.25) * 100;
+  return (
+    <span className="folds" data-spin={value === undefined || undefined}>
+      <svg viewBox="0 0 64 46" aria-hidden="true">
+        {PANELS.map(([path, from, to, [x1, y1, x2, y2]], i) => (
+          <Fragment key={path}>
+            <linearGradient id={`fold-${i}`} x1={x1} y1={y1} x2={x2} y2={y2}><stop stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient>
+            <path d={path} fill={`url(#fold-${i})`} />
+          </Fragment>
+        ))}
+        <path className="track" d={EDGE} />
+        <path className="arc" d={EDGE} pathLength="100" strokeDasharray={`${done} ${100 - done}`} />
+      </svg>
+      <ProviderMark name={wrote} size={12} />
+      <i aria-hidden="true">×</i>
+      <span className="speaker" data-silent={silent || undefined}><ProviderMark name={speaks} size={12} /></span>
     </span>
   );
 }

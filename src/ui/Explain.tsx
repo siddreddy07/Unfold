@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { explain, narrator } from '../ai/explain';
 import { timed } from '../ai/log';
 import { only, plan, type Choice } from '../ai/scope';
-import { loadVoice, VOICE_CHANGED, VOICES, type VoiceConfig } from '../ai/tts';
+import { loadVoice, SERVICES, VOICE_CHANGED, VOICES, type VoiceConfig } from '../ai/tts';
 import { chooseVoice } from '../ai/voice';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
@@ -10,7 +10,7 @@ import { useCamera } from './camera';
 import { isLinear, type El } from '../shapes/types';
 import { getSetting, setSetting } from '../storage/db';
 import type { Session } from '../storage/session';
-import { Icon, Ring, Tip } from './Icons';
+import { Folds, Icon, Tip } from './Icons';
 import { VoiceSetup, type Tab } from './VoiceSetup';
 import { useStore } from './hooks';
 
@@ -112,6 +112,9 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
   const diagram = on ? only(editor.elements, scope.current) : [];
   useCamera(editor, on, `${index}|${cue?.targets.join() ?? ''}`, spots, diagram, ROOM);
 
+  /** Who speaks, shown beside who wrote. */
+  const speaker = !voiceAi || voiceAi.provider === 'edge' ? 'Edge' : SERVICES[voiceAi.provider].name;
+
   const captions = narrator.complete ? timed(narrator.cues.map((c) => c.text)) : '';
   const copy = () => void navigator.clipboard.writeText(captions).then(() => setCopied(captions)).catch(() => {});
   const paused = status !== 'playing', total = narrator.cues.length, writing = on && status !== 'error' && !narrator.complete;
@@ -188,7 +191,8 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
           {/* Mouse clicks leave focus alone, so Space stays play and pause. */}
           <div className={cue ? 'lesson-dock' : 'lesson-dock brief'} onMouseDown={(e) => { if ((e.target as Element).closest('button')) e.preventDefault(); }}>
             <div className="now">
-              <Ring name={narrator.who || 'Groq'} size={38} value={status === 'writing' ? undefined : total ? (index + (cue ? at / cue.text.length : 0)) / total : 0} />
+              <Folds wrote={narrator.who || 'Groq'} speaks={speaker} silent={narrator.muted || !!narrator.noVoice}
+                value={status === 'writing' ? undefined : total ? (index + (cue ? at / cue.text.length : 0)) / total : 0} />
               <div className="about">
                 <b>{status === 'writing' ? 'Writing the script' : status === 'error' ? 'Could not explain' : topic}</b>
                 <small>
