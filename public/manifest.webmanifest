@@ -1,0 +1,11 @@
+{
+  "name": "Unfold",
+  "short_name": "Unfold",
+  "description": "Say it and watch it unfold. A whiteboard that works offline, with optional AI.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

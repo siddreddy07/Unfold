@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-type="software">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Dark from the very first frame, before any stylesheet has arrived. -->
+    <style>html { background: #050506; color-scheme: dark; }</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unfold: a whiteboard that draws what you say</title>
+    <meta name="description" content="Hold a key and talk, and Unfold draws the boxes and arrows. A free, open source whiteboard that keeps your boards in your browser." />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta property="og:title" content="Unfold: a whiteboard that draws what you say" />
+    <meta property="og:description" content="Hold a key and talk, and Unfold draws the boxes and arrows." />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="theme-color" content="#141414" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' __DEV_SCRIPT__; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' data: blob: https://www.youtube.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://openrouter.ai https://generativelanguage.googleapis.com http://127.0.0.1:4096 http://127.0.0.1:5050 http://127.0.0.1:5051 __DEV_CONNECT__; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com" />
+    <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
