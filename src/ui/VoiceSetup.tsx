@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { checkKey, IDS, loadConfig, PROVIDERS, saveConfig, type AiConfig, type ProviderId } from '../ai/providers';
+import { checkKey, IDS, loadConfig, PROVIDERS, saveConfig, usableKey, withTyped, type AiConfig, type ProviderId } from '../ai/providers';
 import { getSetting, setSetting } from '../storage/db';
-import { ProviderMark } from './Icons';
+import { Icon, ProviderMark } from './Icons';
 import { Dialog, dismiss } from './Panels';
+import { VoicePanel } from './VoicePanel';
 
 const TAGS: Record<ProviderId, string> = { groq: 'Free tier', opencode: 'Free', gemini: 'Free tier', openrouter: 'Free models', claude: 'Paid', openai: 'Paid' };
-const LANGUAGES = { 'en-US': 'English (US)', 'en-IN': 'English (India)', 'en-GB': 'English (UK)', 'hi-IN': 'Hindi', 'te-IN': 'Telugu', 'ta-IN': 'Tamil' };
 
 function Command({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -17,53 +17,69 @@ function Command({ text }: { text: string }) {
   );
 }
 
-export function VoiceSetup({ onClose }: { onClose(): void }) {
+const TABS = { ai: 'AI provider', voice: 'Explanation voice' };
+export type Tab = keyof typeof TABS;
+
+export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?: Tab }) {
+  const [tab, setTab] = useState<Tab>(start);
   const [config, setConfig] = useState<AiConfig>();
-  const [lang, setLang] = useState('en-US');
+  /** As last saved: the provider in use is not always the one being looked at. */
+  const [saved, setSaved] = useState<AiConfig>();
   const [online, setOnline] = useState(false);
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    void loadConfig().then(setConfig);
-    void getSetting('speechLang', 'en-US').then(setLang);
+    void loadConfig().then((c) => { setConfig(c); setSaved(c); });
     void getSetting('speechOnline', false).then(setOnline);
   }, []);
-  if (!config) return null;
+  if (!config || !saved) return null;
 
   const id = config.provider, p = PROVIDERS[id], key = config.keys[id] ?? '', local = id === 'opencode';
+  // In use only if it can be: a provider with nothing filled in is not marked.
+  const used = usableKey(saved.provider, saved.keys[saved.provider]) ? saved.provider : undefined;
+  // Nothing is saved or used until the box holds a whole key.
+  const whole = usableKey(id, key), canUse = id !== used && whole;
   const change = (patch: Partial<AiConfig>) => { setConfig({ ...config, ...patch }); setStatus(''); };
 
-  const save = async (dialog: HTMLDialogElement) => {
+  /** Save keeps what is filled in here. Use also makes this the provider that draws, once its key passes. */
+  const save = async (dialog: HTMLDialogElement, use: boolean) => {
+    if (!whole) return;
     setBusy(true);
-    const next = { ...config, keys: { ...config.keys, [id]: key.trim() }, blocks: { ...config.blocks } };
+    const next = { ...config, provider: saved.provider, keys: withTyped(saved.keys, config.keys), blocks: { ...config.blocks } };
     delete next.blocks[id];
     await saveConfig(next);
-    await setSetting('speechLang', lang);
-    await setSetting('speechOnline', online);
+    setSaved(next);
     // Find a bad key or a missing model now, not after a long explanation.
-    if (key.trim()) {
-      setStatus(`Checking with ${p.name}…`);
-      try {
-        const found = await checkKey(id, key.trim());
-        setModels(found);
-        const model = next.models[id] || p.model;
-        if (found.length && !found.includes(model)) {
-          setStatus(`The key works, but ${model} is not listed. Choose a model below and save again.`);
-          return setBusy(false);
-        }
-      } catch (error) {
-        setStatus((error as Error).message + '.');
+    setStatus(`Checking with ${p.name}…`);
+    try {
+      const found = await checkKey(id, key.trim());
+      setModels(found);
+      const model = next.models[id] || p.model;
+      if (found.length && !found.includes(model)) {
+        setStatus(`The key works, but ${model} is not listed. Choose a model below and try again.`);
         return setBusy(false);
       }
+    } catch (error) {
+      setStatus((error as Error).message + '.');
+      return setBusy(false);
     }
-    dismiss(dialog);
+    // Only Use closes the settings: Save just keeps what was typed.
+    if (use) {
+      await saveConfig({ ...next, provider: id });
+      return dismiss(dialog);
+    }
+    setStatus(id === saved.provider ? 'Saved.' : `Saved. Press Use to draw with ${p.name}.`);
+    setBusy(false);
   };
 
   return (
-    <Dialog title="Draw by voice" onClose={onClose} className="voice-setup">
-      <form onSubmit={(e) => { e.preventDefault(); void save(e.currentTarget.closest('dialog')!); }}>
+    <Dialog title="Settings" onClose={onClose} className="voice-setup">
+      <div className="tabs" role="tablist" aria-label="Settings">
+        {(Object.keys(TABS) as Tab[]).map((x) => <button type="button" role="tab" key={x} aria-selected={x === tab} onClick={() => setTab(x)}>{TABS[x]}</button>)}
+      </div>
+      {tab === 'voice' ? <VoicePanel /> : <form onSubmit={(e) => { e.preventDefault(); void save(e.currentTarget.closest('dialog')!, false); }}>
         {/* What leaves this computer, drawn the way the app draws. It follows the choices below. */}
         <ol className="route" aria-label="Where your words go">
           <li><b>Your voice</b><small>while you hold the key</small></li>
@@ -80,8 +96,8 @@ export function VoiceSetup({ onClose }: { onClose(): void }) {
               <button type="button" key={x} aria-pressed={x === id} onClick={() => { setModels([]); setShown(false); change({ provider: x }); }}>
                 <ProviderMark name={PROVIDERS[x].name} size={14} />
                 <span>{PROVIDERS[x].name}</span>
-                <small>{TAGS[x]}</small>
-                {config.keys[x] && <i role="img" aria-label="ready" />}
+                {x === used ? <small className="used"><Icon name="check" size={11} />In use</small> : <small>{TAGS[x]}</small>}
+                {usableKey(x, saved.keys[x]) && <i role="img" aria-label="ready" />}
               </button>
             ))}
             </div>
@@ -114,22 +130,20 @@ export function VoiceSetup({ onClose }: { onClose(): void }) {
         </div>
 
         <div className="hearing">
-          <label>Language
-            <select value={lang} onChange={(e) => setLang(e.target.value)}>
-              {Object.entries(LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
           <label className="switch">
-            <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
+            <input type="checkbox" checked={online} onChange={(e) => { setOnline(e.target.checked); void setSetting('speechOnline', e.target.checked); }} />
             <span>Allow online speech recognition<small>For computers with no speech model. Your voice then goes to Google or Microsoft.</small></span>
           </label>
         </div>
 
         <footer>
-          <p className="status-line" role="status">{status}</p>
-          <button className="primary" disabled={busy}>Save</button>
+          <p className="status-line" role="status">{status || (key && !whole ? `That is not a whole ${local ? 'password' : 'key'}. Paste all of it.` : used && used !== id ? `${PROVIDERS[used].name} is in use now.` : '')}</p>
+          <span className="acts">
+            <button className={canUse ? 'second' : 'primary'} disabled={busy || !whole}>Save</button>
+            <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={(e) => void save(e.currentTarget.closest('dialog')!, true)}>{id === used ? 'In use' : 'Use'}</button>
+          </span>
         </footer>
-      </form>
+      </form>}
     </Dialog>
   );
 }

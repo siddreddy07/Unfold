@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { scriptKey } from '../ai/explain';
 import { logKey, readLog } from '../ai/log';
 import { loadConfig, PROVIDERS, saveConfig, type ProviderId } from '../ai/providers';
+import { loadVoice, saveVoice, SERVICES, type ServiceId } from '../ai/tts';
 import { listBoards, removeSetting, wipe } from '../storage/db';
 import { displayNames } from '../storage/naming';
 import type { Session } from '../storage/session';
@@ -14,6 +15,7 @@ const size = (b: number) => (b < 1024 ? `${b} B` : b < 1_048_576 ? `${Math.round
 export function YourData({ session, onClose, onError }: { session: Session; onClose(): void; onError(m: string): void }) {
   const [rows, setRows] = useState<Row[]>();
   const [keys, setKeys] = useState<ProviderId[]>([]);
+  const [voiceKeys, setVoiceKeys] = useState<ServiceId[]>([]);
   const [confirm, setConfirm] = useState('');
 
   const load = useCallback(async () => {
@@ -24,6 +26,8 @@ export function YourData({ session, onClose, onError }: { session: Session; onCl
     })));
     const config = await loadConfig();
     setKeys((Object.keys(config.keys) as ProviderId[]).filter((id) => config.keys[id]));
+    const voice = await loadVoice();
+    setVoiceKeys((Object.keys(voice.keys) as ServiceId[]).filter((id) => voice.keys[id]));
   }, []);
   useEffect(() => { load().catch(() => onError('Your saved data could not be read.')); }, [load, onError]);
 
@@ -53,7 +57,7 @@ export function YourData({ session, onClose, onError }: { session: Session; onCl
       </ul>
       <h3>API keys</h3>
       <ul>
-        {keys.length === 0 && <li><div><b>No key saved</b></div></li>}
+        {keys.length + voiceKeys.length === 0 && <li><div><b>No key saved</b></div></li>}
         {keys.map((id) => (
           <li key={id}>
             <div><b>{PROVIDERS[id].name} key</b><small>{id === 'opencode' ? 'The password of your own OpenCode server.' : `Deleting it here does not cancel it. Do that at ${PROVIDERS[id].keys}.`}</small></div>
@@ -62,6 +66,17 @@ export function YourData({ session, onClose, onError }: { session: Session; onCl
               delete config.keys[id];
               delete config.blocks[id];
               await saveConfig(config);
+            })}
+          </li>
+        ))}
+        {voiceKeys.map((id) => (
+          <li key={id}>
+            <div><b>{SERVICES[id].name} key</b><small>Deleting it here does not cancel it. Do that at {SERVICES[id].keys}.</small></div>
+            {erase(`voice:${id}`, 'Delete key', async () => {
+              const voice = await loadVoice();
+              delete voice.keys[id];
+              if (voice.provider === id) voice.provider = 'edge';
+              await saveVoice(voice);
             })}
           </li>
         ))}

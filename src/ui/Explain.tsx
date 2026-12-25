@@ -2,14 +2,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { explain, narrator } from '../ai/explain';
 import { timed } from '../ai/log';
 import { plan, type Choice } from '../ai/scope';
-import { chooseVoice, VOICES } from '../ai/voice';
+import { loadVoice, saveVoice, SERVICES, VOICE_CHANGED, VOICES, type VoiceConfig } from '../ai/tts';
+import { chooseVoice } from '../ai/voice';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
 import { isLinear, type El } from '../shapes/types';
 import { getSetting, setSetting } from '../storage/db';
 import type { Session } from '../storage/session';
 import { Icon, Ring, Tip } from './Icons';
-import { VoiceSetup } from './VoiceSetup';
+import { VoiceSetup, type Tab } from './VoiceSetup';
 import { useStore } from './hooks';
 
 const RATES = [0.8, 1, 1.2];
@@ -22,10 +23,19 @@ interface Ask { els: El[]; choices: Choice[] }
 export function Explain({ editor, session }: { editor: Editor; session: Session }) {
   useStore(editor);
   useStore(narrator);
-  const [setup, setSetup] = useState(false);
+  /** The settings tab that is open, if any. */
+  const [setup, setSetup] = useState<Tab>();
   const [ask, setAsk] = useState<Ask>();
   const [over, setOver] = useState(0);
   const [voices, setVoices] = useState(false);
+  const [voiceAi, setVoiceAi] = useState<VoiceConfig>();
+  useEffect(() => {
+    void loadVoice().then(setVoiceAi);
+    // The sentence is said again by whoever was just chosen.
+    const changed = (e: Event) => { setVoiceAi((e as CustomEvent<VoiceConfig>).detail); narrator.setVoice(narrator.voice); };
+    addEventListener(VOICE_CHANGED, changed);
+    return () => removeEventListener(VOICE_CHANGED, changed);
+  }, []);
   const scope = useRef<string[]>([]);
   /** The captions just copied, so the button can say so until they change. */
   const [copied, setCopied] = useState('');
@@ -37,7 +47,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
     // Handles and panels would sit on top of the lesson.
     editor.selection = new Set();
     editor.emit();
-    void explain(editor, session.board.id, ids, () => setSetup(true), again);
+    void explain(editor, session.board.id, ids, () => setSetup('ai'), again);
   };
   const open = () => {
     if (editor.locked) return;
@@ -205,7 +215,16 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
                     <Icon name={narrator.muted ? 'mute' : 'sound'} size={17} /><Tip name={narrator.muted ? 'Unmute' : 'Mute'} keys="M" />
                   </button>
                   <button className="rate" onClick={faster}>{narrator.rate}×<Tip name="Speed" keys="S" /></button>
-                  <VoiceMenu value={narrator.voice || VOICES[0][0]} open={voices} onOpen={setVoices} onPick={(id) => { chooseVoice(id); narrator.setVoice(id); remember(); }} />
+                  <VoiceMenu value={narrator.voice || VOICES[0][0]} other={voiceAi && voiceAi.provider !== 'edge' ? SERVICES[voiceAi.provider].name : ''} open={voices} onOpen={setVoices}
+                    onService={() => { narrator.pause(); setSetup('voice'); }}
+                    onPick={(id) => void (async () => {
+                      // A built-in voice also leaves another service.
+                      const next: VoiceConfig = { ...(await loadVoice()), provider: 'edge' };
+                      await saveVoice(next);
+                      chooseVoice(id);
+                      narrator.setVoice(id);
+                      remember();
+                    })()} />
                   <button aria-label={copied === captions && copied ? 'Captions copied' : 'Copy captions'} disabled={!captions} onClick={copy}>
                     <Icon name={copied === captions && copied ? 'check' : 'copy'} size={16} /><Tip name={copied === captions && copied ? 'Copied' : 'Copy captions'} />
                   </button>
@@ -220,7 +239,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
           </div>
         </section>
       )}
-      {setup && <VoiceSetup onClose={() => setSetup(false)} />}
+      {setup && <VoiceSetup start={setup} onClose={() => setSetup(undefined)} />}
     </>
   );
 }
@@ -229,7 +248,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
 const voiceParts = (name: string) => /^(.*) \((.*)\)$/.exec(name)!.slice(1);
 
 /** The voices, in a list that opens upwards out of the player. */
-function VoiceMenu({ value, open, onOpen, onPick }: { value: string; open: boolean; onOpen(open: boolean): void; onPick(id: string): void }) {
+function VoiceMenu({ value, other, open, onOpen, onPick, onService }: { value: string; other: string; open: boolean; onOpen(open: boolean): void; onPick(id: string): void; onService(): void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -237,7 +256,7 @@ function VoiceMenu({ value, open, onOpen, onPick }: { value: string; open: boole
     addEventListener('pointerdown', away, true);
     return () => { removeEventListener('pointerdown', away, true); onOpen(false); };
   }, [open, onOpen]);
-  const [name] = voiceParts((VOICES.find(([id]) => id === value) ?? VOICES[0])[1]);
+  const name = other || voiceParts((VOICES.find(([id]) => id === value) ?? VOICES[0])[1])[0];
 
   return (
     <div className="voices" ref={box}>
@@ -249,11 +268,14 @@ function VoiceMenu({ value, open, onOpen, onPick }: { value: string; open: boole
           {VOICES.map(([id, full]) => {
             const [who, where] = voiceParts(full);
             return (
-              <button key={id} role="menuitemradio" aria-checked={id === value} onClick={() => { onOpen(false); if (id !== value) onPick(id); }}>
-                <i>{who[0]}</i><span>{who}<small>{where}</small></span>{id === value && <Icon name="check" size={15} />}
+              <button key={id} role="menuitemradio" aria-checked={!other && id === value} onClick={() => { onOpen(false); if (other || id !== value) onPick(id); }}>
+                <i>{who[0]}</i><span>{who}<small>{where}</small></span>{!other && id === value && <Icon name="check" size={15} />}
               </button>
             );
           })}
+          <button role="menuitemradio" aria-checked={!!other} onClick={() => { onOpen(false); onService(); }}>
+            <i>+</i><span>{other || 'Other services'}<small>{other ? 'Change' : 'Your own key'}</small></span>{other && <Icon name="check" size={15} />}
+          </button>
         </div>
       )}
     </div>

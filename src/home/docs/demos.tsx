@@ -195,7 +195,6 @@ function Talk() {
 }
 
 const COST: Record<ProviderId, string> = { groq: 'Free plan', gemini: 'Free plan', openrouter: 'Free models', claude: 'Paid', openai: 'Paid', opencode: 'Free' };
-const LANGUAGES = ['English (US)', 'English (India)', 'English (UK)', 'Hindi', 'Telugu', 'Tamil'];
 
 /** The settings window, to look through. It takes no key: that is only ever typed into the app. */
 function Settings() {
@@ -226,7 +225,6 @@ function Settings() {
       <p className="m-field" aria-label="An example of a hidden key">••••••••••••••••••••</p>
       <p className="m-label">Model, already filled in</p>
       <p className="m-field">{p.model}</p>
-      <label className="m-lang">Language you speak<select>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select></label>
       <label className="m-switch"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />Allow online speech recognition</label>
       <p className="m-about">{online ? 'On: if your computer has no speech model, your voice goes to your browser’s maker, such as Google or Microsoft.' : 'Off: your voice is not sent anywhere to be turned into text.'}</p>
     </>

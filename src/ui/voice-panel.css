@@ -1,0 +1,71 @@
+/* The voice tab: a lit stage to hear the choice, beside the choices. */
+.services { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 4px; border-radius: 14px; background: #000; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+/* One lit pill that slides under the chosen service. */
+.services::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: 11px; background: var(--brand-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 22px -6px rgb(45 88 204 / 0.9); translate: calc(var(--at) * 100%) 0; transition: translate 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+.services button { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 9px; padding: 8px 6px; border-radius: 11px; line-height: 1.25; text-align: left; }
+.services .mark { grid-row: span 2; width: 26px; height: 26px; border-radius: 8px; background: rgb(255 255 255 / 0.07); box-shadow: none; }
+.services b { font-weight: 650; }
+.services small { font-size: 10px; color: var(--ink-soft); white-space: nowrap; transition: color 200ms var(--ease-out); }
+.services [aria-pressed='true'] small { color: rgb(255 255 255 / 0.75); }
+.services [aria-pressed='true'] .mark { background: #000; color: #fff; }
+/* The one that will be used, on either tab, whichever is being looked at. */
+.services small.used, .providers small.used { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; color: var(--brand-lit); }
+.services [aria-pressed='true'] small.used { color: #fff; }
+
+.voice-pick { display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-template-rows: 300px; gap: 16px; }
+
+.voice-stage { display: grid; justify-items: center; align-content: center; gap: 9px; min-width: 0; padding: 12px; border-radius: 16px; text-align: center; background: radial-gradient(120% 70% at 50% 0%, rgb(45 88 204 / 0.32), transparent 70%), #000; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+/* The ring is the credit left. The logo stays dead centre in it. */
+.orb { position: relative; display: grid; place-items: center; border-radius: 50%; background: #000; box-shadow: 0 0 28px 2px rgb(45 88 204 / 0.35); transition: box-shadow 420ms var(--ease-out); }
+.orb .ring .mark { display: grid; place-items: center; width: 100%; height: 100%; }
+.orb[data-unknown] .ring > svg { visibility: hidden; }
+.orb .tip { left: calc(100% + 10px); font-size: 11px; box-shadow: var(--lift); z-index: 3; }
+.orb:is(:hover, :focus-visible) .tip { opacity: 1; visibility: visible; }
+.voice-stage[data-playing] .orb { box-shadow: 0 0 44px 10px rgb(90 132 242 / 0.6); animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 30px 4px rgb(90 132 242 / 0.4); } }
+.voice-stage .left { font-size: 11px; color: var(--ink-soft); }
+.voice-stage .line { max-width: 100%; font-size: 13px; font-weight: 550; line-height: 1.5; text-wrap: balance; }
+.voice-stage .line small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 400; color: var(--ink-soft); }
+.voice-stage .line span span { text-decoration: underline 2px transparent; text-underline-offset: 4px; transition: text-decoration-color 120ms; }
+.voice-stage .line span span[data-now] { text-decoration-color: var(--brand-lit); }
+.hear { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; background: var(--ink); color: #000; transition: scale 140ms var(--ease-out), opacity 140ms; }
+.hear:active { scale: 0.96; }
+.hear:disabled { opacity: 0.35; }
+/* Small labels, wrapping: a mood is only spoken in a lesson. */
+.moods { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; }
+.moods span { padding: 1px 8px; border-radius: 20px; font-size: 10px; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--hair); opacity: 0.4; }
+.moods span[data-on] { opacity: 1; color: var(--ink); }
+
+.choices { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 12px; animation: detail-in 240ms var(--ease-out); }
+.voice-setup .about { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.label-row a { font-size: 11px; }
+.models { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 11px; background: var(--paper); }
+.models button { padding: 7px 8px; border-radius: 8px; font-size: 12px; font-weight: 550; color: var(--ink-soft); }
+.models button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+
+/* The voices take what is left, so both columns end on the same line. */
+.voice-list { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(36px, 46px); align-content: start; gap: 6px; overflow-y: auto; }
+.voice-list button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px; border-radius: 12px; text-align: left; box-shadow: inset 0 0 0 1px var(--hair); transition: box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.voice-list button:hover { background: rgb(255 255 255 / 0.04); }
+.voice-list button[aria-checked='true'] { background: rgb(27 65 176 / 0.2); box-shadow: inset 0 0 0 1.5px var(--brand-lit), 0 0 18px -6px rgb(90 132 242 / 0.8); }
+.voice-list i { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: #000; font-style: normal; font-weight: 700; font-size: 12px; }
+.voice-list [aria-checked='true'] i { background: var(--brand-fill); color: #fff; }
+.voice-list span { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.voice-list small { overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 400; color: var(--ink-soft); }
+
+/* Voice ids the person kept: one line of small chips, each with its way out. */
+.kept { display: flex; flex-wrap: wrap; gap: 6px; }
+.kept > span { display: inline-flex; align-items: center; max-width: 100%; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--hair); }
+.kept > span[data-on] { background: rgb(27 65 176 / 0.2); box-shadow: inset 0 0 0 1.5px var(--brand-lit); }
+.kept button:first-child { overflow: hidden; max-width: 108px; padding: 4px 4px 4px 11px; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 600; border-radius: 20px 0 0 20px; }
+.kept button:last-child { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 0 20px 20px 0; color: var(--ink-soft); }
+.kept button:last-child:hover { color: var(--ink); }
+
+.voice-setup .secret input#tts-voice { padding-right: 88px; }
+#tts-voice + button { font-weight: 650; }
+#tts-voice + button:not(:disabled) { color: var(--brand-lit); }
+#tts-voice + button:disabled { opacity: 0.45; }
+
+@media (max-width: 620px) { .voice-pick { grid-template-columns: 1fr; grid-template-rows: none; } }
+@media (prefers-reduced-motion: reduce) { .services::before, .orb, .choices { animation: none !important; transition: none; } }

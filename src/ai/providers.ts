@@ -31,6 +31,20 @@ export function cost(e: { model: string; tokensIn: number; tokensOut: number }):
   return price ? (e.tokensIn * price[0] + e.tokensOut * price[1]) / 1e6 : null;
 }
 
+/**
+ * A whole key, not a stray letter, a space or half a paste. Real API keys are far longer than this;
+ * the OpenCode server password may be shorter.
+ */
+export function usableKey(id: string, key = ''): boolean {
+  const k = key.trim();
+  return k.length >= (id === 'opencode' ? 8 : 16) && !/\s/.test(k);
+}
+/** The saved keys, with what has been typed laid over them where it is whole. */
+export function withTyped<K extends string>(saved: Partial<Record<K, string>>, typed: Partial<Record<K, string>>): Partial<Record<K, string>> {
+  const whole = Object.entries(typed as Record<string, string>).filter(([id, key]) => usableKey(id, key)).map(([id, key]) => [id, key.trim()]);
+  return { ...saved, ...Object.fromEntries(whole) };
+}
+
 export interface Block { until: number; why: string }
 export interface AiConfig {
   provider: ProviderId;

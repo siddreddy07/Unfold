@@ -41,7 +41,6 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   { name: 'AI settings', where: <>Choose which AI reads your words and writes explanations. Point at the black bar, press {K2('···')}, make your choice and press <b>Save</b>.</>, items: [
     ['Picking an AI', <>You can use Groq, Gemini, OpenRouter, Claude, OpenAI, or OpenCode running on your computer. Some have free plans; free plans may keep what you send.</>],
     ['Adding your key', <>A key is a password from the AI company’s website. Paste it once; it stays in your browser. OpenCode needs no key, only the password it prints when it starts.</>],
-    ['Language', <>Choose the language you will speak, so your browser listens for the right one.</>],
     ['Online speech recognition', <>Only for when your browser cannot turn speech into text on your computer. It is off by default, and turning it on sends your voice to your browser’s maker while you hold the key. <b>Talk</b> explains it fully.</>],
   ] },
   { name: 'Explain', where: <>Unfold can talk you through a diagram, lighting up each box as it goes. Press <b>Explain</b> on the canvas, or {K2('X')}.</>, items: [

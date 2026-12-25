@@ -192,7 +192,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       // The microphone must not hear the lesson.
       narrator.pause();
       void (async () => {
-        const [c, lang, online] = await Promise.all([loadConfig(), getSetting('speechLang', 'en-US'), getSetting('speechOnline', false)]);
+        const [c, online] = await Promise.all([loadConfig(), getSetting('speechOnline', false)]);
+        const lang = 'en-US';
         const id = c.provider, block = c.blocks[id];
         // Everything that can be known to fail is said now, before any talking.
         const no = (message: string, offers: Action[] = [settings]) => { held = false; report('Hold to talk', step, message); rest('error', message, 8000, offers); };
