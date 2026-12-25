@@ -2,7 +2,14 @@
  * Plays a script one sentence at a time and knows which word is being said.
  * A sentence is a `Clip`: audio from a voice service, or a silent clock when there is none.
  */
-export interface Cue { targets: string[]; text: string }
+export interface Cue {
+  targets: string[];
+  text: string;
+  /** How to say it, for voices that can. */
+  mood?: string;
+  /** Extra silence after it, in seconds. */
+  pause?: number;
+}
 
 export interface Clip {
   /** Seconds, at normal speed. */
@@ -19,9 +26,9 @@ export interface Clip {
 }
 
 export interface Source {
-  load(text: string): Promise<Clip>;
+  load(text: string, mood?: string): Promise<Clip>;
   /** Fetches the next sentence early, so there is no gap before it. */
-  prefetch?(text: string): void;
+  prefetch?(text: string, mood?: string): void;
 }
 
 export type Status = 'off' | 'writing' | 'playing' | 'paused' | 'ended' | 'error';
@@ -91,6 +98,8 @@ export class Narrator {
   complete = false;
   muted = false;
   rate = 1;
+  /** The teacher's own speed, on top of the chosen one. */
+  pace = 1;
   /** Shown instead of captions after a failure, or beside them as a note. */
   message = '';
   /** Why there is no sound, if there should be. */
@@ -172,7 +181,7 @@ export class Narrator {
 
   /** Muted, the voice and the captions carry on. */
   setMuted(muted: boolean) { this.muted = muted; this.clip?.setMuted(muted); this.emit(); }
-  setRate(rate: number) { this.rate = rate; this.clip?.setRate(rate); this.emit(); }
+  setRate(rate: number) { this.rate = rate; this.clip?.setRate(rate * this.pace); this.emit(); }
 
   /** The sentence is said again in the new voice. */
   setVoice(voice: string) {
@@ -187,7 +196,7 @@ export class Narrator {
     this.drop();
     this.abort?.abort();
     this.abort = null;
-    Object.assign(this, { status: 'off', cues: [], index: 0, at: 0, complete: false, message: '', noVoice: '', offers: [] });
+    Object.assign(this, { status: 'off', cues: [], index: 0, at: 0, complete: false, message: '', noVoice: '', offers: [], pace: 1 });
     this.emit();
   }
 
@@ -219,7 +228,7 @@ export class Narrator {
     if (!this.clip) {
       let clip: Clip;
       try {
-        clip = await this.source.load(cue.text);
+        clip = await this.source.load(cue.text, cue.mood);
         this.noVoice = '';
       } catch (error) {
         this.noVoice = `${(error as Error).message}. Captions only.`;
@@ -229,7 +238,7 @@ export class Narrator {
       this.clip = clip;
     }
     const clip = this.clip;
-    clip.setRate(this.rate);
+    clip.setRate(this.rate * this.pace);
     clip.setMuted(this.muted);
     try {
       await clip.play();
@@ -242,7 +251,7 @@ export class Narrator {
     }
     if (turn !== this.turn) return;
     const next = this.cues[this.index + 1];
-    if (next) this.source.prefetch?.(next.text);
+    if (next) this.source.prefetch?.(next.text, next.mood);
     const tick = () => {
       const done = clip.time() >= clip.duration - 0.02;
       const at = done ? cue.text.length : clip.at?.() ?? wordAt(cue.text, clip.time() / clip.duration);
@@ -253,7 +262,7 @@ export class Narrator {
         this.at = 0;
         void this.run();
         this.emit();
-      } : tick, done ? BREATH : TICK);
+      } : tick, done ? BREATH + ((cue.pause ?? 0) * 1000) / this.rate : TICK);
     };
     tick();
   }

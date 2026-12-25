@@ -12,3 +12,5 @@ The logos are trademarks of their owners. They are shown only to name the tools 
 
 ## Packages
 Libraries and fonts installed through npm keep their own licences (MIT, Apache-2.0 and SIL OFL 1.1).
+
+`public/samples/deepgram-*.mp3` are the app's sample sentence, made with Deepgram's Aura-2 voices Thalia and Apollo.

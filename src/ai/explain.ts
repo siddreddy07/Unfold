@@ -10,7 +10,9 @@ import { report } from './trace';
 import { CAPTION, short, Narrator, type Cue, type Offer } from './narrator';
 import { only } from './scope';
 import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, stream, type ProviderId } from './providers';
+import { MOODS } from './tts';
 import { source } from './voice';
+import { pace } from '../persona/types';
 
 export const narrator = new Narrator(source);
 if (typeof addEventListener === 'function') addEventListener('pagehide', () => narrator.close());
@@ -39,10 +41,15 @@ How to talk:
 - Stick to what the diagram shows. You may explain how such things usually work, but never invent steps or parts.
 - No filler: no greetings, no "great question", no "let us dive in".
 
+Delivery: a line may have one mood in square brackets right after its "=" or ":", one of [curious] [excited] [calm] [serious] [warm]. A line may end with [pause] where a good teacher would stop to let an idea land. Use both sparingly, where this teacher would; most lines have neither. These are the only brackets allowed.
+
 The text is read aloud: English only, no symbols, lists, emojis or formatting, and never say an id like n1 inside a sentence.
 Every line is one short sentence of at most 20 words, even when you talk like a particular teacher. Never chain clauses into a long one.
 Be brief: one line for a shape or arrow, two only where it is hard. Skip an arrow with nothing to add. Use at most 16 lines in all.
 If the shapes form separate diagrams, finish one before starting the next, and say that you are moving on.`;
+
+/** Seconds of quiet where the script asks for a pause. */
+const PAUSE = 0.9;
 
 /** Turns reply lines into sentences, each tied to the shapes it talks about. */
 export { CAPTION, short };
@@ -51,9 +58,12 @@ export function parse(reply: string, known: Map<string, El>): Cue[] {
   return reply.split('\n').flatMap((raw) => {
     const m = /^\s*(?:(=)|(n\d+(?:\s*-?>\s*n\d+)*)\s*:)\s*(.+)$/.exec(raw);
     if (!m) return [];
-    const text = m[3].replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
+    // Tags are directions, never words to show or read.
+    const tags = [...m[3].matchAll(/\[([a-z -]+)\]/gi)].map((t) => t[1].toLowerCase());
+    const mood = tags.find((t) => (MOODS as readonly string[]).includes(t)), stop = tags.includes('pause');
+    const text = m[3].replace(/\[[a-z -]+\]/gi, '').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
     const targets = (m[2]?.match(/n\d+/g) ?? []).flatMap((id) => known.get(id)?.id ?? []);
-    return short(text).map((part) => ({ targets, text: part }));
+    return (text ? short(text) : []).map((part, i, all): Cue => ({ targets, text: part, ...(mood && !i && { mood }), ...(stop && i === all.length - 1 && { pause: PAUSE }) }));
   }).slice(0, 48);
 }
 
@@ -102,6 +112,9 @@ async function lesson(trail: { step: string }, editor: Editor, boardId: string, 
   }
   if (gone()) return;
   narrator.as = like ? teacher!.name : '';
+  // A little quicker or slower, as they talk: about 150 words a minute is the voice's own speed.
+  const wpm = teacher ? pace(teacher) : 0;
+  narrator.pace = wpm ? Math.min(1.15, Math.max(0.85, wpm / 150)) : 1;
   if (!again && saved) {
     const cues = parse(saved.reply, known.els);
     narrator.who = saved.who;

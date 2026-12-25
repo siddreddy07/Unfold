@@ -1,32 +1,9 @@
+import { kept } from './kept';
 import { report } from './trace';
+import { choiceOf, edge, loadVoice, SERVICES, VoiceBusy, VOICES, type ServiceId, type Speech, type Synth } from './tts';
 import { silentClip, speakingSeconds, type Clip, type Source } from './narrator';
 
-/** One spoken sentence: the sound, and when each word starts, in seconds. */
-export interface Speech { audio: Blob; words: [number, string][] }
-export type Synth<T = Speech> = (text: string) => Promise<T>;
-export class VoiceBusy extends Error {
-  constructor(public retryAt: number) { super('The voice service limit is reached'); }
-}
-
-/** Where scripts/voice-server.py listens. A hosted server is set at build time, and also goes in the CSP. */
-export const VOICE_URL: string = import.meta.env?.VITE_VOICE_URL || 'http://127.0.0.1:5050';
-
-export const VOICES: [id: string, name: string][] = [
-  ['en-US-AvaNeural', 'Ava (US)'], ['en-US-AndrewNeural', 'Andrew (US)'],
-  ['en-IN-NeerjaNeural', 'Neerja (India)'], ['en-IN-PrabhatNeural', 'Prabhat (India)'],
-  ['en-GB-SoniaNeural', 'Sonia (UK)'],
-];
-
-export async function edge(text: string, voice: string): Promise<Speech> {
-  const res = await fetch(`${VOICE_URL}/speak`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text, voice }), signal: AbortSignal.timeout(25_000),
-  }).catch(() => { throw new Error('The voice server is not running. Start it with: npm run voice'); });
-  if (res.status === 429) throw new VoiceBusy(Date.now() + Number(res.headers.get('retry-after') || 30) * 1000);
-  if (!res.ok) throw new Error(`The voice server could not speak that (${res.status})`);
-  const { audio, words } = await res.json();
-  return { audio: new Blob([Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))], { type: 'audio/mpeg' }), words };
-}
+export { edge, VoiceBusy, VOICES };
 
 /** Requests go one at a time, this far apart. */
 export const GAP = 1200;
@@ -101,18 +78,29 @@ async function audioClip({ audio: blob, words }: Speech, text: string): Promise<
 const queues = new Map<string, Synth>();
 let chosen = VOICES[0][0];
 export const chooseVoice = (id: string) => { chosen = VOICES.some(([v]) => v === id) ? id : VOICES[0][0]; };
-function say(text: string) {
-  const voice = chosen;
-  const queue = queues.get(voice) ?? limited((t) => edge(t, voice));
-  queues.set(voice, queue);
+async function say(text: string): Promise<Speech> {
+  const config = await loadVoice(), id = config.provider;
+  const own = id === 'edge' ? null : choiceOf(config, id);
+  const name = own ? `${id}|${own.voice}|${own.model}` : chosen;
+  // A new key starts a new queue, so an old refusal does not stick.
+  const slot = own ? `${name}|${own.key}` : name;
+  let queue = queues.get(slot);
+  if (!queue) {
+    const voice = chosen;
+    queue = limited(own ? (t: string) => kept(`${name}|${t}`, () => SERVICES[id as ServiceId].speak(t, own)) : (t: string) => edge(t, voice));
+    queues.set(slot, queue);
+  }
   return queue(text);
 }
 
+/** What the service is asked to say: the sentence, led by its mood if it has one. */
+const spoken = (text: string, mood?: string) => (mood ? `[${mood}] ${text}` : text);
+
 export const source: Source = {
-  load: async (text) => {
+  load: async (text, mood) => {
     let step = 'making the voice';
     try {
-      const speech = await say(text);
+      const speech = await say(spoken(text, mood));
       step = 'playing the sound';
       return await audioClip(speech, text);
     } catch (error) {
@@ -120,5 +108,5 @@ export const source: Source = {
       throw error;
     }
   },
-  prefetch: (text) => void say(text).catch(() => {}),
+  prefetch: (text, mood) => void say(spoken(text, mood)).catch(() => {}),
 };
