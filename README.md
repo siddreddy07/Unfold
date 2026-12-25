@@ -44,6 +44,10 @@ pip install edge-tts youtube-transcript-api
 
 Both use unofficial services that can change or be blocked without notice. The voice uses [edge-tts](https://pypi.org/project/edge-tts/), which is not an official Microsoft API.
 
+### Voice services
+
+Explanations use the free Edge voices through the voice helper. You can instead choose **ElevenLabs** or **Deepgram** in **Settings** (the **Explanation voice** tab) or from the player's voice menu, add your own key, **Save** it and press **Use**. They are called straight from the browser, so they also work on a hosted site without the voice helper. Credits are spent only while a lesson is spoken: listening to a voice sample in Settings is free, and sentences already spoken are kept in your browser, so a replay costs nothing.
+
 ### AI
 
 Voice diagrams, Explain and Creases need the internet and one of:
@@ -66,7 +70,7 @@ Drawing and saving happen in your browser. Other things leave it only when you u
 
 - **AI features:** your words, the labels on the board and, for Creases, part of a video's captions go to the AI provider you choose.
 - **Speech:** recognised on your computer where the browser supports it. Online recognition is used only if you allow it, and then your voice goes to Google or Microsoft.
-- **Voice helper:** caption sentences are sent to Microsoft to be spoken.
+- **Voice:** caption sentences are sent to be spoken: to Microsoft through the voice helper, or to ElevenLabs or Deepgram if you choose one.
 - **Creases:** the video is looked up on YouTube.
 - **Camera:** off until you turn it on (`C`). Frames are processed in memory and are never saved or sent. The preview shows you as you are, so hide it (`Shift+C`) before sharing your screen.
 
@@ -79,7 +83,7 @@ npm run preview    # serve the build
 
 Serve `dist/` over HTTPS (or `localhost`), and send `/docs`, `/canvas` and `/soon` to `index.html`.
 
-**Hosting `dist/` alone gives captions with no voice sound.** The voice is a separate server, and the app looks for it on each visitor's own computer. To host it:
+**Hosting `dist/` alone gives captions with no voice sound**, unless a visitor adds an ElevenLabs or Deepgram key. The free voice is a separate server, and the app looks for it on each visitor's own computer. To host it:
 
 1. Run `python scripts/voice-server.py --host 0.0.0.0 --allow https://your-app.example` and serve it over HTTPS.
 2. Build the app with `VITE_VOICE_URL=https://your-voice.example`.

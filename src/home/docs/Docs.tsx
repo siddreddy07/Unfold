@@ -71,7 +71,7 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   ] },
   { name: 'Your data', where: <>Everything is kept in this browser on your computer. To see it, press the sliders button and then <b>Your data</b>.</>, items: [
     ['Deleting', <>You can remove one board’s history, a whole board, a saved key, or everything at once. Deleted things cannot be brought back.</>],
-    ['What leaves your computer', <>Your words and box text go to your AI. Sentences read aloud go to Microsoft, and a teacher’s video link goes to YouTube. Drawing and the camera send nothing.</>],
+    ['What leaves your computer', <>Your words and box text go to your AI. Sentences read aloud go to Microsoft, ElevenLabs or Deepgram, whichever voice you use, and the video link for a Crease goes to YouTube. Drawing and the camera send nothing.</>],
   ] },
   { name: 'Shortcuts', where: <>{K2('?')} on the canvas.</>, items: [...TOOLS.map((t): Entry => [t.name, <K>{t.key}</K>]), ...HELP.map(([what, keys]): Entry => [what, <K>{keys}</K>])] },
 ];
