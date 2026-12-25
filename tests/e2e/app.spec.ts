@@ -390,9 +390,11 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     calls.push(`${request.method()} ${path}`);
     expect(request.headers().authorization).toBe(`Basic ${Buffer.from('opencode:pw-for-tests').toString('base64')}`);
-    if (path === '/api/model') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'deepseek-v4.1-flash-free', providerID: 'opencode' }] } });
+    if (path === '/api/model') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variants: [{ id: 'low' }, { id: 'high' }, { id: 'max' }] }] } });
     if (path === '/api/session') {
-      expect(request.postDataJSON().permissions).toEqual([{ action: '*', resource: '*', effect: 'ask' }]);
+      // Every tool off but one that still needs approval, and the least thinking the model offers.
+      expect(request.postDataJSON().permissions).toEqual([{ action: '*', resource: '*', effect: 'deny' }, { action: 'read', resource: '*', effect: 'ask' }]);
+      expect(request.postDataJSON().model).toEqual({ providerID: 'opencode', id: 'deepseek-v4.1-flash-free', variant: 'low' });
       return route.fulfill({ status: 200, headers: cors, json: { data: { id: 'ses_1' } } });
     }
     if (path.endsWith('/message')) return route.fulfill({ status: 200, headers: cors, json: { data: [{ type: 'assistant', content: [{ type: 'text', text: 'a[API]\nb[Database]\na>b' }], tokens: { input: 1000, output: 30, reasoning: 20, cache: { read: 200 } } }] } });
@@ -417,7 +419,7 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
   await page.keyboard.up('Backquote');
   await expect(page.locator('.notch-label')).toContainText('2 boxes in');
   await expect(page.locator('.notch-label')).toContainText('1,250 tokens');
-  expect(calls.slice(1)).toEqual(['POST /api/session', 'POST /api/session/ses_1/prompt', 'POST /api/experimental/session/ses_1/wait', 'GET /api/session/ses_1/message', 'DELETE /api/session/ses_1']);
+  expect(calls.slice(1)).toEqual(['GET /api/model', 'POST /api/session', 'POST /api/session/ses_1/prompt', 'POST /api/experimental/session/ses_1/wait', 'GET /api/session/ses_1/message', 'DELETE /api/session/ses_1']);
 });
 
 test('a cleared canvas can be taken back only while the ring lasts', async ({ page }) => {

@@ -1,4 +1,5 @@
 import { getSetting, removeSetting, setSetting } from '../storage/db';
+import { report } from './trace';
 
 export type ProviderId = 'groq' | 'opencode' | 'gemini' | 'openrouter' | 'claude' | 'openai';
 
@@ -131,12 +132,33 @@ async function local(path: string, password: string, init: RequestInit = {}): Pr
   return body ? JSON.parse(body) : null;
 }
 
+/**
+ * Nothing can run on the computer: every tool is off but reading, which still needs an approval nothing
+ * here gives. One is left because the free models refuse a request with none. Each tool left on is sent
+ * with every request: all of them came to about 13,000 tokens, this one to a few hundred.
+ */
+const ONE_TOOL = [{ action: '*', resource: '*', effect: 'deny' }, { action: 'read', resource: '*', effect: 'ask' }];
+/** The least thinking to ask of a model, most wanted first. Left alone, some think for thousands of tokens. */
+const THINKING = ['low', 'minimal', 'none'];
+/** The level to ask of this model, if it has levels. Asked of the local server, so it costs nothing. */
+async function thinking(providerID: string, id: string, key: string, signal: AbortSignal): Promise<string | undefined> {
+  try {
+    const models: { id: string; providerID: string; variants?: { id: string }[] }[] = (await local('/api/model', key, { signal })).data;
+    const offered = models.find((m) => m.providerID === providerID && m.id === id)?.variants?.map((v) => v.id) ?? [];
+    return THINKING.find((level) => offered.includes(level));
+  } catch (error) {
+    // The request can still be made; it only thinks as much as the model likes.
+    if (!signal.aborted) report('App', 'asking OpenCode how little a model can think', error);
+    return undefined;
+  }
+}
+
 async function opencode({ key, model, system, user, signal, onText }: Ask): Promise<Usage> {
   const [providerID, ...rest] = model.includes('/') ? model.split('/') : ['opencode', model];
-  // Every tool needs approval, which nothing here gives, so nothing can run on the computer.
+  const id = rest.join('/'), variant = await thinking(providerID, id, key, signal);
   const session = (await local('/api/session', key, {
     method: 'POST', signal,
-    body: JSON.stringify({ title: 'Unfold drawing', model: { providerID, id: rest.join('/') }, permissions: [{ action: '*', resource: '*', effect: 'ask' }] }),
+    body: JSON.stringify({ title: 'Unfold drawing', model: { providerID, id, ...(variant && { variant }) }, permissions: ONE_TOOL }),
   })).data;
   try {
     // A normal OpenCode turn: the one kind of request for which it records the tokens used.
