@@ -268,6 +268,12 @@ export class Editor {
     this.touch();
   }
   resetZoom() { this.zoomAt(1 / this.view.zoom); }
+  /** Points the view somewhere, and gives back the view that now holds. */
+  look(to: { x: number; y: number; zoom: number }) {
+    this.view = { ...this.view, ...to };
+    this.touch();
+    return this.view;
+  }
   /** `right` and `bottom` leave that many pixels free for a panel. */
   fit(right = 0, bottom = 0) {
     const b = unionBounds(this.elements);

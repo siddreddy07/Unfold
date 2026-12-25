@@ -486,6 +486,7 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 }
 @media (max-width: 760px) { .lesson-dock .voices { display: none; } }
 .stage > .spot.lesson { position: absolute; }
+.spot.lesson { transition: none; }
 @media (prefers-reduced-motion: reduce) { .captions *, .choose, .explain-start { animation: none; transition: none; } }
 
 /* A diagram's subtitles in history. Pointing at SRT shows what the whole diagram cost. */

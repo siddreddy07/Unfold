@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { explain, narrator } from '../ai/explain';
 import { timed } from '../ai/log';
-import { plan, type Choice } from '../ai/scope';
+import { only, plan, type Choice } from '../ai/scope';
 import { loadVoice, VOICE_CHANGED, VOICES, type VoiceConfig } from '../ai/tts';
 import { chooseVoice } from '../ai/voice';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
+import { useCamera } from './camera';
 import { isLinear, type El } from '../shapes/types';
 import { getSetting, setSetting } from '../storage/db';
 import type { Session } from '../storage/session';
@@ -107,10 +108,9 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
   });
 
   const spots = on && cue ? editor.elements.filter((e) => cue.targets.includes(e.id) && !isLinear(e)) : [];
-  // Bring the shape being talked about into view. Only when the sentence changes, so panning is never fought.
-  useEffect(() => {
-    if (spots.length && !visible(editor, spots)) editor.fit(0, ROOM);
-  }, [cue?.targets.join(), index]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A big diagram is looked at closer, following what is being said.
+  const diagram = on ? only(editor.elements, scope.current) : [];
+  useCamera(editor, on, `${index}|${cue?.targets.join() ?? ''}`, spots, diagram, ROOM);
 
   const captions = narrator.complete ? timed(narrator.cues.map((c) => c.text)) : '';
   const copy = () => void navigator.clipboard.writeText(captions).then(() => setCopied(captions)).catch(() => {});
@@ -279,8 +279,3 @@ function VoiceMenu({ value, open, onOpen, onPick, onService }: { value: string; 
 }
 
 /** Are these shapes on screen, clear of the notch above and the captions below? */
-function visible(editor: Editor, els: El[]) {
-  const b = unionBounds(els)!;
-  const a = editor.toScreen({ x: b.x, y: b.y }), z = editor.toScreen({ x: b.x + b.w, y: b.y + b.h });
-  return a.x >= 0 && a.y >= 56 && z.x <= editor.size.w && z.y <= editor.size.h - ROOM;
-}
