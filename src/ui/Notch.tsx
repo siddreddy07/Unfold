@@ -1,0 +1,341 @@
+import { useEffect, useRef, useState } from 'react';
+import { describe, diagramBuilder, order } from '../ai/diagram';
+import { draw } from '../ai/draw';
+import { narrator } from '../ai/explain';
+import { addEntry, type Entry } from '../ai/log';
+import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, type AiConfig, type ProviderId } from '../ai/providers';
+import { listen, meter, speechMode } from '../ai/speech';
+import { report } from '../ai/trace';
+import type { Editor } from '../editor/editor';
+import { unionBounds } from '../shapes/geometry';
+import { isLinear, type Box } from '../shapes/types';
+import { getSetting } from '../storage/db';
+import type { Session } from '../storage/session';
+import { VoiceHistory } from './History';
+import { Icon, Ring, Tip } from './Icons';
+import { VoiceSetup } from './VoiceSetup';
+import { useStore } from './hooks';
+
+type State = 'idle' | 'listening' | 'thinking' | 'done' | 'error';
+interface Action { label: string; run(): void }
+/** `` ` `` because Fn never reaches a web page: the keyboard handles it itself. */
+const KEY = 'Backquote';
+const wait = (until: number) => {
+  const s = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+  return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
+};
+
+export function Notch({ editor, session }: { editor: Editor; session: Session }) {
+  const [state, setState] = useState<State>('idle');
+  const [text, setText] = useState('');
+  const [actions, setActions] = useState<Action[]>([]);
+  const [setup, setSetup] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [limit, setLimit] = useState<{ name: string; until: number }>();
+  const [, tick] = useState(0);
+  const [who, setWho] = useState('');
+  const [progress, setProgress] = useState<{ done: number; total: number; name: string; box?: Box }>();
+  const stop = useRef<() => void>(() => {});
+  const cancel = useRef<() => void>(() => {});
+  const start = useRef<() => void>(() => {});
+  const level = useRef<() => number>(() => 0);
+  useStore(editor);
+
+  // A limit counts down on the closed notch, so it is seen before anyone starts to talk.
+  const check = useRef(async () => {
+    const c = await loadConfig(), block = c.blocks[c.provider];
+    setLimit(block?.why === 'limit' ? { name: PROVIDERS[c.provider].name, until: block.until } : undefined);
+  });
+  useEffect(() => { void check.current(); }, [setup]);
+  useEffect(() => {
+    if (!limit) return;
+    const t = setInterval(() => (Date.now() >= limit.until ? setLimit(undefined) : tick((n) => n + 1)), 1000);
+    return () => clearInterval(t);
+  }, [limit]);
+
+  useEffect(() => {
+    let timer = 0, busy = false, held = false, abort: AbortController | null = null;
+    const rest = (next: State, message: string, ms: number, offers: Action[] = []) => {
+      setState(next);
+      setText(message);
+      setActions(offers);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { setState('idle'); setActions([]); }, ms);
+    };
+    /** Drops whatever is in hand: nothing more is sent, and nothing half drawn stays. */
+    const dropped = (message: string) => rest('done', message, 1800);
+    cancel.current = () => { if (held || busy) { held = false; abort?.abort(); } };
+    const switchTo = async (c: AiConfig, id: ProviderId) => saveConfig({ ...c, provider: id });
+    const others = (c: AiConfig) => IDS.filter((id) => id !== c.provider && c.keys[id] && !c.blocks[id]);
+    const settings: Action = { label: 'Settings', run: () => { setState('idle'); setSetup(true); } };
+
+    /** Sends words already spoken. Used after listening, and again for Retry without repeating them. */
+    const send = async (said: string, heard: number, local: boolean, released: number, control = new AbortController()) => {
+      busy = true;
+      narrator.close();
+      // Set before anything is awaited, so Esc always has something to cancel.
+      abort = control;
+      setActions([]);
+      clearTimeout(timer);
+      setState('thinking');
+      setText(said);
+      const c = await loadConfig();
+      if (control.signal.aborted) { busy = false; dropped('Stopped. Nothing was added.'); return; }
+      const id = c.provider, name = PROVIDERS[id].name, model = c.models[id] || PROVIDERS[id].model;
+      const since = () => Math.round(performance.now() - released);
+      const boardId = session.board!.id;
+      const entry: Entry = { at: Date.now(), provider: name, model, said, reply: '', failedAt: 'model', local, tokensIn: 0, tokensOut: 0, heard, first: 0, total: 0 };
+      const record = (error?: string) => {
+        entry.total = since();
+        if (error) entry.error = error;
+        else delete entry.failedAt;
+        void addEntry(boardId, entry).catch(() => {});
+      };
+      const base = editor.elements, board = editor.opened;
+      const known = describe(base);
+      const build = diagramBuilder(base, known, { ...editor.style, fill: 'none' }, editor.toWorld(editor.size.w / 2, editor.size.h / 2), Math.max(800, editor.size.w - 220));
+      // Shapes appear one at a time, even when a provider sends the whole reply in one piece.
+      const had = new Set(base.map((e) => e.id)), shown = new Set<string>();
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let target = base, pacer = 0, drawn: () => void = () => {};
+      const step = () => {
+        pacer = 0;
+        if (editor.opened !== board || control.signal.aborted) return drawn();
+        const waiting = order(base, target).filter((e) => !shown.has(e.id));
+        for (const e of still ? waiting : waiting.slice(0, 1)) shown.add(e.id);
+        if (!entry.first && shown.size) entry.first = since();
+        // Frame the finished drawing first, so the view holds still while it fills in.
+        editor.preview(target);
+        reveal(editor);
+        editor.preview(target.filter((e) => had.has(e.id) || shown.has(e.id)));
+        const fresh = order(base, target), boxes = fresh.filter((e) => !isLinear(e)), seen = boxes.filter((e) => shown.has(e.id));
+        const last = seen.at(-1);
+        if (last) {
+          const p = editor.toScreen({ x: last.x, y: last.y }), z = editor.view.zoom;
+          setProgress({ done: seen.length, total: boxes.length, name: last.text ?? '', box: { x: p.x, y: p.y, w: last.w * z, h: last.h * z } });
+        }
+        // An arrow follows its box quickly; the next box waits long enough to be seen.
+        if (waiting.length > 1 && !still) pacer = window.setTimeout(step, waiting[1].kind === 'arrow' ? 90 : 240);
+        else drawn();
+      };
+      let late = false;
+      // Silence from the provider must not leave the notch spinning.
+      let patience = window.setTimeout(() => { late = true; abort?.abort(); }, patienceFor(id));
+      editor.locked = true;
+      setProgress(undefined);
+      setWho(name);
+      try {
+        const usage = await draw({ id, key: c.keys[id]!, model, signal: abort.signal }, said, known.text, (lines) => {
+          clearTimeout(patience);
+          patience = window.setTimeout(() => { late = true; abort?.abort(); }, patienceFor(id));
+          // Another board was opened: drop this reply.
+          if (editor.opened !== board) return abort?.abort();
+          entry.reply = lines;
+          target = build(lines);
+          if (!pacer) step();
+        });
+        Object.assign(entry, usage);
+        if (editor.opened !== board) return setState('idle');
+        entry.failedAt = 'drawing';
+        if (order(base, target).some((e) => !shown.has(e.id))) await new Promise<void>((ok) => { drawn = ok; if (!pacer) step(); });
+        if (editor.opened !== board) return setState('idle');
+        if (control.signal.aborted) { editor.preview(base); record('Cancelled.'); return dropped('Stopped. Nothing was added.'); }
+        editor.preview(target);
+        if (!editor.keep(base)) {
+          record('The reply had nothing that could be drawn.');
+          return rest('error', 'Nothing to draw from that. Try naming the parts.', 6000, [{ label: 'Retry', run: () => void send(said, 0, local, performance.now()) }]);
+        }
+        const before = new Set(base);
+        entry.sketch = editor.elements.filter((e) => !before.has(e));
+        record();
+        const drawnBoxes = entry.sketch.filter((e) => !isLinear(e)).length;
+        const used = `${(entry.tokensIn + entry.tokensOut).toLocaleString()} tokens`;
+        rest('done', `${entry.first ? `${drawnBoxes} ${drawnBoxes === 1 ? 'box' : 'boxes'} in ${(entry.total / 1000).toFixed(1)} s` : 'Board updated'} · ${used}`, 3200);
+      } catch (error) {
+        const cancelled = abort.signal.aborted && !late;
+        if (editor.opened === board) editor.preview(base);
+        const failed = late ? new AiError('network', `${name} did not answer in time`) : error instanceof AiError ? error : new AiError('other', (error as Error).message);
+        record(cancelled ? 'Cancelled.' : failed.message);
+        if (!cancelled) report('Hold to talk', entry.failedAt === 'drawing' ? 'drawing the reply' : `asking ${name}`, failed);
+        if (cancelled) return editor.opened === board ? dropped('Stopped. Nothing was added.') : setState('idle');
+        // Remember what will keep failing, so the next press says so at once.
+        if (failed.problem === 'limit' || failed.problem === 'key' || failed.problem === 'credit') {
+          const until = failed.retryAt || Date.now() + 600_000;
+          await setBlock(id, { until, why: failed.problem === 'limit' ? 'limit' : failed.message });
+          void check.current();
+        }
+        const again = (provider?: ProviderId): Action => ({
+          label: provider ? `Send with ${PROVIDERS[provider].name}` : 'Retry',
+          run: () => void (async () => {
+            if (provider) await switchTo(await loadConfig(), provider);
+            void check.current();
+            await send(said, 0, local, performance.now());
+          })(),
+        });
+        const fresh = await loadConfig();
+        const offers = [...others(fresh).slice(0, 2).map(again), ...(fresh.blocks[id] ? [] : [again()]), settings];
+        rest('error', `${failed.message}${failed.retryAt ? `. Ready in ${wait(failed.retryAt)}` : ''}. Your words are kept.`, 30_000, offers);
+      } finally {
+        clearTimeout(patience);
+        clearTimeout(pacer);
+        busy = false;
+        setProgress(undefined);
+        editor.locked = false;
+      }
+    };
+
+    start.current = () => {
+      if (busy || held || editor.locked) return;
+      let step = 'getting ready';
+      held = true;
+      clearTimeout(timer);
+      // The microphone must not hear the lesson.
+      narrator.pause();
+      void (async () => {
+        const [c, lang, online] = await Promise.all([loadConfig(), getSetting('speechLang', 'en-US'), getSetting('speechOnline', false)]);
+        const id = c.provider, block = c.blocks[id];
+        // Everything that can be known to fail is said now, before any talking.
+        const no = (message: string, offers: Action[] = [settings]) => { held = false; report('Hold to talk', step, message); rest('error', message, 8000, offers); };
+        if (!c.keys[id]) { held = false; setState('idle'); setSetup(true); return; }
+        if (!navigator.onLine) return no('You are offline. Voice drawing needs the internet.', []);
+        if (block) {
+          const switches = others(c).slice(0, 2).map((other): Action => ({
+            label: `Use ${PROVIDERS[other].name}`,
+            run: () => void switchTo(c, other).then(() => { void check.current(); // Not over the top of a new recording that has already begun.
+              if (!held && !busy) rest('done', `Now using ${PROVIDERS[other].name}. Hold the key and speak.`, 3000); }),
+          }));
+          return no(block.why === 'limit' ? `${PROVIDERS[id].name} limit reached. Ready in ${wait(block.until)}.` : `${block.why}. Check it in settings.`, [...switches, settings]);
+        }
+        step = 'starting speech recognition';
+        const mode = await speechMode(lang, online);
+        if (!held) return;
+        if (mode === 'downloading') return no('Downloading the speech model. Try again in a minute.', []);
+        if (mode === 'none') return no('This browser cannot recognise speech on this computer.');
+
+        setText('');
+        setActions([]);
+        setState('listening');
+        step = 'listening';
+        const mic = meter();
+        level.current = mic.level;
+        let failed = '';
+        const words = editor.elements.flatMap((e) => (e.text ? [e.text] : []));
+        const ear = listen(lang, mode === 'device', words, setText, (error) => {
+          failed = error === 'not-allowed' ? 'Microphone access was blocked.' : `Speech recognition failed (${error}).`;
+          report('Hold to talk', 'listening', failed);
+          stop.current();
+        });
+        const go = await new Promise<boolean>((ok) => {
+          stop.current = () => ok(true);
+          abort = new AbortController();
+          abort.signal.addEventListener('abort', () => ok(false));
+        });
+        held = false;
+        mic.stop();
+        if (!go) { ear.abort(); dropped('Cancelled. Nothing was sent.'); return; }
+        const released = performance.now();
+        busy = true;
+        setState('thinking');
+        const control = abort!;
+        step = 'turning speech into text';
+        const said = await ear.stop();
+        busy = false;
+        if (control.signal.aborted) return dropped('Cancelled. Nothing was sent.');
+        if (failed) return rest('error', failed, 6000);
+        if (!said) report('Hold to talk', step, 'No words were heard');
+        if (!said) return rest('error', 'I did not catch that. Hold the key while you speak.', 2600);
+        step = 'sending your words';
+        await send(said, Math.round(performance.now() - released), mode === 'device', released, control);
+      })().catch((error: Error) => {
+        report('Hold to talk', step, error);
+        held = busy = false;
+        editor.locked = false;
+        rest('error', `Hold to talk failed while ${step}: ${error.message}`, 8000, [settings]);
+      });
+    };
+
+    const down = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea') || document.querySelector('dialog:modal') || editor.editing;
+      if (e.code === 'Escape' && (held || busy)) { e.stopImmediatePropagation(); cancel.current(); return; }
+      if (e.code !== KEY || typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      if (!e.repeat) start.current();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== KEY || !held) return;
+      stop.current();
+      held = false;
+    };
+    const blur = () => { if (held) { held = false; abort?.abort(); } };
+    addEventListener('keydown', down, true);
+    addEventListener('keyup', up);
+    addEventListener('blur', blur);
+    return () => { removeEventListener('keydown', down, true); removeEventListener('keyup', up); removeEventListener('blur', blur); clearTimeout(timer); abort?.abort(); };
+  }, [editor, session]);
+
+  const drawing = state === 'thinking' && progress;
+  const label = drawing ? `Drawing ${progress.name}` : state === 'idle' ? (limit ? `${limit.name} limit: ${wait(limit.until)}` : 'Hold ` and speak')
+    : state === 'listening' ? (text.length > 90 ? `…${text.slice(-90)}` : text || 'Listening') : text;
+  return (
+    <>
+      <div className="notch" data-state={state} data-actions={actions.length ? '' : undefined}>
+        <button
+          className="notch-main"
+          aria-label="Speak a diagram: hold this button or the backtick key"
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); start.current(); }}
+          onPointerUp={() => stop.current()}
+          onPointerCancel={() => stop.current()}
+        >
+          {state === 'thinking' && <Ring name={who || 'Groq'} value={progress && progress.done / progress.total} />}
+          <span className="notch-label" role="status">{label}</span>
+          {drawing && <span className="notch-count">{progress.done} of {progress.total}</span>}
+        </button>
+        {(state === 'listening' || state === 'thinking') && <Glow key={state} level={state === 'listening' ? level : undefined} />}
+        {actions.length > 0 && <div className="notch-actions">{actions.map((a) => <button key={a.label} onClick={a.run}>{a.label}</button>)}</div>}
+        {(state === 'listening' || state === 'thinking') && (
+          <button className="notch-stop" title="Esc" onClick={() => cancel.current()}>
+            <Icon name="close" size={12} />{state === 'listening' ? 'Cancel' : 'Stop'}
+          </button>
+        )}
+        <button className="notch-log" onClick={() => setHistory(true)}>History</button>
+        <button className="notch-gear" aria-label="Voice settings" onClick={() => setSetup(true)}>···<Tip name="Voice settings" /></button>
+      </div>
+      {drawing && progress.box && (
+        <span className="spot" aria-hidden="true" style={{ translate: `${progress.box.x - 8}px ${progress.box.y - 8}px`, width: progress.box.w + 16, height: progress.box.h + 16 }} />
+      )}
+      {history && session.board && <VoiceHistory editor={editor} boardId={session.board.id} name={session.board.name} onClose={() => setHistory(false)} />}
+      {setup && <VoiceSetup onClose={() => setSetup(false)} />}
+    </>
+  );
+}
+
+/** Pull back just enough that everything being drawn is on screen. */
+function reveal(editor: Editor) {
+  const b = unionBounds(editor.elements);
+  if (!b) return;
+  const a = editor.toScreen({ x: b.x, y: b.y }), z = editor.toScreen({ x: b.x + b.w, y: b.y + b.h });
+  if (a.x < 0 || a.y < 56 || z.x > editor.size.w || z.y > editor.size.h) editor.fit();
+}
+
+/** A soft light hugging the notch. It only brightens and dims: nothing moves. */
+function Glow({ level }: { level?: { current: () => number } }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    // Without a voice to follow (thinking), or with reduced motion, it holds still.
+    if (!level || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0, heard = 0, shown = 0, before = performance.now();
+    const paint = (t: number) => {
+      const dt = Math.min(t - before, 50);
+      before = t;
+      const now = level.current();
+      // Smoothed twice and slow to fall, so single syllables never show as bumps.
+      heard += (now - heard) * (1 - Math.exp(-dt / (now > heard ? 140 : 700)));
+      shown += (heard - shown) * (1 - Math.exp(-dt / 220));
+      ref.current!.style.opacity = String(0.45 + Math.min(1, shown * 1.4) * 0.55);
+      frame = requestAnimationFrame(paint);
+    };
+    frame = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(frame);
+  }, [level]);
+  return <span className="notch-glow" aria-hidden="true"><span ref={ref} /></span>;
+}

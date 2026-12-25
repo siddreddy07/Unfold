@@ -1,0 +1,190 @@
+import type { Editor } from '../editor/editor';
+import { manner } from '../persona/manner';
+import { chosenTeacher } from '../persona/store';
+import type { El } from '../shapes/types';
+import { getSetting, setSetting } from '../storage/db';
+import { describe } from './diagram';
+import { take } from './limiter';
+import { addEntry, readLog, type Entry } from './log';
+import { report } from './trace';
+import { CAPTION, short, Narrator, type Cue, type Offer } from './narrator';
+import { only } from './scope';
+import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, stream, type ProviderId } from './providers';
+import { source } from './voice';
+
+export const narrator = new Narrator(source);
+if (typeof addEventListener === 'function') addEventListener('pagehide', () => narrator.close());
+
+const SYSTEM = `You are the user's study buddy: a patient teacher explaining their whiteboard diagram out loud, the way you would to a friend sitting next to you.
+The goal is that they really understand it, not that they hear the labels read back.
+
+Reply only with lines of these three forms, nothing else, no code fence:
+= sentence about the whole diagram
+n1: sentence about one shape
+n1>n2: sentence about the arrow from n1 to n2
+
+Teach in this order:
+1. Open with "=" lines: what this is about, and why anyone needs it. Name a real situation the user knows.
+2. Walk through it in the order things happen. For a shape, say what it is, what it does here, and why it is needed. For an arrow, say what travels along it and what makes it happen.
+3. At a choice or a branch, say what question is being asked, and take each path in turn.
+4. Where an idea is hard, add one everyday comparison (a shop, a kitchen, a post office), then tie it back to the diagram.
+5. Close with "=" lines: the whole story again in one or two sentences, and the one thing to remember.
+
+How to talk:
+- Very simple everyday English, clear to a 12 year old or a new English learner. One idea in each sentence, under 20 words.
+- Warm and natural. Say "you" and "we". Link the steps with words like "first", "next", "so", "because".
+- Say "use", not "utilise"; "start", not "initiate"; "send", not "transmit". No idioms or slang.
+- Keep names from the diagram as they are. The first time a technical name appears, say what it means in easy words.
+- Never just repeat a label ("This is the API"). Always add what it means.
+- Stick to what the diagram shows. You may explain how such things usually work, but never invent steps or parts.
+- No filler: no greetings, no "great question", no "let us dive in".
+
+The text is read aloud: English only, no symbols, lists, emojis or formatting, and never say an id like n1 inside a sentence.
+Every line is one short sentence of at most 20 words, even when you talk like a particular teacher. Never chain clauses into a long one.
+Be brief: one line for a shape or arrow, two only where it is hard. Skip an arrow with nothing to add. Use at most 16 lines in all.
+If the shapes form separate diagrams, finish one before starting the next, and say that you are moving on.`;
+
+/** Turns reply lines into sentences, each tied to the shapes it talks about. */
+export { CAPTION, short };
+
+export function parse(reply: string, known: Map<string, El>): Cue[] {
+  return reply.split('\n').flatMap((raw) => {
+    const m = /^\s*(?:(=)|(n\d+(?:\s*-?>\s*n\d+)*)\s*:)\s*(.+)$/.exec(raw);
+    if (!m) return [];
+    const text = m[3].replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
+    const targets = (m[2]?.match(/n\d+/g) ?? []).flatMap((id) => known.get(id)?.id ?? []);
+    return short(text).map((part) => ({ targets, text: part }));
+  }).slice(0, 48);
+}
+
+/** Saved scripts of a board, by the words and arrows each one explains. */
+export const scriptKey = (boardId: string) => `script:${boardId}`;
+interface Saved { reply: string; who: string }
+/** How many different selections keep their script. */
+const SCRIPTS = 8;
+
+const wait = (ms: number) => (ms < 90_000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`);
+
+/**
+ * Explains the chosen shapes of the open board. A script already written for them is played again
+ * for free; `again` asks for a new one.
+ */
+export async function explain(editor: Editor, boardId: string, ids: string[], settings: () => void, again = false) {
+  const trail = { step: 'reading the board' };
+  try {
+    await lesson(trail, editor, boardId, ids, settings, again);
+  } catch (error) {
+    // Anything not expected: say where, and never leave the player waiting.
+    report('Explain', trail.step, error);
+    if (narrator.status !== 'off') narrator.fail(`Explain failed while ${trail.step}: ${(error as Error).message}`, [{ label: 'Retry', run: () => void explain(editor, boardId, ids, settings, again) }]);
+  }
+}
+
+async function lesson(trail: { step: string }, editor: Editor, boardId: string, ids: string[], settings: () => void, again: boolean) {
+  const board = editor.opened, known = describe(only(editor.elements, ids));
+  if (!known.els.size || narrator.status === 'writing') return;
+  narrator.writing('', board);
+  const control = (narrator.abort = new AbortController());
+  const gone = () => control.signal.aborted || editor.opened !== board;
+
+  trail.step = 'loading the teacher';
+  const teacher = await chosenTeacher();
+  const like = teacher ? manner(teacher) : '';
+  // Written once for a diagram and a teacher. "New script" is the only thing that pays again.
+  const slot = teacher ? `${known.text}\n@${teacher.id}` : known.text;
+  const said = teacher ? `Explain this board, like ${teacher.name}` : 'Explain this board';
+  trail.step = 'looking for a saved script';
+  let saved: Saved | undefined = (await getSetting<Record<string, Saved>>(scriptKey(boardId), {}))[slot];
+  if (!saved) {
+    // History keeps every script with the shapes it was about, so one filed another way is still found.
+    const past = (await readLog(boardId)).find((e) => e.explain && e.reply && e.said === said && describe(e.sketch ?? []).text === known.text);
+    if (past) saved = { reply: past.reply, who: past.provider };
+  }
+  if (gone()) return;
+  narrator.as = like ? teacher!.name : '';
+  if (!again && saved) {
+    const cues = parse(saved.reply, known.els);
+    narrator.who = saved.who;
+    if (cues.length) return narrator.feed(cues, true);
+  }
+
+  trail.step = 'loading the AI settings';
+  const config = await loadConfig();
+  if (gone()) return;
+  const id = config.provider, { name } = PROVIDERS[id], key = config.keys[id], model = config.models[id] || PROVIDERS[id].model;
+  const block = config.blocks[id];
+  const retry: Offer = { label: 'Retry', run: () => void explain(editor, boardId, ids, settings, again) };
+  const open: Offer = { label: 'Settings', run: () => { narrator.close(); settings(); } };
+  const switches = IDS.filter((other) => other !== id && config.keys[other] && !config.blocks[other]).slice(0, 1).map((other: ProviderId): Offer => ({
+    label: `Use ${PROVIDERS[other].name}`,
+    run: () => void (async () => {
+      await saveConfig({ ...(await loadConfig()), provider: other });
+      await explain(editor, boardId, ids, settings, again);
+    })(),
+  }));
+  if (!key) { narrator.close(); return settings(); }
+  if (!navigator.onLine) return narrator.fail('You are offline. Writing a new script needs the internet.', [retry]);
+  if (block) return narrator.fail(block.why === 'limit' ? `${name} limit reached. Ready in ${wait(block.until - Date.now())}.` : `${block.why}. Check it in settings.`, [...switches, open]);
+  const early = await take();
+  if (gone()) return;
+  if (early) return narrator.fail(`Too many explanations at once. Ready in ${wait(early)}.`, [retry]);
+
+  narrator.who = name;
+  narrator.emit();
+  trail.step = `asking ${name}`;
+  const started = performance.now();
+  // The shapes go with the entry, so history can file this under the diagram it explains.
+  const entry: Entry = { at: Date.now(), provider: name, model, said, explain: true, sketch: only(editor.elements, ids), reply: '', local: true, tokensIn: 0, tokensOut: 0, heard: 0, first: 0, total: 0 };
+  let text = '', late = false, patience: ReturnType<typeof setTimeout> | undefined;
+  const impatient = () => {
+    clearTimeout(patience);
+    patience = setTimeout(() => { late = true; control.abort(); }, patienceFor(id));
+  };
+  try {
+    impatient();
+    const usage = await stream({
+      id, key, model, system: like ? `${SYSTEM}\n\n${like}` : SYSTEM, user: `Diagram:\n${known.text}`, signal: control.signal,
+      onText(delta) {
+        impatient();
+        text += delta;
+        if (gone()) return;
+        // Only whole lines: half a sentence must never be read out.
+        const cues = parse(text.slice(0, text.lastIndexOf('\n') + 1), known.els);
+        if (cues.length > narrator.cues.length) narrator.feed(cues, false);
+      },
+    });
+    Object.assign(entry, usage);
+    if (gone()) return;
+    trail.step = `reading ${name}'s script`;
+    const cues = parse(text, known.els);
+    if (!cues.length) throw new AiError('other', `${name} did not write a script`);
+    narrator.feed(cues, true);
+    entry.reply = text;
+    trail.step = 'saving the script';
+    const all = Object.entries(await getSetting<Record<string, Saved>>(scriptKey(boardId), {})).filter(([key]) => key !== slot);
+    await setSetting(scriptKey(boardId), Object.fromEntries([...all.slice(1 - SCRIPTS), [slot, { reply: text, who: name }]]));
+  } catch (error) {
+    // Closed by the person: nothing to report.
+    if (control.signal.aborted && !late) return;
+    const failed = late ? new AiError('network', `${name} did not answer in time`) : error instanceof AiError ? error : new AiError('other', (error as Error).message);
+    report('Explain', trail.step, failed);
+    entry.error = failed.message;
+    entry.failedAt = 'model';
+    if (failed.problem === 'limit' || failed.problem === 'key' || failed.problem === 'credit') {
+      await setBlock(id, { until: failed.retryAt || Date.now() + 600_000, why: failed.problem === 'limit' ? 'limit' : failed.message });
+    }
+    if (editor.opened !== board) return;
+    const offers = failed.problem === 'key' || failed.problem === 'credit' ? [...switches, open] : [retry, ...switches, open];
+    // What already arrived can still be heard.
+    if (narrator.cues.length) {
+      narrator.message = `${failed.message}. The script stops early.`;
+      narrator.feed(narrator.cues, true);
+    } else narrator.fail(failed.message, offers);
+  } finally {
+    clearTimeout(patience);
+    if (entry.reply || entry.error) {
+      entry.total = Math.round(performance.now() - started);
+      void addEntry(boardId, entry).catch(() => {});
+    }
+  }
+}
