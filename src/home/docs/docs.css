@@ -1,0 +1,105 @@
+.d { --side: 250px; min-height: 100svh; }
+.d .h-logo span { font-weight: 400; color: #8f9096; }
+.d-bar, .d-view { display: none; }
+.d-top { position: fixed; z-index: 8; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; height: 80px; padding: 0 var(--edge); }
+
+/* A short, quiet fade where text passes under the header and off the bottom. */
+.d-fade { position: fixed; z-index: 7; left: 0; right: 0; pointer-events: none; }
+.d-fade-top { top: 0; height: 96px; background: linear-gradient(to bottom, #050506 62%, transparent); }
+.d-fade-bottom { bottom: 0; height: 48px; background: linear-gradient(to top, #050506, transparent); }
+.d-side { position: fixed; z-index: 6; top: 96px; bottom: 48px; left: var(--edge); width: var(--side); display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.d-side ul { margin: auto 0; padding: 0; list-style: none; }
+.d-side button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 38px; padding: 0; border: 0; background: none; font: 500 14px/1 'Sora Variable', sans-serif; letter-spacing: -0.01em; text-align: left; color: color-mix(in srgb, #fff calc(var(--near, 0) * 100%), #777981); cursor: pointer; }
+/* The line: longer and brighter the nearer the pointer is. The open topic keeps its own, in blue. */
+.d-side i { flex: none; width: calc(var(--rest) + var(--pull) * var(--near, 0)); height: 1.5px; border-radius: 2px; background: color-mix(in srgb, #9db6ff calc(var(--near, 0) * 100%), #3a3c45); transition: width 180ms var(--ease-out), background-color 180ms, box-shadow 300ms; }
+.d-side button[aria-current] { color: #fff; font-weight: 600; }
+.d-side button[aria-current] i { width: calc(var(--rest) + var(--pull)); height: 2px; background: var(--brand-lit); box-shadow: 0 0 12px 1px rgb(45 88 204 / 0.9); }
+.d-side button:focus-visible, .d-next:focus-visible, .d-cmd:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 2px; border-radius: 6px; }
+
+.d-main { max-width: 620px; margin-left: max(calc(var(--edge) + var(--side) + 40px), calc(50vw - 290px)); margin-right: var(--edge); padding: 148px 0 110px; }
+@keyframes d-rise { from { opacity: 0; translate: 0 8px; } }
+.d-main > * { animation: d-rise 500ms var(--ease-out) both; }
+.d-main > :nth-child(2) { animation-delay: 50ms; }
+.d-main > :nth-child(3) { animation-delay: 100ms; }
+.d-main > :nth-child(4) { animation-delay: 160ms; }
+.h .d-main h1 { font-size: clamp(36px, 4.6vw, 56px); }
+.d-where { margin: 16px 0 32px; color: #9a9ba3; }
+.d-main > dl { margin: 0; }
+.d-main > dl > div { padding: 22px 0; border-top: 1px solid rgb(255 255 255 / 0.07); }
+.d-main > dl dt { margin-bottom: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; color: #fff; }
+.d-main > dl dd { margin: 0; font-size: 15.5px; line-height: 1.8; color: #b4b5be; }
+.d-main > dl dd .d-cmd { margin: 10px 0 0; }
+.d-main > dl[data-keys] > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; }
+.d-main > dl[data-keys] dt { margin: 0; font-size: 15px; font-weight: 500; }
+.d-main > dl[data-keys] dd { flex: none; }
+.d-main code { font: 500 0.92em ui-monospace, Consolas, monospace; color: #cfdcff; }
+.d-where { line-height: 1.8; font-size: 16.5px; }
+.d kbd { display: inline-block; min-width: 26px; padding: 0 8px; border-radius: 7px; font: 700 13px/1.8 ui-monospace, Consolas, monospace; text-align: center; color: #fff; background: #23252f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 3px 0 #000; }
+.d-cmd { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; margin: 4px 0 8px; padding: 8px 14px; border: 0; border-radius: 10px; text-align: left; color: #cfdcff; background: #0c0d11; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); cursor: pointer; }
+.d-cmd code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 500 13px/1.6 ui-monospace, Consolas, monospace; }
+.d-cmd span { font: 600 11px/1 'Sora Variable', sans-serif; color: #8f9098; }
+.d-next { margin-top: 48px; padding: 0; min-height: 44px; border: 0; background: none; font: 600 16px/1 'Sora Variable', sans-serif; color: var(--ink); cursor: pointer; }
+@media (hover: hover) { .d-next:hover { color: #9db6ff; } }
+
+/* Phones and tablets: a small header, topics on a bar by the thumb, and much less height. */
+@media (max-width: 1100px) {
+  .d-top { height: 60px; }
+  .d-fade-top { height: 74px; background: linear-gradient(to bottom, #050506 80%, transparent); }
+  .d-fade-bottom { height: 92px; background: linear-gradient(to top, #050506 70%, transparent); }
+
+  .d-bar { position: fixed; z-index: 9; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 6px; width: min(100% - 24px, 440px); margin: 0 auto; padding: 5px; border-radius: 18px; background: #101117; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 40px -10px #000, 0 10px 40px -18px #2d58cc; }
+  .d-bar button { min-width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 13px; font: 500 22px/1 'Sora Variable', sans-serif; color: var(--ink); background: rgb(255 255 255 / 0.06); cursor: pointer; }
+  .d-bar button:disabled { opacity: 0.3; cursor: default; }
+  .d-bar .d-toggle { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 16px; font-size: 15px; font-weight: 600; }
+  .d-toggle small { font: 500 12px/1 'Sora Variable', sans-serif; color: #8f9098; }
+  .d-toggle[aria-expanded='true'] { background: rgb(90 132 242 / 0.22); }
+  .d-bar button:focus-visible, .d-view button:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
+
+  /* The list opens above the bar, in two columns, so all of it is in view at once. */
+  .d-shade { position: fixed; z-index: 8; inset: 0; background: rgb(0 0 0 / 0.6); }
+  .d-side { z-index: 9; top: auto; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); width: min(100% - 24px, 440px); max-height: calc(100svh - 160px); margin: 0 auto; padding: 10px; border-radius: 18px; background: #0c0d12; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 60px #000; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity 200ms, translate 250ms var(--ease-out), visibility 0s 250ms; }
+  .d-side[data-open='true'] { opacity: 1; visibility: visible; translate: 0 0; transition: opacity 200ms, translate 250ms var(--ease-out); }
+  .d-side ul { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 8px; margin: 0; }
+  .d-side button { min-height: 46px; gap: 10px; padding: 0 8px; }
+  .d-side i { width: 8px; }
+  .d-side button[aria-current] i { width: 18px; }
+
+  .d-main { max-width: 620px; margin: 0 auto; padding: 72px 20px 96px; }
+  .h .d-main h1 { font-size: 32px; }
+  .d-where, .h .d-where { margin: 8px 0 16px; font-size: 15px; line-height: 1.65; }
+  .d-main > dl > div { padding: 14px 0; }
+  .d-main > dl dt { margin-bottom: 4px; font-size: 16px; }
+  .d-main > dl dd { font-size: 14.5px; line-height: 1.65; }
+  .d-main .d-next { display: none; }
+
+  /* Shortcuts: the tools sit three to a row, the rest one line each. */
+  .d-main > dl[data-keys] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 16px; }
+  .d-main > dl[data-keys] > div { grid-column: 1 / -1; gap: 8px; padding: 7px 0; }
+  .d-main > dl[data-keys] > div[data-tool] { grid-column: span 2; }
+  .d-main > dl[data-keys] > [data-tool] + div:not([data-tool]) { grid-column-start: 1; }
+  .d-main > dl[data-keys] dt { font-size: 13.5px; }
+}
+
+/* Phones: a topic's text or its demo. */
+@media (max-width: 699px) {
+  .d-view { display: flex; gap: 4px; margin: 0 0 8px; padding: 4px; border-radius: 14px; background: #101117; }
+  .d-view button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; font: 600 13.5px/1 'Sora Variable', sans-serif; color: #8f9098; background: none; cursor: pointer; }
+  .d-view button[aria-pressed='true'] { color: #fff; background: rgb(90 132 242 / 0.22); box-shadow: inset 0 0 0 1px var(--brand-lit); }
+  .d-main > .m { margin: 8px 0 0; }
+  .d-main[data-view='read'] > .m, .d-main[data-view='try'] > dl { display: none; }
+}
+
+/* Tablets: the demo stays beside the text; topics without one read in two columns. */
+@media (min-width: 700px) and (max-width: 1100px) {
+  .d-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 28px; max-width: 1000px; padding-inline: 28px; }
+  .d-main > h1, .d-main > .d-where { grid-column: 1 / -1; }
+  .d-main > .d-where { max-width: 40em; }
+  .d-main > dl { grid-column: 1 / -1; }
+  .d-main > dl:not([data-keys]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-content: start; }
+  .d-main:has(> .m) > dl { grid-column: 1; grid-row: 3; display: block; }
+  .d-main > .m { grid-column: 2; grid-row: 3; align-self: start; position: sticky; top: 76px; max-height: calc(100svh - 168px); margin: 0; overflow-y: auto; }
+  .d-main > dl[data-keys] { column-gap: 28px; }
+  .d-main > dl[data-keys] > div:not([data-tool]) { grid-column: auto / span 3; }
+  .d-main > dl[data-keys] > div[data-tool] { grid-column: span 2; }
+}
+@media (prefers-reduced-motion: reduce) { .d-main > *, .d-side, .d-side * { animation: none !important; transition: none !important; } }

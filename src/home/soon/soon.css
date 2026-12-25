@@ -1,0 +1,67 @@
+/* The body must not be a scroller of its own, or the stage cannot stay pinned. */
+html.home body:has(.s) { overflow-y: visible; }
+.s-top { position: fixed; z-index: 3; inset: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 14px var(--edge) 28px; background: linear-gradient(#050506 40%, transparent); }
+.s-agents { display: flex; align-items: center; gap: 18px; }
+.s-agents img { display: block; object-fit: contain; }
+
+.s-track { height: 560svh; }
+.s-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: radial-gradient(80% 60% at 50% 105%, rgb(45 88 204 / 0.32), transparent 70%); }
+.s-stage > svg { display: block; width: 100%; height: 100%; }
+.s-stage::after { content: ''; position: absolute; inset: 56% 0 0; pointer-events: none; opacity: 0; background: linear-gradient(transparent, #050506 45%, #0a1230); transition: opacity 450ms; }
+.s-stage[data-stop='tour']::after { opacity: 1; }
+.s-title, .s-close, .h .s-say, .s-dots { z-index: 1; }
+.s-box, .s-wire { fill: none; stroke: #ececea; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: s-draw 700ms var(--ease-out) both; }
+.s-wire { stroke: #5a84f2; }
+.s-box { fill: #08090d; }
+@keyframes s-draw { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } }
+.s-file text { fill: #ececea; font: 40px 'Patrick Hand', cursive; text-anchor: middle; }
+.s-file .s-does { fill: #8f9096; font: 22px 'Sora Variable', sans-serif; }
+.s-file, .s-wire { transition: opacity 600ms var(--ease-out); }
+[data-dim] { opacity: 0.16; }
+.s-file[data-lit] .s-box { stroke: #9ab4ff; stroke-width: 4; filter: drop-shadow(0 0 18px #3a68e8); }
+.s-file[data-lit] .s-does { fill: #c9d8ff; }
+
+/* The words change in place over the board; only the ones for this stop can be seen. */
+.s-title, .s-close, .h .s-say { position: absolute; inset-inline: var(--edge); margin: 0; text-align: center; transition: opacity 450ms var(--ease-out), translate 600ms var(--ease-out), visibility 450ms; }
+.s-title { top: 13svh; }
+.h.s h1 { margin: 0; font-size: clamp(40px, min(8vw, 12svh), 128px); line-height: 0.98; letter-spacing: -0.055em; }
+.s-stage:not([data-stop='start']) .s-title { opacity: 0; translate: 0 -24px; visibility: hidden; }
+.h .s-say { bottom: 9svh; display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; translate: 0 18px; visibility: hidden; }
+.h .s-say[data-on] { opacity: 1; translate: 0 0; visibility: visible; }
+.s-say span { font-size: clamp(24px, min(3.6vw, 6svh), 52px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.15; color: var(--ink); text-wrap: balance; }
+.s-say code { display: flex; align-items: center; gap: 8px; font: 13px ui-monospace, Consolas, monospace; color: #9aa3bd; }
+.s-say code + code { margin-top: -6px; }
+/* Lines as a coding agent's terminal shows them. */
+.s-say code i, .s-did i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-lit); }
+.s-term { display: inline-block; max-width: 100%; margin-top: 18px; padding: 12px 18px; border-radius: 14px; background: #0a0b0f; box-shadow: var(--rim); text-align: left; font: 13px/1.8 ui-monospace, Consolas, monospace; }
+.h .s-term p { margin: 0; font-size: inherit; color: #9aa3bd; }
+.s-term b { color: var(--brand-lit); }
+.h .s-term p:first-child:not(.s-did) { color: var(--ink); }
+.s-typed { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; width: 27ch; animation: s-type 1000ms 700ms steps(27) both; }
+.h .s-term .s-did { display: flex; align-items: center; gap: 8px; }
+.s-title .s-did { animation: s-fade 400ms 1800ms both; }
+@keyframes s-type { from { width: 0; } }
+.s-close { top: 12svh; display: flex; flex-direction: column; align-items: center; opacity: 0; translate: 0 24px; visibility: hidden; }
+.s-stage[data-stop='end'] .s-close { opacity: 1; translate: 0 0; visibility: visible; }
+.h.s .s-close h2 { margin: 0; font-size: clamp(32px, min(5.2vw, 8svh), 80px); line-height: 1.04; }
+.h .s-close > p { max-width: 36em; margin: 14px 0 20px; font-size: 15px; }
+.s-dots { position: absolute; bottom: 3svh; left: 50%; translate: -50%; display: flex; gap: 5px; }
+.s-dots i { width: 4px; height: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.2); transition: width 450ms var(--ease-out), background-color 450ms; }
+.s-dots i[data-on] { width: 16px; background: var(--brand-lit); }
+/* Opening: the headline rises line by line, then the map is drawn row by row under it. */
+.s-title h1 span { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.s-title h1 i { display: block; font-style: normal; animation: s-rise 1000ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.s-title h1 span + span i { animation-delay: 270ms; }
+.s-title .s-term { animation: s-appear 700ms 520ms var(--ease-out) both; }
+.s-top .h-logo { animation: s-appear 700ms var(--ease-out) both; }
+.s-agents img { animation: s-pop 600ms cubic-bezier(0.34, 1.5, 0.64, 1) both; }
+.s-dots { animation: s-fade 600ms 2200ms both; }
+.s-file text { animation: s-fade 500ms both; }
+@keyframes s-rise { from { translate: 0 115%; } }
+@keyframes s-appear { from { opacity: 0; translate: 0 14px; filter: blur(8px); } }
+@keyframes s-pop { from { opacity: 0; scale: 0.4; } }
+@keyframes s-fade { from { opacity: 0; } }
+@media (max-width: 860px) {
+  .s-track { height: 360svh; }
+}
+@media (prefers-reduced-motion: reduce) { .s-box, .s-wire, .s-file text, .s-title h1 i, .s-title .s-term, .s-title .s-did, .s-typed, .s-top .h-logo, .s-agents img, .s-dots { animation: none; } .s-title, .s-close, .h .s-say, .s-file, .s-wire, .s-dots i { transition: none; } }
