@@ -124,7 +124,7 @@
 /* Scrolled: the header stays, with the three seats small inside it. MiniSeats.tsx moves them. */
 .dialog.teacher-room { scroll-padding: 72px 0 32px; }
 .teacher-room > .dialog-body { padding-top: 0; }
-.teacher-room > .dialog-body > header { position: sticky; top: 0; z-index: 3; height: 64px; margin: 0 -22px; padding: 0 22px; background: var(--surface); }
+.teacher-room > .dialog-body > header { position: sticky; top: 0; z-index: 3; height: 64px; margin: 0 -22px; padding: 0 22px; background: color-mix(in srgb, var(--surface) calc(var(--above, 0) * 100%), transparent); }
 .teacher-room > .dialog-body > header::after, .teachers .more::before { content: ''; position: absolute; left: 0; right: 0; height: 32px; pointer-events: none; }
 .teacher-room > .dialog-body > header::after { top: 100%; background: linear-gradient(var(--surface), transparent); opacity: var(--above, 0); }
 .teachers .more { position: sticky; bottom: 0; z-index: 2; height: 0; margin: 0 -22px; }

@@ -136,6 +136,8 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 .dialog::backdrop { background: rgb(0 0 0 / 0.65); transition: opacity 200ms var(--ease-out); animation: fade-in 260ms var(--ease-out); }
 .dialog[data-closing]::backdrop { opacity: 0; }
 .dialog.history::backdrop { background: rgb(0 0 0 / 0.35); }
+/* The brand behind every dialog: the top half of the three panels, large and faint along the top edge. */
+.dialog::before { content: ''; position: absolute; z-index: -1; top: 0; left: 50%; width: min(68%, 460px); aspect-ratio: 368 / 176; translate: -50% 0; background: url('/mark.svg') top center / 100% auto no-repeat; mask-image: linear-gradient(#000 45%, transparent); opacity: 0.2; pointer-events: none; }
 .dialog-body { padding: 20px 22px 22px; }
 .dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
