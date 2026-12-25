@@ -1,0 +1,205 @@
+/* The teachers dialog; colours and buttons come from app.css. */
+.dialog.teacher-room { width: min(880px, calc(100vw - 48px)); }
+.teachers { padding-bottom: 8px; }
+.teachers .lead { margin: 0; line-height: 1.5; color: var(--ink-soft); }
+.teachers .problem { text-align: center; color: #e0a099; }
+
+/* Three seats: the limit is the layout. */
+.seats { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.seat { position: relative; display: flex; min-height: 268px; border-radius: 24px; background: var(--surface); border: 1px solid transparent; box-shadow: var(--lift); transition: box-shadow 220ms var(--ease-out); }
+.seat[data-on] { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(180deg, #6a92f5, #14318a) border-box; border-width: 2px; box-shadow: 0 0 0 1px transparent, 0 10px 40px -8px rgb(45 88 204 / 0.55); }
+.choose-teacher { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 18px 16px; border-radius: inherit; text-align: center; }
+.choose-teacher b { margin-top: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choose-teacher small { color: var(--ink-soft); font-size: 12px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.choose-teacher .state { margin-top: auto; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border-radius: 10px; background: var(--raised); font-size: 12px; font-weight: 600; }
+.seat[data-on] .state { background: var(--brand-fill); color: #fff; }
+
+.seat.free { background: transparent; box-shadow: none; border: 1.5px dashed var(--hair); }
+.seat.free button { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: inherit; color: var(--ink); font-weight: 600; }
+.seat.free button:disabled { color: var(--ink-soft); opacity: 0.45; }
+
+.seat .tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 2px; opacity: 0; transition: opacity 160ms var(--ease-out); }
+.seat:focus-within .tools { opacity: 1; }
+.seat .tools button { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 12px; color: var(--ink-soft); }
+.seat .tools .tip { left: 50%; top: calc(100% + 8px); translate: -50% 0; z-index: 2; font-size: 11px; box-shadow: var(--lift); }
+.seat .tools button:focus-visible .tip { opacity: 1; visibility: visible; }
+.seat .sure { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; border-radius: inherit; background: rgb(0 0 0 / 0.9); font-weight: 600; }
+.seat .sure p { margin: 0; }
+.seat .sure div { display: flex; gap: 6px; }
+
+.teacher-editor { width: min(460px, calc(100vw - 32px)); }
+.teacher-editor form { display: grid; gap: 16px; }
+.sitter { justify-self: center; position: relative; display: grid; place-items: center; width: 120px; height: 120px; }
+@keyframes spin { to { rotate: 1turn; } }
+.teacher-editor .line { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.teacher-editor .line input { height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #5c5c5c; background: var(--paper); font-weight: 400; }
+.teacher-editor .line input:focus-visible { border-color: var(--brand-lit); outline: none; }
+.teacher-editor .line small { font-weight: 400; font-size: 11px; color: var(--ink-soft); }
+.teacher-editor .line small[data-bad] { color: #e0a099; }
+.faces { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.faces legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.faces > div { display: grid; grid-template-columns: 1fr repeat(4, 56px); align-items: center; gap: 6px; }
+.faces span { font-size: 12px; color: var(--ink-soft); }
+.faces button { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; transition: background-color 140ms, box-shadow 140ms; }
+.faces button[aria-pressed='true'] { background: var(--raised); box-shadow: 0 0 0 2px var(--brand-lit); }
+.teacher-editor .btn { justify-content: center; height: 40px; }
+.teacher-editor .btn.primary:disabled { opacity: 0.45; }
+
+@media (hover: hover) {
+  .seat:hover .tools { opacity: 1; }
+  .seat .tools button:hover, .faces button[aria-pressed='false']:hover { background: var(--raised); color: var(--ink); }
+  .seat .tools button:hover .tip { opacity: 1; visibility: visible; transition: opacity 120ms 300ms, visibility 0s 300ms; }
+  .seat:not(.free):not([data-on]):hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18), var(--lift); }
+  .seat.free button:not(:disabled):hover { background: var(--surface); }
+}
+@media (max-width: 720px) { .seats { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .seat, .seat .tools { transition: none; } }
+
+/* The style card: what was learned about their manner. */
+.style-card { margin-top: 48px; animation: fade-in 320ms var(--ease-out); }
+.style-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.style-card h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.style-card h3 { margin: 24px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.style-card .again { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.style-card .unread { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding: 18px 20px; border-radius: 16px; background: var(--surface); }
+.style-card .unread p { margin: 0; color: var(--ink-soft); max-width: 46ch; line-height: 1.5; }
+.style-card .reading { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; font-weight: 600; }
+.style-card .reading i { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(transparent 20%, var(--brand-lit)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); animation: spin 1s linear infinite; }
+.style-card .problem { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: #e0a099; }
+.style-card .problem p { margin: 0; }
+.style-card .problem button { padding: 5px 10px; border-radius: 7px; background: var(--raised); color: var(--ink); font-weight: 600; }
+.style-card dl { margin: 16px 0 0; display: grid; gap: 12px; }
+.style-card dl div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; }
+.style-card dt { color: var(--ink-soft); }
+.style-card dd { margin: 0; line-height: 1.55; max-width: 62ch; user-select: text; }
+.style-card ul { list-style: none; margin: 0; padding: 0; }
+.style-card li button { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; color: var(--ink-soft); }
+.style-card li .tip { left: 50%; top: auto; bottom: calc(100% + 8px); translate: -50% 0; font-size: 11px; box-shadow: var(--lift); }
+.style-card li button:focus-visible .tip { opacity: 1; visibility: visible; }
+.phrases { display: flex; flex-wrap: wrap; gap: 8px; }
+.phrases li { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 5px 0 12px; border-radius: 12px; background: var(--surface); font-weight: 600; }
+.phrases small { color: var(--brand-lit); font-weight: 600; font-variant-numeric: tabular-nums; }
+.samples { display: grid; gap: 2px; }
+.samples li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 0; line-height: 1.6; }
+.samples q { user-select: text; max-width: 68ch; }
+@media (hover: hover) {
+  .style-card .again:hover, .style-card li button:hover { background: var(--raised); color: var(--ink); }
+  .style-card li button:hover .tip { opacity: 1; visibility: visible; transition: opacity 120ms 300ms, visibility 0s 300ms; }
+}
+@media (max-width: 620px) { .style-card dl div { grid-template-columns: 1fr; gap: 2px; } }
+@media (prefers-reduced-motion: reduce) { .style-card { animation: none; } .style-card .reading i { animation: none; } }
+
+/* The user's own rules. */
+.rules .about { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.rules ul { margin-top: 10px; }
+.rules li span { max-width: 68ch; overflow-wrap: anywhere; user-select: text; }
+.rules form { display: flex; gap: 8px; margin-top: 12px; }
+.rules input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--line, #333); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+.rules input:focus-visible { outline: 2px solid var(--brand-lit); outline-offset: 1px; }
+.rules .btn:disabled { opacity: 0.45; }
+.teachers .seat:not(.free), .teachers .unread, .teachers .phrases li, .teachers .rules input { background-color: var(--paper); }
+.teachers .seat[data-on] { background: linear-gradient(var(--paper), var(--paper)) padding-box, linear-gradient(180deg, #6a92f5, #14318a) border-box; }
+
+/* A teacher still being learned: the face fills in, creeping so it never looks stuck. */
+.learning { display: inline-flex; transition: opacity 5s cubic-bezier(0.15, 0.7, 0.3, 1); }
+@starting-style { .learning { opacity: 0.12 !important; } }
+@media (prefers-reduced-motion: reduce) { .learning { transition: none; } }
+.seat .stage-now { color: var(--ink-soft); font-size: 12px; }
+.seat .failed { color: #e0a099; font-size: 12px; line-height: 1.45; }
+.seat .again-row { margin-top: auto; display: flex; gap: 6px; }
+.style-card .used { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.style-card .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.style-card a { color: var(--brand-lit); }
+.style-card :is(.source, .how) { position: relative; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px; }
+.style-card .source svg { color: var(--ink-soft); }
+.style-card .kept { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 32px; margin-top: 8px; font-size: 13px; color: var(--ink); }
+.style-card .kept > button:not(.btn) { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.style-card :is(.source, .how, .kept) .tip { left: 0; top: auto; bottom: calc(100% + 8px); translate: 0 0; z-index: 2; font-size: 11px; color: var(--ink); box-shadow: var(--lift); }
+.style-card :is(.source, .how, .kept > button):focus-visible .tip { opacity: 1; visibility: visible; }
+@media (hover: hover) {
+  .style-card .kept > button:not(.btn):hover { background: #383838; }
+  .style-card :is(.source, .how, .kept > button):hover .tip { opacity: 1; visibility: visible; transition: opacity 120ms 300ms, visibility 0s 300ms; }
+}
+
+/* Scrolled: the header stays, with the three seats small inside it. MiniSeats.tsx moves them. */
+.dialog.teacher-room { scroll-padding: 72px 0 32px; }
+.teacher-room > .dialog-body { padding-top: 0; }
+.teacher-room > .dialog-body > header { position: sticky; top: 0; z-index: 3; height: 64px; margin: 0 -22px; padding: 0 22px; background: var(--surface); }
+.teacher-room > .dialog-body > header::after, .teachers .more::before { content: ''; position: absolute; left: 0; right: 0; height: 32px; pointer-events: none; }
+.teacher-room > .dialog-body > header::after { top: 100%; background: linear-gradient(var(--surface), transparent); opacity: var(--above, 0); }
+.teachers .more { position: sticky; bottom: 0; z-index: 2; height: 0; margin: 0 -22px; }
+.teachers .more::before { bottom: 0; height: 48px; background: linear-gradient(transparent, var(--surface)); opacity: var(--below, 0); }
+/* Buttons in the header are always in view: focusing one must not scroll. */
+.teacher-room > .dialog-body > header button, .mini button { scroll-margin-top: -72px; }
+
+.mini { position: sticky; top: 0; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 12px; height: 64px; margin-top: -64px; pointer-events: none; }
+.mini button { position: relative; flex: none; width: 40px; height: 40px; border-radius: 14px; pointer-events: auto; }
+.mini button[inert] { pointer-events: none; }
+.mini button::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
+.mini button[aria-current]::before { border: 2px solid transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, linear-gradient(180deg, #6a92f5, #14318a) border-box; box-shadow: 0 4px 18px -2px rgb(45 88 204 / 0.75); opacity: var(--ring, 0); }
+.mini button > span:first-child { position: absolute; left: -24px; top: -24px; display: grid; place-items: center; width: 88px; height: 88px; visibility: hidden; pointer-events: none; will-change: transform; }
+.mini button:not([inert]) > span:first-child { pointer-events: auto; }
+.mini button.free > span:first-child { left: 0; top: 0; width: 40px; height: 40px; border-radius: inherit; border: 1.5px dashed var(--hair); }
+.mini button:disabled { opacity: 0.4; }
+.mini button[data-bad]::after { content: ''; position: absolute; right: 1px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: #e0a099; box-shadow: 0 0 0 2px var(--surface); opacity: var(--ring, 0); }
+.mini .tip { left: 50%; top: calc(100% + 8px); translate: -50% 0; font-size: 11px; box-shadow: var(--lift); }
+.mini button:focus-visible .tip { opacity: 1; visibility: visible; }
+.seat[data-flying] .portrait { visibility: hidden; }
+.portrait { display: inline-flex; }
+@media (hover: hover) {
+  .mini button:not([aria-current], :disabled):hover { background: var(--raised); }
+  .mini button:hover .tip { opacity: 1; visibility: visible; transition: opacity 120ms 300ms, visibility 0s 300ms; }
+}
+/* No room for the middle: beside the close button. */
+@media (max-width: 600px) { .mini { justify-content: flex-end; gap: 6px; padding-right: 42px; } }
+
+/* What this teacher costs, set apart from what they sound like. */
+.style-card dl.spent { display: grid; gap: 6px; margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--raised); font-variant-numeric: tabular-nums; }
+.style-card dl.spent > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin: 0; padding: 0; border: 0; }
+.style-card dl.spent dt { margin: 0; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.style-card dl.spent dd { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.style-card dl.spent b { margin-right: 6px; font-size: 13px; color: var(--ink); }
+
+/* Further videos of the same person, and the box that adds one. */
+.style-card .lessons { list-style: none; margin: 4px 0 0; padding: 0; }
+.style-card .lessons li { display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 12px; color: var(--ink-soft); }
+.style-card .lessons a { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.style-card .lessons span { margin-left: auto; white-space: nowrap; }
+.style-card .lessons button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
+.style-card .add-video { display: flex; gap: 8px; margin: 8px 0 4px; }
+.style-card .add-video input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); color: var(--ink); font: inherit; font-size: 13px; }
+
+/* Every video learned from, one row each. */
+.style-card .videos-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; }
+.style-card .videos-head h3 { margin: 0; }
+.style-card .videos-head small { font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.style-card .videos { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; }
+.style-card .videos li { position: relative; min-width: 0; padding: 9px 12px; border-radius: 12px; background: var(--raised); }
+.style-card .videos a { display: block; margin-right: 28px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.style-card .videos a:hover, .style-card .videos a:focus-visible { text-decoration: underline; }
+.style-card .videos li p { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 8px; margin: 3px 0 0; font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.style-card .videos .how { display: inline-flex; }
+.style-card .videos .bin { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--ink-soft); }
+.style-card .videos .bin:hover:not(:disabled) { background: #383838; color: var(--ink); }
+.style-card .videos .sure-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; }
+.style-card .videos .sure-row .btn { padding: 4px 10px; font-size: 11px; }
+.style-card .add-video { max-width: 460px; }
+
+/* The same tooltips as everywhere else, above and inside the card. */
+.style-card .videos .how { position: relative; }
+.style-card .videos :is(.bin, .how) .tip { top: auto; bottom: calc(100% + 6px); translate: 0 0; z-index: 3; font-size: 11px; color: var(--ink); white-space: nowrap; box-shadow: var(--lift); }
+.style-card .videos .bin .tip { left: auto; right: 0; }
+.style-card .videos .how .tip { left: auto; right: -8px; }
+.style-card .videos :is(.bin, .how):focus-visible .tip { opacity: 1; visibility: visible; }
+@media (hover: hover) { .style-card .videos :is(.bin, .how):hover .tip { opacity: 1; visibility: visible; transition: opacity 120ms 300ms, visibility 0s 300ms; } }
+
+/* The whole card opens the video. It reads as a card, not as a link. */
+.style-card .videos a::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.style-card .videos a:hover, .style-card .videos a:focus-visible { text-decoration: none; outline: none; }
+.style-card .videos a:focus-visible::after { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
+.style-card .videos :is(.bin, .how, .sure-row) { z-index: 1; }
+.style-card .videos li { transition: background 120ms; }
+@media (hover: hover) { .style-card .videos li:hover { background: #333; } .style-card .videos li:has(.bin:hover) .bin, .style-card .videos .bin:hover:not(:disabled) { background: #454545; } }
+.style-card .videos .sure-row { position: relative; }
+.style-card .add-video { flex-wrap: wrap; }
+.style-card .add-video small { width: 100%; font-size: 11px; color: var(--ink-soft); }
