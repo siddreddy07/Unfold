@@ -137,12 +137,15 @@ export class Narrator {
     this.emit();
   }
 
-  /** Takes the script so far. Playing starts with the first sentence, not after the last. */
+  /**
+   * Takes the script so far. The lesson then waits to be played: whoever asked may have walked away,
+   * and a paid voice is not spent on an empty chair.
+   */
   feed(cues: Cue[], complete: boolean) {
     if (this.status === 'off' || this.status === 'error') return;
     this.cues = cues;
     this.complete = complete;
-    if (this.status === 'writing' && cues.length) { this.status = 'playing'; void this.run(); }
+    if (this.status === 'writing' && cues.length) this.status = 'paused';
     else if (this.waiting && this.status === 'playing') void this.run();
     this.emit();
   }

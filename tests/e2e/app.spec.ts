@@ -532,6 +532,12 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   const caption = page.locator('.caption');
   await expect(caption).toContainText('This shows how');
   await expect(page.locator('.count')).toHaveText('Step 1 of 3');
+  // It does not start by itself, and no voice is asked until it is played.
+  await expect(page.locator('.lesson-dock')).toContainText('Paused');
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.count')).toHaveText('Step 1 of 3');
+  expect(spoken).toEqual([]);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.locator('.count')).toHaveText('Step 2 of 3');
   await expect(page.locator('.spot.lesson')).toHaveCount(1);
   await page.screenshot({ path: `${shots}/${info.project.name}-15-explain.png` });
@@ -662,6 +668,8 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   const paid = spoken.length;
   await page.reload();
   await page.getByRole('button', { name: 'Explain', exact: true }).click();
+  await expect(page.locator('.lesson-dock')).toContainText('Paused');
+  await page.keyboard.press(' ');
   await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
   expect(spoken.length).toBe(paid);
   expect(problems).toEqual([]);

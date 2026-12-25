@@ -417,9 +417,14 @@ describe('explaining a board', () => {
 
   it('follows the words, pauses, resumes and ends', async () => {
     vi.useFakeTimers();
-    const player = new Narrator({ load: async (text) => silentClip(text) });
+    const load = vi.fn(async (text: string) => silentClip(text));
+    const player = new Narrator({ load });
     player.writing('Groq', 1);
     player.feed([{ targets: [], text: 'One two three.' }], false);
+    // It waits to be played, so no voice is asked for.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect([player.status, player.at, load.mock.calls.length]).toEqual(['paused', 0, 0]);
+    player.toggle();
     await vi.advanceTimersByTimeAsync(500);
     expect(player.at).toBe(4);
     player.pause();

@@ -45,7 +45,7 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   ] },
   { name: 'Explain', where: <>Unfold can talk you through a diagram, lighting up each box as it goes. Press <b>Explain</b> on the canvas, or {K2('X')}.</>, items: [
     ['Choosing what to explain', <>With one diagram it starts straight away. If the board has several, or you selected only part of one, it asks which you mean.</>],
-    ['While it plays', <>{K2('Space')} pauses, the arrow keys go back and forward, {K2('M')} mutes and {K2('S')} changes the speed. You can also pick another voice or copy the words.</>],
+    ['While it plays', <>Nothing is spoken until you press {K2('Space')}. The same key pauses, the arrow keys go back and forward, {K2('M')} mutes and {K2('S')} changes the speed. You can also copy the words, and with the free voices pick another one.</>],
     ['Replaying', <>The script is saved with the board, so playing it again costs nothing. Press <b>New script</b> only when you want it written again.</>],
     ['No sound', <>If you see the words but hear nothing, the voice helper is not running. Starting Unfold with <code>npm run dev</code> starts it.</>],
   ] },

@@ -46,7 +46,7 @@ Both use unofficial services that can change or be blocked without notice. The v
 
 ### Voice services
 
-Explanations use the free Edge voices through the voice helper. You can instead choose **ElevenLabs** or **Deepgram** in **Settings** (the **Explanation voice** tab) or from the player's voice menu, add your own key, **Save** it and press **Use**. They are called straight from the browser, so they also work on a hosted site without the voice helper. Credits are spent only while a lesson is spoken: listening to a voice sample in Settings is free, and sentences already spoken are kept in your browser, so a replay costs nothing.
+Explanations use the free Edge voices through the voice helper. You can instead choose **ElevenLabs** or **Deepgram** in **Settings** (the **Explanation voice** tab) or from the player's voice menu, add your own key, **Save** it and press **Use**. They are called straight from the browser, so they also work on a hosted site without the voice helper. A lesson opens paused, so credits are spent only once you play it: listening to a voice sample in Settings is free, and sentences already spoken are kept in your browser, so a replay costs nothing.
 
 ### AI
 
