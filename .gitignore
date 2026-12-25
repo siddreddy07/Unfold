@@ -1,0 +1,16 @@
+node_modules/
+dist/
+public/wasm/
+test-results/
+.claude/
+.agents/
+skills-lock.json
+.unfold/
+__pycache__/
+.env*
+.taste-skill/
+
+# local notes and plans
+CLAUDE.md
+Handboard Product Plan.md
+/docs/

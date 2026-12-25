@@ -1,0 +1,43 @@
+{
+  "name": "unfold",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/copy-wasm.mjs",
+    "dev": "node scripts/dev.mjs",
+    "app": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "voice": "python scripts/voice-server.py",
+    "transcripts": "python scripts/transcript-server.py"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/sora": "^5.3.1",
+    "@fontsource/gloria-hallelujah": "^5.3.1",
+    "@fontsource/nothing-you-could-do": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "@fontsource/reenie-beanie": "^5.3.1",
+    "@mediapipe/tasks-vision": "0.10.34",
+    "@winkfold/avatars": "^2.6.1",
+    "motion": "^15.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.4.0",
+    "commander": "^15.1.0",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
