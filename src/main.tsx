@@ -35,7 +35,7 @@ function between(root: Root) {
   const show = async () => {
     const Page = await page(location.pathname);
     const swap = () => {
-      document.title = isSoon(location.pathname) ? 'Unfold: coming soon' : isDocs(location.pathname) ? 'Unfold docs' : 'Unfold: a whiteboard that draws what you say';
+      document.title = isSoon(location.pathname) ? 'Unfold: coming soon' : isDocs(location.pathname) ? 'Unfold docs' : 'Unfold: a whiteboard you talk to';
       flushSync(() => root.render(<Page />));
       scrollTo({ top: 0, behavior: 'instant' });
     };

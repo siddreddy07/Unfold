@@ -26,7 +26,7 @@ export function Hero() {
   return (
     <section className="h-screen h-hero" data-enter>
       <div className="h-intro">
-        <h1>Talk, and it draws <span>the diagram.</span></h1>
+        <h1>A whiteboard you talk to. <span>It draws, then explains.</span></h1>
         <div className="h-actions">
           <a className="h-button h-go" href={CANVAS}>Start drawing<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8.5 3.5 13 8l-4.5 4.5" /></svg></a>
           <button type="button" className="h-hold" data-held={held} aria-pressed={held}
