@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { narrator } from '../ai/explain';
 import { usableKey, withTyped } from '../ai/providers';
-import { choiceOf, edge, keptName, loadVoice, MAX_KEPT, MOODS, saveVoice, SERVICES, usableVoice, VOICES, type Kept, type ServiceId, type Speech, type Voice, type VoiceConfig } from '../ai/tts';
+import { choiceOf, CREDIT_LASTS, edge, keptName, loadVoice, MAX_KEPT, MOODS, saveVoice, SERVICES, usableVoice, VOICES, type Kept, type ServiceId, type Speech, type Voice, type VoiceConfig } from '../ai/tts';
 import { report } from '../ai/trace';
 import { chooseVoice, marks } from '../ai/voice';
 import { getSetting, setSetting } from '../storage/db';
@@ -123,6 +123,20 @@ export function VoicePanel() {
     const wait = setTimeout(() => void look(id, key, () => old), 500);
     return () => { old = true; clearTimeout(wait); };
   }, [id, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While the tab is open the ring is kept true: the answer is asked for again once it has gone old.
+  useEffect(() => {
+    const left = id ? SERVICES[id].left : undefined;
+    if (!left || !usableKey(id!, key)) return;
+    let gone = false;
+    // After one refusal it stops, so a key that may not ask does not fill the list of problems.
+    const again = setInterval(() => void left(key).then((now) => gone || setLeft(now)).catch((error) => {
+      clearInterval(again);
+      report('Explain', 'asking what credit is left', error);
+    }), CREDIT_LASTS + 1000);
+    // An answer that arrives after the tab or key has changed is for the old one.
+    return () => { gone = true; clearInterval(again); };
+  }, [id, key]);
 
   if (!config || !saved) return null;
   const change = (patch: Partial<VoiceConfig>) => { sample.stop(); setConfig({ ...config, ...patch }); setStatus(''); };

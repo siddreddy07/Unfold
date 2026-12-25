@@ -626,11 +626,12 @@ test('another voice service speaks with its own key, acts the mood, and is not p
     ? route.fulfill({ status: 204, headers: cors })
     : route.fulfill({ status: 200, headers: cors, json: { audio: wav.toString('base64'), words: [] } })));
   const spoken: string[] = [];
+  let balances = 0;
   await page.route('https://api.elevenlabs.io/**', async (route) => {
     const request = route.request(), url = request.url();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (url.includes('/voices')) return route.fulfill({ status: 200, headers: cors, json: { voices: [{ voice_id: 'v1', name: 'Rachel - Calm', category: 'premade', labels: { gender: 'female' }, preview_url: 'https://storage.googleapis.com/previews/rachel.wav' }] } });
-    if (url.includes('/subscription')) return route.fulfill({ status: 200, headers: cors, json: { character_count: 500, character_limit: 10_000 } });
+    if (url.includes('/subscription')) { balances++; return route.fulfill({ status: 200, headers: cors, json: { character_count: 500, character_limit: 10_000 } }); }
     const { text } = request.postDataJSON() as { text: string };
     spoken.push(text);
     const characters = [...text];
@@ -672,6 +673,14 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect(page.getByRole('dialog')).toContainText('In use. ElevenLabs speaks now.');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Settings opened again straight away: the credit is remembered, not asked for twice.
+  await page.locator('.notch-gear').click();
+  await page.getByRole('tab', { name: 'Explanation voice' }).click();
+  await expect(page.locator('.orb')).toHaveAttribute('aria-label', '9,500 of 10,000 credits left');
+  expect(balances).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.folds').getByRole('img', { name: 'ElevenLabs' })).toBeVisible();
   // A service's voice is chosen in Settings only, so the player offers none.
   await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Voice:/ })).toHaveCount(0);

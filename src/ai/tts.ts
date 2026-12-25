@@ -5,6 +5,7 @@
  */
 import { getSetting, setSetting } from '../storage/db';
 import { auraSample } from './aura';
+import { cached, forget } from './cache';
 import { report } from './trace';
 
 export interface Speech { audio: Blob; words: [number, string][] }
@@ -109,6 +110,14 @@ export function wordsOf({ characters, character_start_times_seconds: starts }: A
 }
 
 const ELEVEN = 'https://api.elevenlabs.io', DEEPGRAM = 'https://api.deepgram.com';
+/** How long an answer is good for. Credit moves as lessons are spoken; voices hardly ever change. */
+export const CREDIT_LASTS = 60_000;
+const VOICES_LAST = 10 * 60_000;
+/** A voice's name and its ready-made recording, which come in one answer. */
+const about = (key: string, voice: string) => cached('ElevenLabs', `voice ${voice} ${key}`, VOICES_LAST, async () => {
+  const res = await call('ElevenLabs', `${ELEVEN}/v1/voices/${encodeURIComponent(voice)}`, { headers: { 'xi-api-key': key } });
+  return await res.json() as { name: string; preview_url?: string };
+});
 /**
  * The two voices offered say the app's own sample line (`SAMPLE` in `ui/VoicePanel.tsx`), recorded once
  * into `public/samples`, with the second each word starts. Deepgram's own recordings are a mock support call.
@@ -125,7 +134,7 @@ export const SERVICES: Record<ServiceId, Service> = {
     browse: 'elevenlabs.io/app/voice-library',
     model: 'eleven_v4',
     acts: true,
-    async voices(key) {
+    voices: (key) => cached('ElevenLabs', `voices ${key}`, VOICES_LAST, async () => {
       const res = await call('ElevenLabs', `${ELEVEN}/v2/voices?page_size=50`, { headers: { 'xi-api-key': key } });
       interface Listed { voice_id: string; name: string; category?: string; preview_url?: string; labels?: { gender?: string } }
       const { voices } = await res.json() as { voices: Listed[] };
@@ -136,14 +145,10 @@ export const SERVICES: Record<ServiceId, Service> = {
         const [name, note = ''] = v.name.split(' - ');
         return { id: v.voice_id, name, note, preview: v.preview_url };
       });
-    },
-    async named(key, voice) {
-      const res = await call('ElevenLabs', `${ELEVEN}/v1/voices/${encodeURIComponent(voice)}`, { headers: { 'xi-api-key': key } });
-      return String((await res.json()).name).split(' - ')[0];
-    },
+    }),
+    named: async (key, voice) => String((await about(key, voice)).name).split(' - ')[0],
     async sample(key, voice) {
-      const res = await call('ElevenLabs', `${ELEVEN}/v1/voices/${encodeURIComponent(voice)}`, { headers: { 'xi-api-key': key } });
-      const { preview_url } = await res.json();
+      const { preview_url } = await about(key, voice);
       if (!preview_url) throw new Error('This voice has no free sample');
       return preview_url;
     },
@@ -154,15 +159,17 @@ export const SERVICES: Record<ServiceId, Service> = {
         // This model acts the mood written in the sentence.
         body: JSON.stringify({ text, model_id: model }),
       });
+      // Credit has been spent, so what was known of it is old.
+      forget('ElevenLabs', 'left');
       const { audio_base64, alignment } = await res.json() as { audio_base64: string; alignment?: Alignment | null };
       return { audio: audioOf([audio_base64]), words: alignment ? wordsOf(alignment) : [] };
     },
-    async left(key) {
+    left: (key) => cached('ElevenLabs', `left ${key}`, CREDIT_LASTS, async () => {
       const res = await call('ElevenLabs', `${ELEVEN}/v1/user/subscription`, { headers: { 'xi-api-key': key } });
       const { character_count: used, character_limit: limit } = await res.json();
       const rest = Math.max(0, limit - used);
       return { text: `${rest.toLocaleString('en')} of ${Number(limit).toLocaleString('en')} credits left`, share: limit ? rest / limit : 0 };
-    },
+    }),
   },
   deepgram: {
     name: 'Deepgram',

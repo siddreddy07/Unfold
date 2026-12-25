@@ -1,4 +1,5 @@
 import { getSetting, removeSetting, setSetting } from '../storage/db';
+import { cached } from './cache';
 import { report } from './trace';
 
 export type ProviderId = 'groq' | 'opencode' | 'gemini' | 'openrouter' | 'claude' | 'openai';
@@ -143,7 +144,8 @@ const THINKING = ['low', 'minimal', 'none'];
 /** The level to ask of this model, if it has levels. Asked of the local server, so it costs nothing. */
 async function thinking(providerID: string, id: string, key: string, signal: AbortSignal): Promise<string | undefined> {
   try {
-    const models: { id: string; providerID: string; variants?: { id: string }[] }[] = (await local('/api/model', key, { signal })).data;
+    // Kept a few minutes, so a row of requests asks once. Its own time limit, as others may be waiting on it too.
+    const models = await cached('OpenCode', `models ${key}`, 5 * 60_000, async () => (await local('/api/model', key, { signal: AbortSignal.timeout(10_000) })).data as { id: string; providerID: string; variants?: { id: string }[] }[]);
     const offered = models.find((m) => m.providerID === providerID && m.id === id)?.variants?.map((v) => v.id) ?? [];
     return THINKING.find((level) => offered.includes(level));
   } catch (error) {
