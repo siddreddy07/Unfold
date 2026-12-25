@@ -22,6 +22,14 @@ async function reload(page: import('@playwright/test').Page) {
 async function seed(page: import('@playwright/test').Page, teachers: object[]) {
   // Reloading before the first board is saved would open the boards list over everything.
   await expect(page.locator('.save')).toHaveText('Saved');
+  // "Saved" can show a moment before the app has noted which board was open.
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((done) => {
+    const open = indexedDB.open('handboard');
+    open.onsuccess = () => {
+      const get = open.result.transaction('settings').objectStore('settings').get('lastBoard');
+      get.onsuccess = () => { open.result.close(); done(!!get.result?.value); };
+    };
+  }))).toBe(true);
   await page.evaluate((list) => new Promise<void>((done, fail) => {
     const open = indexedDB.open('handboard');
     open.onsuccess = () => {
