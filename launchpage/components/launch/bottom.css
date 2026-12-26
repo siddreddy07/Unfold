@@ -1,0 +1,92 @@
+/* Questions: a concertina. Closed leaves are creased; the chosen one lies flat. */
+.fq { --shut: clamp(76px, 8vw, 104px); display: flex; flex-direction: column; align-items: center; padding: 104px var(--edge) 80px;
+  background: radial-gradient(60% 50% at 50% 62%, rgb(52 94 232 / 0.3), transparent 72%), var(--night); }
+.fq > h2 { font-size: clamp(40px, 6vw, 84px); text-align: center; }
+.fq-fold { container-type: inline-size; display: flex; width: min(1160px, 100%); height: clamp(420px, calc(100svh - 340px), 540px); margin-top: clamp(28px, 5svh, 52px); filter: drop-shadow(0 40px 40px rgb(0 0 0 / 0.55)); }
+.fq-leaf { --lean: 22px; position: relative; flex: 0 0 var(--shut); min-width: 0; overflow: hidden; transition: flex-basis 700ms cubic-bezier(0.7, 0, 0.2, 1), clip-path 700ms cubic-bezier(0.7, 0, 0.2, 1);
+  background: linear-gradient(90deg, #3b68e8, #1c3da8 70%, #122a80); clip-path: polygon(0 0, 100% var(--lean), 100% calc(100% - var(--lean)), 0 100%); }
+.fq-leaf:nth-child(even) { background: linear-gradient(90deg, #0a1550, #142b80); clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 calc(100% - var(--lean))); }
+.fq-leaf[data-open="true"] { flex-basis: calc(100cqw - 5 * var(--shut)); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.17), transparent 36%), linear-gradient(155deg, #3b68e8, #16369a 55%, #0c1b62); }
+.fq-leaf h3 { position: absolute; inset: 0; }
+.fq-leaf button { width: 100%; height: 100%; cursor: pointer; text-align: left; }
+.fq-leaf button:focus-visible { outline-offset: -6px; }
+.fq-spine { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: 180deg; writing-mode: vertical-rl; white-space: nowrap; font-size: clamp(24px, 2.6vw, 36px); font-weight: 750; font-stretch: 84%; letter-spacing: -0.03em; color: #dbe5ff; transition: opacity 200ms 450ms; }
+.fq-q { position: absolute; left: 0; top: 0; width: calc(100cqw - 5 * var(--shut)); padding: clamp(28px, 4.4vw, 56px); font-size: clamp(32px, 4.6vw, 64px); font-weight: 800; font-stretch: 84%; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; opacity: 0; transition: opacity 150ms; }
+[data-open="true"] > h3 .fq-spine { opacity: 0; transition: opacity 120ms; }
+[data-open="true"] > h3 .fq-q { opacity: 1; transition: opacity 300ms 400ms; }
+[data-open="true"] > h3 button { cursor: default; }
+.fq-body { position: absolute; left: 0; bottom: 0; width: calc(100cqw - 5 * var(--shut)); visibility: hidden; perspective: 1200px; }
+.fq-answer { display: flex; flex-direction: column; gap: 22px; padding: clamp(28px, 4.4vw, 56px); font-size: clamp(19px, 2vw, 27px); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; }
+.fq-answer p { max-width: 30ch; }
+[data-open="true"] > .fq-body { visibility: visible; }
+/* The answer swings in on its right hinge. */
+[data-open="true"] .fq-answer { transform-origin: 100% 50%; animation: fq-swing 650ms 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fq-swing { from { transform: rotateY(-70deg); opacity: 0; } }
+.fq-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fq-faces a { font-size: 13px; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; padding-block: 10px; }
+
+/* Footer: the logo itself with the goodbye written across its panels. The right one follows the scroll. */
+.ft { overflow: hidden; padding: 56px var(--edge) calc(100px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, var(--night) 40%, #0a1248); }
+.ft-other { display: flex; justify-content: center; }
+.ft-logo { width: clamp(280px, min(92vw, 58svh), 600px); height: auto; aspect-ratio: 368 / 352; overflow: visible; }
+.ft-words { font-size: 46px; }
+.ft-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; width: min(1160px, 100%); margin: 44px auto 0; }
+.ft-brand { display: flex; align-items: center; gap: 14px; color: var(--soft); font-size: 14px; }
+.ft-brand { flex-direction: column; align-items: flex-start; gap: 4px; }
+.ft-brand b { color: #fff; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; cursor: pointer; }
+.ft-mark { width: 46px; height: 44px; }
+.ft nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.ft nav button { min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(160 185 255 / 0.3); }
+.ft-legal { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgb(160 185 255 / 0.18); font-size: 12px; color: #8b97c9; }
+.ft-legal a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (hover: hover) {
+  .fq-leaf[data-open="false"]:hover { filter: brightness(1.3); }
+  .ft nav button:hover { background: rgb(255 255 255 / 0.1); }
+  .ft-legal a:hover { color: #fff; }
+}
+
+/* No width for a concertina: the leaves stack, and the chosen one drops open. */
+@media (max-width: 899px) {
+  .fq { padding-top: 92px; }
+  .fq-fold { flex-direction: column; height: auto; }
+  .fq-leaf, .fq-leaf[data-open="true"] { --lean: 12px; flex-basis: auto; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: none; }
+  .fq-leaf:first-child { border-radius: 22px 22px 0 0; }
+  .fq-leaf:last-child { border-radius: 0 0 22px 22px; }
+  .fq-leaf:nth-child(even) { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  /* The crease: a folded flap down the right side, gone when the leaf is open. */
+  .fq-leaf::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 46px; pointer-events: none; background: linear-gradient(90deg, #5c86f2, #1b3699); clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 calc(100% - var(--lean))); transition: width 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .fq-leaf[data-open="true"]::after { width: 0; }
+  .fq-leaf h3 { position: static; }
+  .fq-leaf button { display: block; height: auto; min-height: 74px; padding: 16px 60px 16px 22px; }
+  .fq-spine { display: none; }
+  .fq-q, [data-open="true"] > h3 .fq-q { position: static; display: block; width: auto; padding: 0; opacity: 1; font-size: clamp(21px, 5.6vw, 34px); letter-spacing: -0.03em; transition: none; }
+  .fq-body { position: static; width: auto; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1), visibility 450ms; }
+  .fq-body > div { overflow: hidden; }
+  [data-open="true"] > .fq-body { grid-template-rows: 1fr; }
+  .fq-answer { padding: 0 22px 26px; gap: 16px; }
+  [data-open="true"] .fq-answer { animation-delay: 80ms; }
+  .ft-row { justify-content: center; text-align: center; }
+  .ft-legal { flex-direction: column; gap: 6px; }
+}
+@media (max-width: 560px) {
+  .ft nav { flex-wrap: nowrap; gap: 6px; }
+  .ft nav button { padding: 0 12px; font-size: 13px; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fq-leaf, .fq-leaf::after, .fq-body, .fq-q, .fq-spine { transition: none !important; }
+  [data-open="true"] .fq-answer { animation: none; }
+}
+
+/* The light: how many have joined. */
+.pulse { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; margin: 24px auto 0; font-size: 13px; color: #aebbe8; }
+.pulse i { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8fb0ff; box-shadow: 0 0 8px 2px rgb(111 148 255 / 0.8); }
+/* Someone joined in the last hour: the light sends out a ring. */
+.pulse[data-recent] i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #c9d8ff; animation: ping 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+@keyframes ping { from { scale: 1; opacity: 0.9; } 70%, to { scale: 3.4; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse[data-recent] i::after { animation: none; opacity: 0; } }
+
+@media (max-width: 340px) {
+  .ft nav { flex-wrap: wrap; justify-content: center; }
+}

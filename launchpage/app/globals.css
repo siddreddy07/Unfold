@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --night: #03040c;
+  --ink: #eef2ff;
+  --soft: #aebae6;
+  --lit: #7a9bff;
+  --fill: linear-gradient(180deg, #3b68e8, #16369a);
+  --edge: clamp(14px, 3vw, 44px);
+}
+
+html, body { background: var(--night); color: var(--ink); }
+body { overflow-x: clip; }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 3px; }
+::selection { background: #2d58cc; color: #fff; }
+h1, h2 { font-weight: 800; font-stretch: 84%; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
+section, main { scroll-margin-top: 0; }
+
+/* Navbar: logo, links, button. A soft fade stands in for a box once the page moves. */
+.nav { position: fixed; z-index: 20; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: 72px; padding-inline: max(var(--edge), (100% - 1180px) / 2); }
+.nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -20px; background: linear-gradient(rgb(3 4 12 / 0.94) 55%, transparent); opacity: 0; transition: opacity 300ms; pointer-events: none; }
+.nav[data-scrolled]::before { opacity: 1; }
+.nav button { min-height: 44px; cursor: pointer; }
+.home { justify-self: start; }
+.home { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+.mark { width: 24px; height: 23px; }
+.links { display: flex; gap: 14px; }
+.link { position: relative; padding: 0 10px; font-size: 14px; font-weight: 550; color: var(--soft); white-space: nowrap; transition: color 200ms; }
+.link::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 5C18 1 34 6 50 3s20-1 28 0' fill='none' stroke='%23c9d8ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 340ms cubic-bezier(0.22, 1, 0.36, 1); }
+.link[aria-current] { color: #fff; }
+.link[aria-current]::after { clip-path: inset(0); }
+
+.mark { width: 24px; height: 23px; }
+.cta { justify-self: end; display: inline-flex; align-items: center; padding: 0 22px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 10px 24px -12px rgb(74 120 255 / 0.9); transition: filter 200ms, scale 150ms; }
+.cta:active { scale: 0.97; }
+.nav button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* First screen: the mark, the name behind it, one gesture. */
+.hero { position: relative; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; background: radial-gradient(52% 58% at 50% 46%, #1c3aa6 0%, #0b1650 42%, var(--night) 100%); }
+.word { position: absolute; z-index: -1; left: 0; right: 0; bottom: 96px; text-align: center; font-size: min(27vw, 52svh); font-weight: 800; letter-spacing: -0.025em; line-height: 0.86; font-variation-settings: "opsz" 24; padding-bottom: 0.04em; user-select: none;
+  background: linear-gradient(180deg, #e3eaff 10%, #5c80ee 75%, #1d2f86); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro { position: absolute; left: 0; right: 0; top: 86px; padding-inline: var(--edge); text-align: center; pointer-events: none; }
+.intro h1 { font-size: clamp(32px, 4.4vw, 62px); }
+.intro p { margin-top: 10px; font-size: clamp(14px, 1.4vw, 17px); color: var(--soft); }
+.stage { position: absolute; left: 0; right: 0; top: 196px; bottom: 150px; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage canvas { display: block; }
+.fallback { display: none; width: 40%; height: 70%; margin: 5% auto; }
+.stage[data-flat="true"] .fallback { display: block; }
+.act { position: absolute; left: 0; right: 0; bottom: 100px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-inline: var(--edge); pointer-events: none; }
+.said { min-height: 1.4em; font-family: var(--font-hand), cursive; font-size: clamp(19px, 2vw, 27px); line-height: 1.3; text-align: center; text-wrap: balance; opacity: 0; transition: opacity 400ms; padding: 8px 18px; border-radius: 18px; background: rgb(5 9 34 / 0.86); }
+.said[data-on="true"] { opacity: 1; }
+.hold { --p: 0; pointer-events: auto; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 24px 8px 9px; border-radius: 999px; font-size: 15px; font-weight: 650; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: rgb(5 9 34 / 0.74); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgb(160 185 255 / 0.35), 0 0 calc(34px + var(--p) * 40px) rgb(74 120 255 / calc(0.45 + var(--p) * 0.5)); }
+.hold i { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(#cddaff calc(var(--p) * 100%), rgb(255 255 255 / 0.18) 0); mask: radial-gradient(circle, transparent 11px, #000 12px); }
+
+/* Waitlist, fixed at the bottom. */
+.dock { position: fixed; z-index: 30; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(500px, calc(100% - 24px)); }
+.subscribe { display: flex; flex-direction: column-reverse; gap: 6px; }
+.subscribe form { display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: rgb(12 18 58 / 0.78); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px rgb(160 185 255 / 0.28), 0 20px 50px -18px #000; transition: box-shadow 200ms; }
+.subscribe form:focus-within { box-shadow: inset 0 0 0 1px var(--lit), 0 0 40px -8px rgb(111 148 255 / 0.8); }
+.subscribe input[type="email"] { flex: 1; min-width: 0; padding: 0 18px; background: none; outline: none; font-size: 16px; color: var(--ink); }
+.subscribe input::placeholder { color: var(--soft); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.button { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 700; font-size: 15px; color: #fff; background: var(--fill); cursor: pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+.button:active { scale: 0.97; }
+.button:disabled { opacity: 0.85; cursor: wait; }
+.done { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 22px 8px 10px; border-radius: 999px; background: rgb(12 18 58 / 0.92); box-shadow: inset 0 0 0 1px var(--lit); font-size: 14px; }
+.done.full { justify-content: center; padding-inline: 22px; text-align: center; font-weight: 650; }
+.tick { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: var(--fill); fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.subscribe form:has([aria-invalid="true"]) { box-shadow: inset 0 0 0 1px #ff8d82, 0 20px 50px -18px #000; }
+/* Read out always, seen only when something is wrong. */
+.note:not([data-error="true"]):not([data-warn]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.note[data-error="true"] { align-self: center; max-width: 100%; padding: 8px 16px; border-radius: 18px; font-size: 13px; line-height: 1.45; text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: #ffc2bb; background: #2a0d14; box-shadow: inset 0 0 0 1px rgb(255 141 130 / 0.35); }
+/* A gentle word once the first places have gone. */
+.note[data-warn] { align-self: center; max-width: 100%; padding: 7px 14px; border-radius: 18px; font-size: 12.5px; line-height: 1.4; text-align: center; text-wrap: balance; color: #ffe2ad; background: #2b200a; box-shadow: inset 0 0 0 1px rgb(255 205 120 / 0.35); }
+body:has(.dock .note[data-warn]) .act { translate: 0 -44px; }
+body:has(.dock .note[data-warn]) .ft { margin-bottom: 44px; }
+.note button { position: relative; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.note button::after { content: ""; position: absolute; inset: -12px -6px; }
+/* While a message shows above the bar, the hold button and the end of the page move out of its way. */
+.act { transition: translate 250ms ease; }
+body:has(.dock .note[data-error="true"]) .act { translate: 0 -50px; }
+body:has(.dock .note[data-error="true"]) .ft { margin-bottom: 50px; }
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) { filter: brightness(1.08); }
+  .cta:hover { filter: brightness(1.14); }
+  .link:hover { color: #fff; }
+  .link:hover::after { clip-path: inset(0); }
+}
+/* Upright screens: the board gets the width, the name sits under it. */
+@media (max-aspect-ratio: 1/1) {
+  .word { bottom: 176px; font-size: 28.5vw; }
+  .stage { top: 210px; bottom: calc(176px + 20vw); }
+  .act { bottom: 96px; }
+}
+@media (max-width: 560px) {
+  .nav { grid-template-columns: auto 1fr auto; height: 64px; }
+  .links { justify-content: center; }
+  .board-link { display: none; }
+  .cta { font-size: 13px; padding: 0 16px; }
+  .intro h1 { font-size: 34px; }
+  .button { padding: 0 16px; font-size: 14px; }
+}
+@media (max-height: 760px) and (min-aspect-ratio: 1/1) {
+  .intro { top: 76px; }
+  .intro h1 { font-size: 38px; }
+  .stage { top: 160px; bottom: 112px; }
+  .said { font-size: 19px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .intro p { display: none; }
+  .stage { top: 140px; }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 1/1) {
+  .act { bottom: 86px; }
+  .dock .subscribe form { padding: 4px; }
+}
+@media (max-width: 340px) {
+  .nav { padding-inline: 10px; gap: 6px; }
+  .home { font-size: 16px; gap: 6px; }
+  .cta { font-size: 12px; padding: 0 11px; }
+  .link { font-size: 13px; padding: 0 4px; }
+  .intro h1 { font-size: 29px; }
+}
+
+/* The logo and the name as one word, so the folded logo can stand in for the U. */
+.wm { display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1.2; }
+.wm svg { width: 0.538em; height: 0.74em; margin-right: 0.4em; flex: none; }
+.wm-u, .wm-rest { display: inline-block; }
+.wm-u { transform-origin: 0 50%; }
+.home .wm { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 340px) { .home .wm { font-size: 20px; } }
+
+/* Saving the address. */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 164px; white-space: nowrap; }
+@media (max-width: 560px) { .button { min-width: 142px; } }
+.spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff; animation: spin 700ms linear infinite; }
+.subscribe form[aria-busy="true"] input { opacity: 0.6; }
+@keyframes spin { to { rotate: 360deg; } }
+/* A phone on its side: everything has to fit a very short screen. */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .hero { min-height: 100svh; }
+  .intro { top: 64px; }
+  .intro h1 { font-size: 26px; }
+  .intro p { display: none; }
+  .stage { top: 100px; bottom: 112px; }
+  .act { bottom: 74px; }
+  .hold { min-height: 40px; padding-block: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } .act { transition: none; } }
+/* The first screen is never under 600px tall: on a shorter window, lift the hold button clear of the bar. */
+@media (min-height: 501px) and (max-height: 599px), (max-height: 500px) and (max-aspect-ratio: 1/1) { .act { bottom: calc(600px - 100svh + 82px); } }
+/* Narrowest screens: a long address runs to three lines. */
+@media (max-width: 340px) {
+  .note[data-error="true"] { padding-inline: 8px; font-size: 12px; }
+  body:has(.dock .note[data-error="true"] button) .act { translate: 0 -72px; }
+  body:has(.dock .note[data-error="true"] button) .ft { margin-bottom: 72px; }
+}
