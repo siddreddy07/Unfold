@@ -8,8 +8,8 @@ export type Result = { result: "new" | "joined"; seat: number } | { result: "ful
 /* One at a time within a server, so its own requests do not fight over the same seat. */
 let queue: Promise<unknown> = Promise.resolve()
 
-export function join(list: Model<Subscriber>, email: string, timezone: string, places = ALL): Promise<Result> {
-  const turn = queue.then(() => take(list, email, timezone, places))
+export function join(list: Model<Subscriber>, email: string, timezone: string, country = "??", places = ALL): Promise<Result> {
+  const turn = queue.then(() => take(list, email, timezone, country, places))
   queue = turn.catch(() => {})
   return turn
 }
@@ -18,7 +18,7 @@ export function join(list: Model<Subscriber>, email: string, timezone: string, p
  * Each person holds a numbered seat, and no two can hold the same one: the database refuses.
  * So exactly the first hundred are the first hundred, however many arrive at once.
  */
-async function take(list: Model<Subscriber>, email: string, timezone: string, places: number): Promise<Result> {
+async function take(list: Model<Subscriber>, email: string, timezone: string, country: string, places: number): Promise<Result> {
   /* The unique indexes have to exist before the first address goes in. */
   await list.init()
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -28,7 +28,7 @@ async function take(list: Model<Subscriber>, email: string, timezone: string, pl
     const seat = (last?.seat ?? 0) + 1
     if (seat > places) return { result: "full" }
     try {
-      await list.create({ email, timezone, seat })
+      await list.create({ email, timezone, seat, ...(country !== "??" && { country }) })
       return { result: "new", seat }
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error

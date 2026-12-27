@@ -4,10 +4,12 @@ import { Land } from "@/components/launch/land"
 import { Nav } from "@/components/launch/nav"
 import { Stage } from "@/components/launch/stage"
 import { Subscribe } from "@/components/launch/subscribe"
+import { Track } from "@/components/launch/track"
 
 export default function Page() {
   return (
     <>
+      <Track />
       <Land />
       <Nav />
       {/* Always within reach. */}
