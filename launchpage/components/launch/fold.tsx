@@ -1,21 +1,15 @@
 "use client"
 
-import { type MotionValue, useMotionValueEvent, useSpring } from "motion/react"
+import { useMotionValueEvent, useSpring } from "motion/react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 
-/* The logo's three panels, the same shapes and colours as public/icon.svg. Each has its slant,
-   so words lie on the surface: x, y is its top left corner and k how far it drops per unit. */
+/* The logo's three panels, the same shapes and colours as public/icon.svg. */
 const PANELS = [
-  { d: "M72 120l128 48v280L72 400z", x: 72, y: 120, w: 128, k: 0.375, from: "#c9d8ff", to: "#5d82e6", line: { x1: 0, y1: 0, x2: 1, y2: 1 }, ink: "#08103f", words: ["See", "you"] },
-  { d: "M200 168l128-72v280l-128 72z", x: 200, y: 168, w: 128, k: -0.5625, from: "#0c1f62", to: "#2249b8", line: { x1: 0, y1: 1, x2: 1, y2: 0 }, ink: "#fff", words: ["on", "the"] },
-  { d: "M328 96l112 48v280l-112-48z", x: 328, y: 96, w: 112, k: 48 / 112, from: "#3763da", to: "#132f88", line: { x1: 0, y1: 0, x2: 0, y2: 1 }, ink: "#fff", words: ["other", "side."] },
+  { d: "M72 120l128 48v280L72 400z", from: "#c9d8ff", to: "#5d82e6", line: { x1: 0, y1: 0, x2: 1, y2: 1 } },
+  { d: "M200 168l128-72v280l-128 72z", from: "#0c1f62", to: "#2249b8", line: { x1: 0, y1: 1, x2: 1, y2: 0 } },
+  { d: "M328 96l112 48v280l-112-48z", from: "#3763da", to: "#132f88", line: { x1: 0, y1: 0, x2: 0, y2: 1 } },
 ]
 
-/* Only the right panel folds, about its crease with the middle one. It is a little narrower than the
-   middle panel, so as it turns over it widens and leans until it covers that panel exactly, its edge
-   touching the left panel. */
-const WIDEN = 128 / 112
-const LEAN = 24 / 112
 
 /* Folds while hovered (a finger: while held) or reached by keyboard. */
 export function useFold() {
@@ -30,68 +24,6 @@ export function useFold() {
       onBlur: () => set(false),
     },
   }
-}
-
-/* The large logo. `to` is how folded it should be, from 0 to 1. */
-export function FoldLogo({ to, className, font }: { to: MotionValue<number>; className?: string; font?: string }) {
-  const id = useId()
-  const svg = useRef<SVGSVGElement>(null)
-  /* A spring carries it between one scroll step and the next. */
-  const amount = useSpring(to, { stiffness: 80, damping: 20, mass: 0.7, restDelta: 0.0005, restSpeed: 0.0005 })
-
-  const paint = useCallback((f: number) => {
-    const root = svg.current
-    if (!root) return
-    const angle = f * Math.PI
-    const turn = Math.cos(angle)
-    const width = turn < 0 ? turn * WIDEN : turn
-    const lean = (LEAN * (1 - turn)) / 2 - (22 * Math.sin(angle)) / 112
-    const flap = root.querySelector("[data-flap]")!
-    if (Math.abs(f) < 0.001) flap.removeAttribute("transform")
-    else flap.setAttribute("transform", `translate(328 0) matrix(${width} ${lean} 0 1 0 0) translate(-328 0)`)
-    /* Past edge-on we see its back. */
-    root.querySelector("[data-front]")!.setAttribute("visibility", turn > 0 ? "visible" : "hidden")
-    root.querySelector("[data-back]")!.setAttribute("visibility", turn > 0 ? "hidden" : "visible")
-    root.querySelector("[data-shade]")!.setAttribute("opacity", String(Math.max(0, 0.45 * Math.sin(angle))))
-  }, [])
-
-  useMotionValueEvent(amount, "change", paint)
-  useEffect(() => paint(amount.get()), [amount, paint])
-
-  const panel = (p: (typeof PANELS)[number], i: number) => (
-    <g key={i}>
-      <path d={p.d} fill={`url(#${id}${i})`} />
-      {font && (
-        <g className="ft-words" transform={`matrix(1 ${p.k} 0 1 ${p.x} ${p.y})`} fill={p.ink} textAnchor="middle" style={{ fontFamily: font }}>
-          {p.words.map((word, n) => (
-            <text key={word} x={p.w / 2} y={132 + n * 52}>
-              {word}
-            </text>
-          ))}
-        </g>
-      )}
-    </g>
-  )
-
-  return (
-    <svg ref={svg} className={className} viewBox="72 96 368 352" overflow="visible" aria-hidden="true">
-      <defs>
-        {PANELS.map((p, i) => (
-          <linearGradient key={i} id={`${id}${i}`} {...p.line}>
-            <stop stopColor={p.from} />
-            <stop offset="1" stopColor={p.to} />
-          </linearGradient>
-        ))}
-      </defs>
-      {PANELS.slice(0, 2).map(panel)}
-      <g data-flap>
-        <g data-front>{panel(PANELS[2], 2)}</g>
-        <path data-back d={PANELS[2].d} fill={`url(#${id}2)`} visibility="hidden" />
-        {/* Catches less light while it is edge-on. */}
-        <path data-shade d={PANELS[2].d} fill="#02030a" opacity="0" />
-      </g>
-    </svg>
-  )
 }
 
 /* The right panel as top left, top right, bottom right, bottom left: open, and folded back. */
