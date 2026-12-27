@@ -1,11 +1,11 @@
 "use client"
 
-/* How the waitlist stands, asked once and shared by the footer and the form. */
+/* How the waitlist stands: asked once a visit (and after joining), never on a timer. */
 import { useSyncExternalStore } from "react"
 import type { Activity } from "@/lib/activity"
 
 let now: Activity | null = null
-let timer: ReturnType<typeof setInterval> | undefined
+let asked = false
 const listeners = new Set<() => void>()
 
 export async function look(fresh = false) {
@@ -22,16 +22,11 @@ export async function look(fresh = false) {
 
 function listen(f: () => void) {
   listeners.add(f)
-  if (!timer) {
+  if (!asked) {
+    asked = true
     look()
-    timer = setInterval(() => document.hidden || look(), 30_000)
   }
-  return () => {
-    listeners.delete(f)
-    if (listeners.size) return
-    clearInterval(timer)
-    timer = undefined
-  }
+  return () => void listeners.delete(f)
 }
 
 export const useActivity = () => useSyncExternalStore(listen, () => now, () => null)
