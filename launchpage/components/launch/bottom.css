@@ -19,6 +19,15 @@
 .fq-body { position: absolute; left: 0; bottom: 0; width: calc(100cqw - 5 * var(--shut)); visibility: hidden; perspective: 1200px; }
 .fq-answer { display: flex; flex-direction: column; gap: 22px; padding: clamp(28px, 4.4vw, 56px); font-size: clamp(19px, 2vw, 27px); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; }
 .fq-answer p { max-width: 30ch; }
+/* Who does what, with their marks. */
+.fq-marks { display: grid; gap: 8px; font-size: clamp(14px, 1.2vw, 16px); }
+.fq-marks b { font-size: 13px; font-weight: 600; color: #aebbe8; }
+.fq-marks ul { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.fq-marks li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+/* Desktop: the answer sits on the bottom edge, so it is drawn tighter here to leave room under the question. */
+@media (min-width: 1101px) and (pointer: fine) {
+  .fq-answer:has(.fq-marks) { gap: 14px; padding-bottom: 28px; }
+}
 .fq-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 /* Above the question's button, which covers the open leaf. */
 .fq-faces { position: relative; z-index: 1; }

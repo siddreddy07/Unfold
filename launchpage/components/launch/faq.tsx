@@ -4,19 +4,20 @@ import { BauhausAvatar } from "@winkfold/avatars/bauhaus"
 import { BlocksAvatar } from "@winkfold/avatars/blocks"
 import { useState } from "react"
 import { FIRST } from "@/lib/places"
+import { Marks } from "./marks"
 import "./bottom.css"
 
 const QUESTIONS = [
-  ["What is Unfold?", "A whiteboard for desktop browsers. Draw with a mouse, your hand or your voice, then have the drawing explained."],
+  ["What is Unfold?", "A whiteboard for desktop browsers. Draw with your mouse, your voice or your hand on a webcam, then have the drawing explained."],
   ["When does it open?", `No date yet. The first ${FIRST} on the waitlist get an email when it does.`],
-  ["What does voice need?", "Your own AI key, or OpenCode on your computer, and the internet."],
+  ["Which AI does it use?", "Whichever you choose, with your own account. You need the internet."],
   ["What are Creases?", "Teaching styles learned from the captions of YouTube videos, so an explanation sounds like a teacher you like. It copies the words, not the voice."],
-  ["Is my work private?", "Boards stay in your browser. AI and voice features send text to the services you choose."],
+  ["Is my work private?", "Boards and keys stay in your browser. AI and voice services get the text they need, and your browser’s speech recognition may send what you say online."],
   ["Will it run on a phone?", "No. Unfold is made for a desktop browser. This page works anywhere."],
 ]
 /* Same as the list's query in bottom.css. */
 const LIST = "(max-width: 1100px), (pointer: coarse)"
-const SPINES = ["Unfold?", "When?", "Voice", "Creases", "Private?", "Phones?"]
+const SPINES = ["Unfold?", "When?", "Which AI?", "Creases", "Private?", "Phones?"]
 
 /* Three faces under the Creases answer; the names only choose the faces. */
 const FACES = [
@@ -57,6 +58,12 @@ export function Faq() {
               <div>
                 <div className="fq-answer">
                   <p>{a}</p>
+                  {SPINES[i] === "Which AI?" && (
+                    <>
+                      <Marks label="Draws and scripts" names={["Claude", "OpenAI", "Gemini", "Groq", "OpenRouter", "OpenCode"]} />
+                      <Marks label="Reads it aloud" names={["ElevenLabs", "Deepgram"]} />
+                    </>
+                  )}
                   {SPINES[i] === "Creases" && (
                     <div className="fq-faces">
                       {FACES.map(([Face, name, colors]) => (
