@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { ALL, FIRST, NEXT } from "@/lib/places"
 import { look, useActivity } from "./activity"
+import { Logo } from "./logo"
 
 /* Both forms on the page say the same thing once one of them has worked. */
 /* Loaded only once somebody has joined. */
@@ -12,15 +13,39 @@ const Confetti = dynamic(() => import("@/components/ui/confetti").then((m) => m.
 /* The mark's blues and white. */
 const BLUES = ["#ffffff", "#b9ccff", "#7a9bff", "#3b68e8", "#2447b8"]
 
-let joined = ""
-let early = true
+/* This browser remembers that it joined, never the address. */
+const KEPT = "unfold:waitlist"
+let joined: "" | "early" | "late" = ""
+/* True only for a join made on this visit: that one is announced and takes the focus. */
+let fresh = false
+let read = false
+function kept() {
+  if (read) return joined
+  read = true
+  try {
+    const saved = localStorage.getItem(KEPT)
+    if (saved === "early" || saved === "late") joined = saved
+  } catch (e) {
+    console.warn("[Unfold] launch page: remembering the waitlist", e)
+  }
+  return joined
+}
+function keep(place: "early" | "late") {
+  joined = place
+  fresh = true
+  try {
+    localStorage.setItem(KEPT, place)
+  } catch (e) {
+    console.warn("[Unfold] launch page: remembering the waitlist", e)
+  }
+}
 const listeners = new Set<() => void>()
 const listen = (f: () => void) => {
   listeners.add(f)
   return () => void listeners.delete(f)
 }
 
-export const useJoined = () => useSyncExternalStore(listen, () => joined, () => "")
+export const useJoined = () => useSyncExternalStore(listen, kept, () => "")
 
 export function Subscribe({ id }: { id: string }) {
   const done = useJoined()
@@ -69,12 +94,12 @@ export function Subscribe({ id }: { id: string }) {
         if (said?.full) return setFull(true)
         throw new Error(said?.error)
       }
-      early = (await res.json().catch(() => null))?.first !== false
+      const early = (await res.json().catch(() => null))?.first !== false
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setCheer(box.current!.getBoundingClientRect().top / innerHeight)
         setTimeout(() => setCheer(null), 5000)
       }
-      joined = email
+      keep(early ? "early" : "late")
       listeners.forEach((f) => f())
       look(true)
     } catch (e) {
@@ -109,11 +134,12 @@ export function Subscribe({ id }: { id: string }) {
           <span>All {ALL} places are taken.</span>
         </div>
       ) : done ? (
-        <div className="done" role="status" tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })}>
-          <svg className="tick" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12.5 10 17.5 19 7" />
-          </svg>
-          <span title={done}>{early ? `You’re on the list, one of the first ${FIRST}. We’ll email you.` : `You’re on the list, in the next ${NEXT}. Only the first ${FIRST} are emailed.`}</span>
+        <div className="kept" role="status" tabIndex={-1} ref={(el) => void (fresh && el?.focus({ preventScroll: true }))}>
+          <Logo className="kept-mark" />
+          <p>
+            <b>See you when it unfolds.</b>
+            <span>{done === "early" ? "Your place is saved. We’ll email you." : `You’re on the list. Only the first ${FIRST} are emailed.`}</span>
+          </p>
         </div>
       ) : (
         <form method="post" onSubmit={send} noValidate aria-busy={state === "sending"}>
