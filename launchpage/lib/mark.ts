@@ -6,7 +6,10 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 const W = 1.5
 const H = 3.2
 const D = 0.13
-const FOLD = [0.78, -0.72, 0.62]
+/* Folded like the logo: the first hinge comes forward, the second goes back. */
+const FOLD = [-0.74, 0.74, -0.66]
+/* How high each upright edge sits when folded, left to right, taken from the logo's drawing. */
+const RISE = [-14, -44, 20, -20].map((y) => (y * H) / 280)
 const BOXES = [
   { x: 300, y: 850, label: "Sea" },
   { x: 900, y: 320, label: "Cloud" },
@@ -236,8 +239,10 @@ export function createMark(host: HTMLElement, font: string) {
     front_.position.z = D / 2 + 0.002
     leaf.add(new THREE.Mesh(box, body), front_)
     mark.add(leaf)
+    leaf.matrixAutoUpdate = false
     return leaf
   })
+  const shear = new THREE.Matrix4()
   scene.add(mark)
 
   const render = (open: number, tiltX: number, tiltY: number, bob: number) => {
@@ -262,11 +267,16 @@ export function createMark(host: HTMLElement, font: string) {
       z += dz
       return leaf
     })
-    for (const leaf of spots) {
+    spots.forEach((leaf, i) => {
       leaf.position.x -= x / 2
       leaf.position.z -= z / 2
-    }
-    mark.rotation.set(mix(0.08, 0, e) + tiltY, mix(-0.22, 0, e) + tiltX, mix(-0.11, 0, e))
+      /* Lean the leaf so its two edges sit at the logo's heights; flat again once open. */
+      leaf.position.y = ((RISE[i] + RISE[i + 1]) / 2 + 0.14) * (1 - e)
+      leaf.updateMatrix()
+      leaf.matrix.multiply(shear.set(1, 0, 0, 0, ((RISE[i + 1] - RISE[i]) / W) * Math.cos(FOLD[i]) * (1 - e), 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))
+      leaf.matrixWorldNeedsUpdate = true
+    })
+    mark.rotation.set(mix(0.05, 0, e) + tiltY, mix(-0.06, 0, e) + tiltX, 0)
     mark.position.y = bob * (1 - e)
     /* Step back far enough for whatever shape the screen is. */
     const t = 2 * Math.tan(THREE.MathUtils.degToRad(14))
