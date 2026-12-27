@@ -113,7 +113,7 @@ export function Subscribe({ id }: { id: string }) {
           <svg className="tick" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12.5 10 17.5 19 7" />
           </svg>
-          <span title={done}>{early ? `You’re on the list, one of the first ${FIRST}.` : `You’re on the list, in the next ${NEXT}.`}</span>
+          <span title={done}>{early ? `You’re on the list, one of the first ${FIRST}. We’ll email you.` : `You’re on the list, in the next ${NEXT}. Only the first ${FIRST} are emailed.`}</span>
         </div>
       ) : (
         <form method="post" onSubmit={send} noValidate aria-busy={state === "sending"}>
@@ -138,7 +138,7 @@ export function Subscribe({ id }: { id: string }) {
             ?
           </>
         ) : (
-          error || (done || full ? "" : late ? `The first ${FIRST} places are gone. You can still join the next ${NEXT}.` : "We’ll email you when it opens.")
+          error || (done || full ? "" : late ? `The first ${FIRST} places, the ones we email, are gone. You can still join the next ${NEXT}.` : `The first ${FIRST} get an email when it opens.`)
         )}
       </p>
     </div>

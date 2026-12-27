@@ -2,11 +2,12 @@
 
 import { BlocksAvatar } from "@winkfold/avatars/blocks"
 import { useState } from "react"
+import { FIRST } from "@/lib/places"
 import "./bottom.css"
 
 const QUESTIONS = [
   ["What is Unfold?", "A whiteboard for desktop browsers. Draw with a mouse, your hand or your voice, then have the drawing explained."],
-  ["When does it open?", "No date yet. Join the waitlist and we will email you when it does."],
+  ["When does it open?", `No date yet. The first ${FIRST} on the waitlist get an email when it does.`],
   ["What does voice need?", "Your own AI key, or OpenCode on your computer, and the internet."],
   ["What are Creases?", "Teaching styles learned from the captions of YouTube videos, so an explanation sounds like a teacher you like. It copies the words, not the voice."],
   ["Is my work private?", "Boards stay in your browser. AI and voice features send text to the services you choose."],
