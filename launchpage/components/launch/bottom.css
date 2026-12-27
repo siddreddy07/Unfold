@@ -19,6 +19,10 @@
 .fq-body { position: absolute; left: 0; bottom: 0; width: calc(100cqw - 5 * var(--shut)); visibility: hidden; perspective: 1200px; }
 .fq-answer { display: flex; flex-direction: column; gap: 22px; padding: clamp(28px, 4.4vw, 56px); font-size: clamp(19px, 2vw, 27px); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; }
 .fq-answer p { max-width: 30ch; }
+.fq-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+/* Above the question's button, which covers the open leaf. */
+.fq-faces { position: relative; z-index: 1; }
+.fq-by { flex-basis: 100%; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #aebbe8; text-decoration: underline; text-underline-offset: 3px; }
 [data-open="true"] > .fq-body { visibility: visible; }
 /* The answer swings in on its right hinge. */
 [data-open="true"] .fq-answer { transform-origin: 100% 50%; animation: fq-swing 650ms 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -112,6 +116,8 @@
   [data-open="true"] > .fq-body { grid-template-rows: 1fr; }
   .fq-answer { gap: 10px; padding: 2px 36px 18px 0; font-size: clamp(14.5px, 2.1vw, 17px); font-weight: 450; line-height: 1.55; letter-spacing: 0; }
   .fq-answer p { max-width: 42ch; text-wrap: pretty; }
+  .fq-faces { gap: 10px; }
+  .fq-faces > * { zoom: 0.72; }
   [data-open="true"] .fq-answer { transform-origin: 0 0; animation: fq-unfold 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 @keyframes fq-unfold { from { transform: rotateX(-60deg); opacity: 0; } }

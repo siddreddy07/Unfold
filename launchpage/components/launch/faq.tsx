@@ -1,5 +1,7 @@
 "use client"
 
+import { BauhausAvatar } from "@winkfold/avatars/bauhaus"
+import { BlocksAvatar } from "@winkfold/avatars/blocks"
 import { useState } from "react"
 import { FIRST } from "@/lib/places"
 import "./bottom.css"
@@ -15,6 +17,13 @@ const QUESTIONS = [
 /* Same as the list's query in bottom.css. */
 const LIST = "(max-width: 1100px), (pointer: coarse)"
 const SPINES = ["Unfold?", "When?", "Voice", "Creases", "Private?", "Phones?"]
+
+/* Three faces under the Creases answer; the names only choose the faces. */
+const FACES = [
+  [BlocksAvatar, "Ada Lovelace", "sunny"],
+  [BauhausAvatar, "Maria Mitchell", undefined],
+  [BlocksAvatar, "Grace Hopper", "candy"],
+] as const
 
 /* The mark's fold, six leaves wide: pick one and it flattens out, the rest stay creased. */
 export function Faq() {
@@ -48,6 +57,16 @@ export function Faq() {
               <div>
                 <div className="fq-answer">
                   <p>{a}</p>
+                  {SPINES[i] === "Creases" && (
+                    <div className="fq-faces">
+                      {FACES.map(([Face, name, colors]) => (
+                        <Face key={name} name={name} colors={colors} size={56} interactive />
+                      ))}
+                      <a className="fq-by" href="https://winkfold.dev/" target="_blank" rel="noreferrer">
+                        Faces by winkfold.dev
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
