@@ -4,6 +4,7 @@ import { BauhausAvatar } from "@winkfold/avatars/bauhaus"
 import { BlocksAvatar } from "@winkfold/avatars/blocks"
 import { useState } from "react"
 import { FIRST } from "@/lib/places"
+import { Logo } from "./logo"
 import { Marks } from "./marks"
 import "./bottom.css"
 
@@ -35,6 +36,7 @@ export function Faq() {
       <ul className="fq-fold">
         {QUESTIONS.map(([q, a], i) => (
           <li key={q} className="fq-leaf" data-open={at === i}>
+            <Logo className="fq-mark" />
             <h3>
               <button type="button" id={`fq-q${i}`} aria-expanded={at === i} aria-controls={`fq-a${i}`} aria-label={q} onClick={(e) => {
                   const button = e.currentTarget
