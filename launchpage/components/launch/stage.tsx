@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { createMark } from "@/lib/mark"
+import { Film } from "./film"
 import { Logo } from "./logo"
 
 /* Hold to unfold: the same gesture as talking to the board. */
@@ -17,7 +18,7 @@ export function Stage() {
 
   const press = () => {
     const h = hold.current
-    if (h.broken) return
+    if (h.broken || document.querySelector(".film[open]")) return
     if (h.wanted === 1) {
       h.wanted = 0
       setOpen(false)
@@ -85,7 +86,8 @@ export function Stage() {
       if (shown !== ring) button.current?.style.setProperty("--p", String((ring = shown)))
       tx += (mx - tx) * 0.06
       ty += (my - ty) * 0.06
-      if (seen) mark?.render(p, tx, ty, calm ? 0 : Math.sin(now / 1400) * 0.05)
+      /* Nothing to draw while the video covers it. */
+      if (seen && !document.querySelector(".film[open]")) mark?.render(p, tx, ty, calm ? 0 : Math.sin(now / 1400) * 0.05)
     }
 
     const family = getComputedStyle(document.documentElement).getPropertyValue("--font-hand") || "cursive"
@@ -134,6 +136,7 @@ export function Stage() {
       <header className="intro">
         <h1>Say it. Watch it unfold.</h1>
         <p>A whiteboard that draws what you say, then explains it.</p>
+        <Film />
       </header>
       {/* A mouse can hold the mark itself; a finger uses the button, so the page still scrolls. */}
       <div className="stage" ref={host} onPointerDown={(e) => e.pointerType === "mouse" && e.button === 0 && press()} role="img" aria-label={broken ? "The Unfold mark: three hinged panels" : "Three hinged panels that open into a board showing the water cycle"}>
