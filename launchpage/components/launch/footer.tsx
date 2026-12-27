@@ -1,54 +1,48 @@
 "use client"
 
-import { useFold, Wordmark } from "./fold"
+import { useEffect, useRef } from "react"
+import { Wordmark } from "./fold"
 import { Pulse } from "./pulse"
 import "./bottom.css"
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
-const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" })
-
-/* Already signed up: there is no box to go to, so point at the note that says so. */
-function join() {
-  const box = document.getElementById("email")
-  if (box) return box.focus({ preventScroll: true })
-  const done = document.querySelector<HTMLElement>(".dock .done")
-  if (!done) return
-  done.tabIndex = -1
-  done.focus({ preventScroll: true })
-  if (!calm()) done.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: 500, easing: "ease-out" })
-}
-
 export function Footer() {
-  const small = useFold()
+  const end = useRef<HTMLDivElement>(null)
+
+  /* At the end of the page the waitlist bar steps up, clear of the big name. */
+  useEffect(() => {
+    const view = new IntersectionObserver(([e]) => document.documentElement.toggleAttribute("data-end", e.isIntersecting))
+    view.observe(end.current!)
+    return () => view.disconnect()
+  }, [])
 
   return (
     <footer className="ft">
-      <div className="ft-row">
-        <div className="ft-brand">
-          <b {...small.bind}>
-            <Wordmark folded={small.folded} />
-          </b>
-          <p>Say it. Watch it unfold.</p>
-        </div>
-        <nav aria-label="Footer">
-          <button type="button" onClick={() => go("board")}>
-            Back to the top
-          </button>
-          <button type="button" onClick={() => go("questions")}>
-            Questions
-          </button>
-          <button type="button" onClick={join}>
-            Join the waitlist
-          </button>
-        </nav>
-      </div>
       <Pulse />
       <div className="ft-row ft-legal">
         <p>© 2026 Unfold</p>
         <p>For desktop browsers. Boards stay on your computer.</p>
-        <a href="https://winkfold.akoder.xyz" target="_blank" rel="noreferrer">
-          Faces by Winkfold, made by adityakodez
+        <a className="ft-x" href="https://x.com/siddreddy007" target="_blank" rel="noreferrer">
+          Follow me on
+          <svg viewBox="0 0 24 24" role="img" aria-label="X">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          for updates
         </a>
+        {/* The portfolio's share card opens out in three leaves, the way the logo does. */}
+        <a className="ft-by" href="https://siddharth-reddy.cv" target="_blank" rel="noreferrer" aria-label="Made with love by Siddharth: siddharth-reddy.cv">
+          <span>
+            Made with <em>❤️</em> by <b>Siddharth</b>
+          </span>
+          <span className="ft-card" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </a>
+      </div>
+      {/* The logo and name, its foot just past the bottom edge of the page. */}
+      <div className="ft-big" ref={end}>
+        <Wordmark folded={false} />
       </div>
     </footer>
   )

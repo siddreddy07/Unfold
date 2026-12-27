@@ -1,6 +1,5 @@
 "use client"
 
-import { BlocksAvatar } from "@winkfold/avatars/blocks"
 import { useState } from "react"
 import { FIRST } from "@/lib/places"
 import "./bottom.css"
@@ -13,7 +12,8 @@ const QUESTIONS = [
   ["Is my work private?", "Boards stay in your browser. AI and voice features send text to the services you choose."],
   ["Will it run on a phone?", "No. Unfold is made for a desktop browser. This page works anywhere."],
 ]
-const FACES = ["Maria Mitchell", "Grace Hopper", "Alan Turing"]
+/* Same as the list's query in bottom.css. */
+const LIST = "(max-width: 1100px), (pointer: coarse)"
 const SPINES = ["Unfold?", "When?", "Voice", "Creases", "Private?", "Phones?"]
 
 /* The mark's fold, six leaves wide: pick one and it flattens out, the rest stay creased. */
@@ -28,7 +28,8 @@ export function Faq() {
             <h3>
               <button type="button" id={`fq-q${i}`} aria-expanded={at === i} aria-controls={`fq-a${i}`} aria-label={q} onClick={(e) => {
                   const button = e.currentTarget
-                  setAt(i)
+                  /* In the short list a second tap folds the answer away; the concertina always has one leaf flat. */
+                  setAt(at === i && matchMedia(LIST).matches ? -1 : i)
                   /* Stacked, the answer above closes and pulls the page up: keep the question in view. */
                   requestAnimationFrame(() => {
                     const { top } = button.getBoundingClientRect()
@@ -47,16 +48,6 @@ export function Faq() {
               <div>
                 <div className="fq-answer">
                   <p>{a}</p>
-                  {q === "What are Creases?" && (
-                    <div className="fq-faces">
-                      {FACES.map((n) => (
-                        <BlocksAvatar key={n} name={n} size={52} interactive />
-                      ))}
-                      <a href="https://winkfold.akoder.xyz" target="_blank" rel="noreferrer">
-                        Faces by Winkfold, made by adityakodez
-                      </a>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

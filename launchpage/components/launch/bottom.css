@@ -23,57 +23,105 @@
 /* The answer swings in on its right hinge. */
 [data-open="true"] .fq-answer { transform-origin: 100% 50%; animation: fq-swing 650ms 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes fq-swing { from { transform: rotateY(-70deg); opacity: 0; } }
-.fq-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.fq-faces a { font-size: 13px; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; padding-block: 10px; }
 
 /* Footer: the logo itself with the goodbye written across its panels. The right one follows the scroll. */
-.ft { overflow: hidden; padding: 56px var(--edge) calc(100px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, var(--night) 40%, #0a1248); }
-.ft-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; width: min(1160px, 100%); margin: 44px auto 0; }
+.ft { padding: 56px var(--edge) 0; background: linear-gradient(180deg, var(--night) 40%, #0a1248); }
+.ft-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; width: min(1160px, 100%); margin: 44px auto 0; }
 .ft-row:first-child { margin-top: 0; }
-.ft-brand { display: flex; align-items: center; gap: 14px; color: var(--soft); font-size: 14px; }
-.ft-brand { flex-direction: column; align-items: flex-start; gap: 4px; }
-.ft-brand b { color: #fff; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; cursor: pointer; }
-.ft-mark { width: 46px; height: 44px; }
-.ft nav { display: flex; flex-wrap: wrap; gap: 8px; }
-.ft nav button { min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(160 185 255 / 0.3); }
+/* Centred and flush with the bottom, only a slice off the bottom is cut away. */
+:root { --big: min(18vw, 240px); }
+.ft-big { height: 0.7em; overflow: hidden; margin-top: 96px; text-align: center; font-size: var(--big); font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: #fff; user-select: none; }
+.dock { transition: translate 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+[data-end] .dock { translate: -50% calc(-0.7 * var(--big)); }
+@media (prefers-reduced-motion: reduce) { .dock { transition: none; } }
+/* Faint, and fading downwards: the logo and the letters alike. */
+.ft-big .wm { line-height: 1; vertical-align: top; opacity: 0.5; }
+.ft-big { mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.45)); }
+.ft-big .wm-u, .ft-big .wm-rest { background: linear-gradient(180deg, #e3eaff 14%, #7a9bff 46%, #2a46b0 76%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ft-legal { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgb(160 185 255 / 0.18); font-size: 12px; color: #8b97c9; }
-.ft-legal a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.ft-by { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
+.ft-by b { font-family: var(--font-hand), cursive; font-weight: 400; font-size: 19px; padding-left: 2px; background: linear-gradient(100deg, #fff 35%, #7a9bff 50%, #fff 65%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* A pen stroke under the name, drawn on hover. */
+.ft-by > span:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 5C18 1 34 6 50 3s20-1 28 0' fill='none' stroke='%237a9bff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ft-by > span:first-child { position: relative; }
+.ft-by em { display: inline-block; font-style: normal; }
+/* The logo appears above the name and opens flat into the card; leaving, it folds back and goes.
+   Transitions, so it runs both ways from wherever it is. The ones here are the way out. */
+.ft-x { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; transition: color 200ms; }
+.ft-x svg { width: 13px; height: 13px; fill: #fff; transition: rotate 400ms cubic-bezier(0.34, 1.5, 0.5, 1), scale 400ms cubic-bezier(0.34, 1.5, 0.5, 1); }
+.ft-x:focus-visible svg { rotate: -12deg; scale: 1.3; }
+@media (hover: hover) { .ft-x:hover { color: #fff; } .ft-x:hover svg { rotate: -12deg; scale: 1.3; } }
+@media (prefers-reduced-motion: reduce) { .ft-x svg { transition: none; } }
+@keyframes ft-beat { 15%, 45% { scale: 1.35; } 30%, 60% { scale: 1; } }
+.ft-by { --ease: cubic-bezier(0.7, 0, 0.2, 1); }
+.ft-card { --w: min(300px, 90vw); z-index: 50; position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; display: flex; width: var(--w); height: calc(var(--w) * 630 / 1200); scale: 0.17 0.32; transform-origin: 50% 100%; opacity: 0; pointer-events: none; filter: drop-shadow(0 18px 24px rgb(46 84 220 / 0.6)); transition: scale 500ms var(--ease), opacity 220ms 480ms; }
+/* Each leaf is a panel of the mark: its slant, and its colour over the picture. */
+.ft-card i { position: relative; flex: 1; background-size: var(--w) 100%; clip-path: var(--fold); transition: clip-path 500ms var(--ease); }
+.ft-card i::after { content: ""; position: absolute; inset: 0; background: var(--tone); transition: opacity 300ms; }
+.ft-card i:nth-child(1) { --fold: polygon(0 7%, 100% 21%, 100% 100%, 0 86%); --tone: linear-gradient(135deg, #c9d8ff, #5d82e6); background-position: 0 0; }
+.ft-card i:nth-child(2) { --fold: polygon(0 21%, 100% 0, 100% 79%, 0 100%); --tone: linear-gradient(45deg, #0c1f62, #2249b8); background-position: 50% 0; }
+.ft-card i:nth-child(3) { --fold: polygon(0 0, 100% 14%, 100% 93%, 0 79%); --tone: linear-gradient(180deg, #3763da, #132f88); background-position: 100% 0; }
+.ft-card i + i { margin-left: -1px; }
+.ft-card i:first-child, .ft-card i:first-child::after { border-radius: 14px 0 0 14px; }
+.ft-card i:last-child, .ft-card i:last-child::after { border-radius: 0 14px 14px 0; }
+.ft-by:focus-visible b { background-position: 0 0; }
+.ft-by:focus-visible > span:first-child::after { clip-path: inset(0); }
+.ft-by:focus-visible .ft-card { scale: 1; opacity: 1; transition: scale 600ms 200ms var(--ease), opacity 150ms; }
+.ft-by:focus-visible i { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); background-image: url("/siddharth.png"); transition: clip-path 600ms 200ms var(--ease); }
+.ft-by:focus-visible i::after { opacity: 0; transition: opacity 300ms 500ms; }
+@media (hover: hover) {
+  .ft-card i { background-image: url("/siddharth.png"); }
+  .ft-by:hover em { animation: ft-beat 1.2s ease-in-out infinite; }
+  .ft-by:hover b { background-position: 0 0; }
+  .ft-by:hover > span:first-child::after { clip-path: inset(0); }
+  .ft-by:hover .ft-card { scale: 1; opacity: 1; transition: scale 600ms 200ms var(--ease), opacity 150ms; }
+  .ft-by:hover i { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: clip-path 600ms 200ms var(--ease); }
+  .ft-by:hover i::after { opacity: 0; transition: opacity 300ms 500ms; }
+}
+/* No hover to find it with: the stroke is simply there. */
+@media (hover: none) { .ft-by > span:first-child::after { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .ft-by b, .ft-by span::after, .ft-by .ft-card, .ft-by i, .ft-by i::after { transition: none !important; } .ft-by em { animation: none !important; } }
 
 @media (hover: hover) {
   .fq-leaf[data-open="false"]:hover { filter: brightness(1.3); }
-  .ft nav button:hover { background: rgb(255 255 255 / 0.1); }
-  .ft-legal a:hover { color: #fff; }
 }
 
-/* No width for a concertina: the leaves stack, and the chosen one drops open. */
-@media (max-width: 899px) {
-  .fq { padding-top: 92px; }
-  .fq-fold { flex-direction: column; height: auto; }
-  .fq-leaf, .fq-leaf[data-open="true"] { --lean: 12px; flex-basis: auto; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: none; }
-  .fq-leaf:first-child { border-radius: 22px 22px 0 0; }
-  .fq-leaf:last-child { border-radius: 0 0 22px 22px; }
-  .fq-leaf:nth-child(even) { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-  /* The crease: a folded flap down the right side, gone when the leaf is open. */
-  .fq-leaf::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 46px; pointer-events: none; background: linear-gradient(90deg, #5c86f2, #1b3699); clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 calc(100% - var(--lean))); transition: width 450ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .fq-leaf[data-open="true"]::after { width: 0; }
+/* Phones and tablets: a short list with a crease between questions. The chosen answer folds down. */
+@media (max-width: 1100px), (pointer: coarse) {
+  .fq { padding: 84px 20px 48px; }
+  .fq > h2 { width: min(540px, 100%); font-size: clamp(30px, 8vw, 44px); text-align: left; }
+  .fq-fold { flex-direction: column; width: min(540px, 100%); height: auto; margin-top: 18px; filter: none; }
+  .fq-leaf, .fq-leaf:nth-child(even), .fq-leaf[data-open="true"] { flex: none; overflow: visible; background: none; clip-path: none; transition: none; }
+  .fq-leaf + .fq-leaf { border-top: 1px solid; border-image: linear-gradient(90deg, transparent, rgb(160 185 255 / 0.32), transparent) 1; }
   .fq-leaf h3 { position: static; }
-  .fq-leaf button { display: block; height: auto; min-height: 74px; padding: 16px 60px 16px 22px; }
+  .fq-leaf button { position: relative; display: block; height: auto; min-height: 52px; padding: 12px 36px 12px 0; }
+  .fq-leaf button:focus-visible { outline-offset: -2px; }
   .fq-spine { display: none; }
-  .fq-q, [data-open="true"] > h3 .fq-q { position: static; display: block; width: auto; padding: 0; opacity: 1; font-size: clamp(21px, 5.6vw, 34px); letter-spacing: -0.03em; transition: none; }
-  .fq-body { position: static; width: auto; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1), visibility 450ms; }
+  .fq-q, [data-open="true"] > h3 .fq-q { position: relative; display: inline-block; width: auto; padding: 0; opacity: 1; font-size: clamp(16px, 2.4vw, 19px); font-weight: 650; font-stretch: 100%; letter-spacing: -0.01em; line-height: 1.35; color: var(--soft); transition: color 200ms; }
+  [data-open="true"] > h3 .fq-q { color: #fff; }
+  /* The same pen stroke as under the links, drawn under the open question. */
+  .fq-q::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 5C18 1 34 6 50 3s20-1 28 0' fill='none' stroke='%237a9bff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-open="true"] > h3 .fq-q::after { clip-path: inset(0); }
+  /* A plus that loses its upright when open. */
+  .fq-leaf button::before, .fq-leaf button::after { content: ""; position: absolute; right: 4px; top: 50%; width: 11px; height: 1.5px; background: var(--lit); transition: rotate 300ms; }
+  .fq-leaf button::after { rotate: 90deg; }
+  [data-open="true"] > h3 button::after { rotate: 0deg; }
+  [data-open="true"] > h3 button { cursor: pointer; }
+  .fq-body { position: static; width: auto; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 350ms cubic-bezier(0.22, 1, 0.36, 1), visibility 350ms; }
   .fq-body > div { overflow: hidden; }
   [data-open="true"] > .fq-body { grid-template-rows: 1fr; }
-  .fq-answer { padding: 0 22px 26px; gap: 16px; }
-  [data-open="true"] .fq-answer { animation-delay: 80ms; }
+  .fq-answer { gap: 10px; padding: 2px 36px 18px 0; font-size: clamp(14.5px, 2.1vw, 17px); font-weight: 450; line-height: 1.55; letter-spacing: 0; }
+  .fq-answer p { max-width: 42ch; text-wrap: pretty; }
+  [data-open="true"] .fq-answer { transform-origin: 0 0; animation: fq-unfold 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@keyframes fq-unfold { from { transform: rotateX(-60deg); opacity: 0; } }
+
+@media (max-width: 899px) {
   .ft-row { justify-content: center; text-align: center; }
   .ft-legal { flex-direction: column; gap: 6px; }
 }
-@media (max-width: 560px) {
-  .ft nav { flex-wrap: nowrap; gap: 6px; }
-  .ft nav button { padding: 0 12px; font-size: 13px; white-space: nowrap; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .fq-leaf, .fq-leaf::after, .fq-body, .fq-q, .fq-spine { transition: none !important; }
+  .fq-leaf, .fq-leaf button::after, .fq-body, .fq-q, .fq-q::after, .fq-spine { transition: none !important; }
   [data-open="true"] .fq-answer { animation: none; }
 }
 
@@ -85,6 +133,3 @@
 @keyframes ping { from { scale: 1; opacity: 0.9; } 70%, to { scale: 3.4; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pulse[data-recent] i::after { animation: none; opacity: 0; } }
 
-@media (max-width: 340px) {
-  .ft nav { flex-wrap: wrap; justify-content: center; }
-}
