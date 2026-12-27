@@ -7,10 +7,19 @@ import { cn } from "@/lib/utils"
 const sans = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-sans", axes: ["opsz"] })
 const hand = Patrick_Hand({ subsets: ["latin"], weight: "400", variable: "--font-hand" })
 
+const TITLE = "Unfold: a whiteboard that draws what you say"
+const ABOUT = "Say it and watch it draw, then hear it explained. A whiteboard for your computer. The first 100 on the waitlist get an email when it opens."
+
+/* The share card is app/opengraph-image.jpg; Next adds its tags by itself. */
 export const metadata: Metadata = {
-  title: "Unfold: join the waitlist",
-  description: "A whiteboard for your computer that draws what you say, then explains it. Join the waitlist.",
-  openGraph: { title: "Unfold", description: "Say it. Watch it unfold.", type: "website" },
+  metadataBase: new URL("https://unfold-launch.vercel.app"),
+  title: TITLE,
+  description: ABOUT,
+  applicationName: "Unfold",
+  keywords: ["whiteboard", "voice to diagram", "AI whiteboard", "diagram explainer", "waitlist"],
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: "Unfold", locale: "en_US", title: TITLE, description: ABOUT },
+  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT },
 }
 
 export const viewport: Viewport = { themeColor: "#05081a", colorScheme: "dark" }
