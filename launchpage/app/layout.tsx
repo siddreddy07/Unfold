@@ -8,7 +8,7 @@ const sans = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-sans", 
 const hand = Patrick_Hand({ subsets: ["latin"], weight: "400", variable: "--font-hand" })
 
 const TITLE = "Unfold: a whiteboard that draws what you say"
-const ABOUT = "Say it and watch it draw, then hear it explained. A whiteboard for your computer. Free, open source and live now."
+const ABOUT = "Say it and watch it draw, then hear it explained. A whiteboard for your computer. The first 100 on the waitlist get an email when it opens."
 
 /* The share card is app/opengraph-image.jpg; Next adds its tags by itself. */
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: ABOUT,
   applicationName: "Unfold",
-  keywords: ["whiteboard", "voice to diagram", "AI whiteboard", "diagram explainer", "open source"],
+  keywords: ["whiteboard", "voice to diagram", "AI whiteboard", "diagram explainer", "waitlist"],
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "/", siteName: "Unfold", locale: "en_US", title: TITLE, description: ABOUT },
   twitter: { card: "summary_large_image", title: TITLE, description: ABOUT },
@@ -28,6 +28,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={cn("dark font-sans antialiased", sans.variable, hand.variable)} suppressHydrationWarning>
       <body>
+        {/* Before the first paint: has this browser joined already? */}
+        <script dangerouslySetInnerHTML={{ __html: 'try{if(localStorage.getItem("unfold:waitlist"))document.documentElement.dataset.kept=""}catch(e){}' }} />
         {children}
       </body>
     </html>

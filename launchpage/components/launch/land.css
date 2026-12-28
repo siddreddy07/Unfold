@@ -26,7 +26,9 @@
 @keyframes land-float { to { translate: 0 -10px; } }
 /* A phone pays dearly for blurring what moves behind a bar: it gets a solid one. */
 @media (pointer: coarse) {
-  .hero .hold { backdrop-filter: none; background-color: rgb(9 14 46 / 0.96); }
+  .hero .hold, .dock .subscribe form, .dock .kept { backdrop-filter: none; background-color: rgb(9 14 46 / 0.96); }
 }
+/* A returning member never sees the form flash before the script has read that they joined. */
+html[data-kept] .dock form, html[data-kept] .nav .cta { visibility: hidden; }
 /* The bar is centred by its own translate, so it keeps that while it rises. */
 @keyframes land-dock { from { opacity: 0; translate: -50% 40px; } }

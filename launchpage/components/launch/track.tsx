@@ -5,7 +5,7 @@ import { useEffect } from "react"
 import type { Click, Event } from "@/lib/events"
 
 const PARTS: [string, Click][] = [
-  [".cta, .go", "cta"],
+  [".cta", "cta"],
   [".film-button", "video"],
   [".hold", "unfold"],
   [".fq-leaf button", "faq"],
@@ -41,9 +41,15 @@ export function Track() {
       const part = PARTS.find(([selector]) => at.closest?.(selector))
       if (part) send(part[1])
     }
+    const focus = (e: FocusEvent) => (e.target as Element).matches?.('.subscribe input[type="email"]') && send("focus")
+    const submit = (e: globalThis.Event) => (e.target as Element).closest?.(".subscribe") && send("submit")
     addEventListener("click", click, true)
+    addEventListener("focusin", focus)
+    addEventListener("submit", submit, true)
     return () => {
       removeEventListener("click", click, true)
+      removeEventListener("focusin", focus)
+      removeEventListener("submit", submit, true)
     }
   }, [])
   return null

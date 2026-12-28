@@ -2,12 +2,13 @@
 
 import { useEffect, useRef } from "react"
 import { Wordmark } from "./fold"
+import { Pulse } from "./pulse"
 import "./bottom.css"
 
 export function Footer() {
   const end = useRef<HTMLDivElement>(null)
 
-  /* At the end of the page the button steps up, clear of the big name. */
+  /* At the end of the page the waitlist bar steps up, clear of the big name. */
   useEffect(() => {
     const view = new IntersectionObserver(([e]) => document.documentElement.toggleAttribute("data-end", e.isIntersecting))
     view.observe(end.current!)
@@ -16,6 +17,7 @@ export function Footer() {
 
   return (
     <footer className="ft">
+      <Pulse />
       <div className="ft-row ft-legal">
         <p>© 2026 Unfold</p>
         <p>For desktop browsers. Boards stay on your computer.</p>

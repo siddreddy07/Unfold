@@ -8,6 +8,11 @@ import MailChecker from "mailchecker"
 /* Addresses nobody reads, or that are a machine's and not a person's. */
 const NOBODY = new Set(["abuse", "admin", "donotreply", "hostmaster", "mailer-daemon", "no-reply", "noreply", "null", "postmaster", "root", "spam", "test", "webmaster"])
 
+/* Throwaway services the list in mailchecker misses, checked 28 Dec 2026. */
+const THROWAWAY = new Set("tempmail.com minuteinbox.com luxusmail.org cleantempmail.com vjuum.com laafd.com txcct.com qiott.com wuuvo.com kzccv.com icznn.com ezztt.com dpptd.com rteet.com nqmo.com".split(" "))
+/* Their mail servers: a new domain of theirs is caught before anyone lists it. */
+const THROWAWAY_SERVERS = ["minuteinbox.com", "solpay.gg", "mail.td", "mail.tm", "mailinator.com", "guerrillamail.com", "yopmail.com"]
+
 /* Slips of the finger on the big mail services. */
 const SLIPS: Record<string, string> = {
   "gamil.com": "gmail.com",
@@ -27,20 +32,22 @@ const SLIPS: Record<string, string> = {
 const SHAPE = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/
 const NONE = new Set(["ENOTFOUND", "ENODATA"])
 
-/* False only when the domain certainly takes no mail: a slow or broken lookup never turns a person away. */
-async function takesMail(domain: string) {
+/* "throwaway", "none" when the domain certainly takes no mail, else "ok": a slow or broken lookup never turns a person away. */
+async function mail(domain: string): Promise<"ok" | "none" | "throwaway"> {
   const limit = <T>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 3000))])
   try {
     const mx = await limit(resolveMx(domain))
     /* A lone "." is how a domain says it accepts no mail at all. */
-    return mx.some((r) => r.exchange && r.exchange !== ".")
+    const servers = mx.map((r) => r.exchange.toLowerCase()).filter((host) => host && host !== ".")
+    if (servers.some((host) => THROWAWAY_SERVERS.some((bad) => host === bad || host.endsWith(`.${bad}`)))) return "throwaway"
+    return servers.length ? "ok" : "none"
   } catch (error) {
-    if (!NONE.has((error as NodeJS.ErrnoException).code ?? "")) return true
+    if (!NONE.has((error as NodeJS.ErrnoException).code ?? "")) return "ok"
     try {
       await limit(resolve4(domain))
-      return true
+      return "ok"
     } catch (e) {
-      return !NONE.has((e as NodeJS.ErrnoException).code ?? "")
+      return NONE.has((e as NodeJS.ErrnoException).code ?? "") ? "none" : "ok"
     }
   }
 }
@@ -51,9 +58,10 @@ export async function refusal(email: string): Promise<string | null> {
   const [name, domain] = email.split("@")
   if (SLIPS[domain]) return `Did you mean ${name}@${SLIPS[domain]}?`
   if (NOBODY.has(name.split("+")[0])) return "Please use your own email address."
-  if (!MailChecker.isValid(email)) return "Temporary email addresses are not accepted."
-  if (!(await takesMail(domain))) return "That address cannot receive email."
-  return null
+  const temporary = "Temporary email addresses are not accepted."
+  if (THROWAWAY.has(domain) || !MailChecker.isValid(email)) return temporary
+  const found = await mail(domain)
+  return found === "throwaway" ? temporary : found === "none" ? "That address cannot receive email." : null
 }
 
 /* Gmail ignores dots and anything after a plus, so one inbox is stored one way. Others are kept as typed. */
