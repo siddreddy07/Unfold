@@ -20,7 +20,7 @@ export function Soon() {
         <div className="h-soon-words">
           <h2 id="soon-title">Your agent is picking up a pen</h2>
           <p>Soon Claude Code, Codex, OpenCode and Antigravity can draw on your board. Wipe the glass for an early look.</p>
-          <a className="h-button h-small" href={`${import.meta.env.BASE_URL}soon`}>Peek inside</a>
+          <a className="h-button h-small" href={`${import.meta.env.BASE_URL}soon`}>Read more</a>
           <small>A preview of the idea. It is not built yet.</small>
         </div>
         <div className="h-soon-board" data-board />

@@ -1,4 +1,4 @@
-.h-close { position: relative; isolation: isolate; overflow: clip; min-height: 100svh; display: flex; flex-direction: column; gap: clamp(36px, 6svh, 72px); padding: 112px var(--edge) 24px; }
+.h-close { position: relative; isolation: isolate; overflow: clip; min-height: 100svh; display: flex; flex-direction: column; gap: clamp(36px, 6svh, 72px); padding: 112px var(--edge) 0; }
 .h-close::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(70% 36% at 50% 88%, rgb(45 88 204 / 0.34), transparent 72%); }
 /* The closing line, said and then written out by hand. */
 .h-last { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -25,14 +25,54 @@
 .h-cols nav a, .h-cols nav button { display: inline-flex; align-items: center; min-height: 34px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 @media (hover: hover) { .h-cols nav a:hover, .h-cols nav button:hover { color: var(--brand-lit); } }
 /* The logo: its three panels, and the name in the page's own lettering. */
-.h .h-fold { margin: auto 0 0; display: flex; align-items: baseline; justify-content: center; font-size: min(20vw, 290px, 36svh); font-weight: 650; letter-spacing: -0.055em; line-height: 1.15; color: var(--ink); white-space: nowrap; }
+.h .h-fold { margin: 0; display: flex; align-items: baseline; justify-content: center; font-size: inherit; line-height: 1; color: var(--ink); white-space: nowrap; opacity: 0.55; }
 /* Drawn as tall as a capital, standing on the same baseline as the rest of the word. Only
    transforms and opacity move, so the fold never lays the page out again. */
 .h-logo-box { position: relative; z-index: 1; flex: none; width: 0.538em; height: 0.74em; margin-right: 0.415em; will-change: transform; }
 .h-logo-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .h-u { display: block; transform-origin: 0 50%; will-change: transform, opacity; }
 .h-rest { display: block; will-change: transform; }
-.h-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 13px; color: #8f9096; }
+.h-big { height: 0.74em; margin-top: auto; overflow: hidden; font-size: min(20vw, 260px, 34svh); mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.45)); user-select: none; }
+.h .h-fold .h-u, .h .h-fold .h-rest { background: linear-gradient(180deg, #e3eaff 14%, #7a9bff 46%, #2a46b0 76%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Who made it, above the big name. */
+.h-legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 28px; padding-top: 16px; box-shadow: inset 0 1px 0 rgb(160 185 255 / 0.18); font-size: 12px; color: #8b97c9; }
+.h .h-legal a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; text-decoration: none; }
+.h-x svg { width: 13px; height: 13px; fill: #fff; transition: rotate 400ms cubic-bezier(0.34, 1.5, 0.5, 1), scale 400ms cubic-bezier(0.34, 1.5, 0.5, 1); }
+.h-by { position: relative; --ease: cubic-bezier(0.7, 0, 0.2, 1); }
+.h-by > span:first-child { position: relative; }
+.h-by em { display: inline-block; font-style: normal; }
+.h-by b { font-family: 'Patrick Hand', cursive; font-weight: 400; font-size: 19px; padding-left: 2px; background: linear-gradient(100deg, #fff 35%, #7a9bff 50%, #fff 65%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* A pen stroke under the name, drawn on hover. */
+.h-by > span:first-child::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 5C18 1 34 6 50 3s20-1 28 0' fill='none' stroke='%237a9bff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+.h-card { --w: min(300px, 90vw); z-index: 50; position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; display: flex; width: var(--w); height: calc(var(--w) * 630 / 1200); scale: 0.17 0.32; transform-origin: 50% 100%; opacity: 0; pointer-events: none; filter: drop-shadow(0 18px 24px rgb(46 84 220 / 0.6)); transition: scale 500ms var(--ease), opacity 220ms 480ms; }
+/* Each leaf is a panel of the mark: its slant, and its colour over the picture. */
+.h-card i { position: relative; flex: 1; background-size: var(--w) 100%; clip-path: var(--fold); transition: clip-path 500ms var(--ease); }
+.h-card i::after { content: ''; position: absolute; inset: 0; background: var(--tone); transition: opacity 300ms; }
+.h-card i:nth-child(1) { --fold: polygon(0 7%, 100% 21%, 100% 100%, 0 86%); --tone: linear-gradient(135deg, #c9d8ff, #5d82e6); background-position: 0 0; }
+.h-card i:nth-child(2) { --fold: polygon(0 21%, 100% 0, 100% 79%, 0 100%); --tone: linear-gradient(45deg, #0c1f62, #2249b8); background-position: 50% 0; }
+.h-card i:nth-child(3) { --fold: polygon(0 0, 100% 14%, 100% 93%, 0 79%); --tone: linear-gradient(180deg, #3763da, #132f88); background-position: 100% 0; }
+.h-card i + i { margin-left: -1px; }
+.h-card i:first-child, .h-card i:first-child::after { border-radius: 14px 0 0 14px; }
+.h-card i:last-child, .h-card i:last-child::after { border-radius: 0 14px 14px 0; }
+@keyframes h-beat { 15%, 45% { scale: 1.35; } 30%, 60% { scale: 1; } }
+.h-by:focus-visible .h-card { scale: 1; opacity: 1; }
+.h-by:focus-visible i { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); background-image: url('/siddharth.png'); }
+.h-by:focus-visible i::after { opacity: 0; }
+@media (hover: hover) {
+  .h-card i { background-image: url('/siddharth.png'); }
+  .h .h-legal a:hover { color: #fff; }
+  .h-x:hover svg { rotate: -12deg; scale: 1.3; }
+  .h-by:hover em { animation: h-beat 1.2s ease-in-out infinite; }
+  .h-by:hover b { background-position: 0 0; }
+  .h-by:hover > span:first-child::after { clip-path: inset(0); }
+  .h-by:hover .h-card { scale: 1; opacity: 1; transition: scale 600ms 200ms var(--ease), opacity 150ms; }
+  .h-by:hover i { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: clip-path 600ms 200ms var(--ease); }
+  .h-by:hover i::after { opacity: 0; transition: opacity 300ms 500ms; }
+}
+/* No hover to find it with: the stroke is simply there. */
+@media (hover: none) { .h-by > span:first-child::after { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .h-x svg, .h-by b, .h-by span::after, .h-by .h-card, .h-by i, .h-by i::after { transition: none !important; } .h-by em { animation: none !important; } }
 @media (max-width: 640px) {
   .h-close { padding-top: 88px; }
   .h-last .h-button { width: 100%; }
@@ -48,10 +88,10 @@
   .h-last .h-button { margin-top: 20px; }
   .h-cols { padding-top: 16px; }
   .h-cols nav a, .h-cols nav button { min-height: 44px; min-width: 44px; }
-  .h .h-fold { margin-top: 0; }
+  .h-big { margin-top: 0; }
 }
 @media (max-width: 640px) {
-  .h-close { gap: 24px; padding: 72px 16px 20px; }
+  .h-close { gap: 24px; padding: 72px 16px 0; }
   .h .h-cols > p { display: none; }
   .h-cols { gap: 0 16px; }
   .h-legal { font-size: 12px; }

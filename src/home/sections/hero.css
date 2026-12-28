@@ -38,8 +38,9 @@
 /* The laptop is sized by the screen, not stretched to fill one. */
 @media (max-width: 1100px) {
   .h-screen.h-hero { padding-top: 84px; }
-  .h-hero .h-laptop { flex: none; min-height: 0; height: clamp(300px, min(60vw, 62svh), 560px); margin-top: 20px; }
+  .h-hero .h-laptop { flex: none; min-height: 0; height: clamp(300px, min(50vw, 52svh), 480px); margin-top: 20px; }
 }
 @media (max-width: 640px) {
-  .h-hero .h-laptop { height: clamp(280px, min(82vw, 46svh), 380px); }
+  .h-screen.h-hero { padding-top: 72px; }
+  .h-hero .h-laptop { height: clamp(250px, min(68vw, 40svh), 320px); margin-top: 16px; }
 }

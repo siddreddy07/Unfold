@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { isLinear, type El } from '../../shapes/types';
 import { Icon, Ring } from '../../ui/Icons';
 import { build, drawScene, PER, sceneSeconds, THINK, view, WORD, type Built, type Scene } from '../board';
@@ -139,10 +139,11 @@ export function Laptop({ held }: { held: boolean }) {
                 {state === 'drawing' && <span className="h-count">{step} of {shapes.length}</span>}
               </div>
             </div>
-            <span className="h-key" ref={key}><kbd>`</kbd>Hold</span>
           </div>
         </div>
       </div>
+      {/* Outside the lid, so the fade along its lower edge does not take the key with it. */}
+      <span className="h-key" ref={key} style={{ '--s': size.scale } as CSSProperties} aria-hidden="true"><kbd>`</kbd>Hold</span>
       <Pause {...clock} />
     </div>
   );

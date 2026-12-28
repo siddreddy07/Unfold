@@ -7,9 +7,26 @@
 .h-soon-words small { font-size: 13px; color: #b4b6bf; }
 .h-soon-board { min-width: 0; min-height: 0; }
 
+/* Phones and tablets: as tall as the words and a small board, not a screen. */
+@media (max-width: 1100px) {
+  .h-soon { height: auto; min-height: 0; padding-top: 72px; padding-bottom: 0; }
+  .h-soon-board { height: 360px; }
+}
 @media (max-width: 860px) {
-  .h-soon { height: 92svh; min-height: 600px; padding: 72px 12px 16px; }
-  .h-soon-glass { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 24px 18px 56px; }
+  .h-soon { padding-inline: 12px; }
+  .h-soon-glass { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 24px 18px 52px; }
   .h-soon-words { gap: 14px; }
   .h .h-soon p { font-size: 15px; }
+  .h-soon-board { height: clamp(180px, 40vw, 320px); }
+}
+@media (max-width: 640px) {
+  .h-soon { padding-top: 68px; }
+  .h-soon-glass { padding: 18px 14px 48px; border-radius: 22px; }
+  /* The button and the small print share a line. */
+  .h-soon-words { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; }
+  .h-soon-words h2, .h-soon-words p { grid-column: 1 / -1; }
+  .h .h-soon h2 { font-size: clamp(26px, 7.4vw, 32px); }
+  .h .h-soon p { font-size: 14px; line-height: 1.5; }
+  .h-soon-words small { font-size: 12px; line-height: 1.4; }
+  .h-soon-board { height: clamp(170px, 50vw, 240px); margin-inline: -8px; }
 }

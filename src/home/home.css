@@ -86,3 +86,30 @@ html.home #root { animation: h-first 320ms ease-out both; }
   .h-mark i, .h-button { transition: none; }
 }
 
+
+/* The name, written as the launch page writes it, wherever it stands as the logo. */
+.h .h-logo, .h .h-home b, .h .h-fold, .h .h-brand b { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+.h .h-logo span { font-family: 'Sora Variable', system-ui, sans-serif; letter-spacing: -0.02em; }
+
+/* The other pages' headers, on phones and tablets. */
+@media (max-width: 1100px) {
+  .h header .h-button.h-small { min-height: 34px; padding: 0 13px; font-size: 12.5px; }
+}
+
+/* Buttons sized to the device: tablets a step smaller than a desktop, phones smaller again. */
+@media (max-width: 1100px) {
+  .h .h-actions .h-go, .h .h-actions .h-hold { flex: none; min-height: 42px; font-size: 14px; }
+  .h .h-actions .h-go { padding: 0 18px; }
+  .h .h-actions .h-hold { padding: 0 16px 0 7px; }
+  .h .h-actions .h-hold kbd { width: 28px; height: 28px; font-size: 17px; }
+  .h .h-last .h-button { width: auto; min-height: 42px; margin-top: 20px; padding: 0 24px; font-size: 14px; }
+}
+@media (max-width: 640px) {
+  .h .h-actions { justify-content: center; }
+  .h .h-actions .h-go, .h .h-actions .h-hold { min-height: 38px; font-size: 13px; }
+  .h .h-actions .h-go { padding: 0 14px; }
+  .h .h-actions .h-hold { padding: 0 14px 0 5px; }
+  .h .h-actions .h-hold kbd { width: 26px; height: 26px; }
+  .h .h-last .h-button { min-height: 38px; padding: 0 20px; font-size: 13px; }
+}
+@media (max-width: 640px) { .h header .h-button.h-small { min-height: 30px; padding: 0 11px; font-size: 11.5px; } }

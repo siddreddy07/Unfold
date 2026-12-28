@@ -62,9 +62,19 @@
 /* Phones and tablets: the board has its own height. */
 @media (max-width: 1100px) {
   .h-board.xp { flex: none; height: clamp(420px, 56vw, 520px); }
+  /* The hero's lower edge is already faded, so less room is needed above. */
+  #explain { padding-top: 60px; }
+}
+/* Tablets: the diagram lies in one row, so the board can be shallow. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .h-board.xp { height: clamp(360px, 46vw, 460px); }
+  .h .xp-caption { height: 80px; }
+  .xp-dock { height: 66px; }
 }
 @media (max-width: 640px) {
-  .h-board.xp { height: 400px; border-radius: 20px; }
-  .h .xp-caption { height: 92px; padding: 0 14px; font-size: 16px; line-height: 1.55; }
-  .xp-dock { height: 64px; border-radius: 20px 20px 0 0; }
+  #explain { gap: 14px; }
+  .h-board.xp { height: 364px; border-radius: 20px; }
+  .h .xp-caption { height: 80px; padding: 0 14px; font-size: 15px; line-height: 1.5; }
+  .xp-dock { height: 58px; border-radius: 20px 20px 0 0; }
+  .xp-dock button.xp-play { width: 46px; height: 46px; border-radius: 15px; }
 }

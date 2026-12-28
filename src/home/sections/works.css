@@ -54,19 +54,21 @@
 
 /* A tablet keeps the sentence on two lines, only shorter. */
 @media (max-width: 1100px) {
-  .h-screen.h-works { min-height: 0; padding-block: 76px 0; }
-  .h-sentence { --size: clamp(34px, 6vw, 62px); flex: none; height: 230px; }
+  .h-screen.h-works { min-height: 0; padding-block: 68px 12px; }
+  .h-sentence { --size: clamp(34px, 6vw, 62px); flex: none; height: 172px; }
   .h .h-works .h-note { font-size: 14px; }
+  .h-works-foot { margin-top: 8px; }
 }
 /* A phone stacks each name over its words. */
 @media (max-width: 700px) {
   .h .h-works h2 { font-size: clamp(27px, 7.8vw, 32px); }
   .h-sentence { --size: clamp(34px, 10vw, 52px); height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; justify-items: center; margin-top: 8px; }
-  .h-drum { width: 100%; height: calc(var(--step) * 2.1); mask-image: linear-gradient(transparent 6%, #000 36%, #000 62%, transparent 82%); }
+  .h-drum { width: 100%; height: calc(var(--step) * 1.5); mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent); }
   .h-drum li { justify-content: center; transform-origin: 50% 50%; transform: translateY(calc(var(--d) * var(--step))) rotateX(calc(var(--d) * -28deg)) scale(calc(1 - (var(--d) * var(--d)) * 0.07)); }
   .h-say { flex-direction: column; align-items: center; }
-  .h .h-works .h-note { position: static; margin-top: 10px; min-height: 63px; text-align: center; font-size: 14px; }
-  .h-works-foot { margin-top: 12px; }
+  .h .h-works .h-note { position: static; margin-top: 4px; min-height: 3em; text-align: center; font-size: 13px; }
+  .h-works-foot { margin-top: 8px; }
+  .h-doclink { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .h-drum li, .h-drum img, .h-drum button > span:last-child { transition: none !important; }

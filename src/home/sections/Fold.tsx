@@ -75,10 +75,10 @@ export function Fold() {
     };
     const measure = () => { fs = parseFloat(getComputedStyle(node).fontSize); wide = letter.offsetWidth; paint(shown); };
     const watch = new IntersectionObserver(([e]) => {
-      // All but a sliver must show before it starts; it opens again only after it has left the screen.
-      if (e.intersectionRatio >= 0.95) { here = true; go(1, HOLD_MS); }
+      // Most of it must show before it starts; it opens again only after it has left the screen.
+      if (e.intersectionRatio >= 0.55) { here = true; go(1, HOLD_MS); }
       else if (!e.isIntersecting) { here = false; go(0); }
-    }, { threshold: [0, 0.95] });
+    }, { threshold: [0, 0.55] });
     const size = new ResizeObserver(measure);
     measure();
     size.observe(node);
