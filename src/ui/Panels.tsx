@@ -149,7 +149,8 @@ export function Help({ onClose }: { onClose(): void }) {
           <dl>
             <div><dt>Draw</dt><dd>Index finger up</dd></div>
             <div><dt>Move without drawing</dt><dd>Two fingers up</dd></div>
-            <div><dt>Grab and drag</dt><dd>Pinch</dd></div>
+            <div><dt>Grab and drag</dt><dd>Pinch a shape</dd></div>
+            <div><dt>Zoom</dt><dd>Pinch empty board, move up or down</dd></div>
             <div><dt>Pan</dt><dd>Open palm, hold</dd></div>
             <div><dt>Stop</dt><dd>Fist</dd></div>
           </dl>

@@ -1,4 +1,5 @@
 // The open board: load, autosave, switch. One instance for the whole app.
+import { count } from '../pulse';
 import { renderToCanvas, toBlob } from '../canvas/exportImage';
 import { theme } from '../canvas/theme';
 import type { Editor } from '../editor/editor';
@@ -148,6 +149,7 @@ export class Session {
   }
 
   async create() {
+    count('board');
     await this.leave();
     const now = Date.now();
     await this.add({

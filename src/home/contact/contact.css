@@ -1,0 +1,125 @@
+/* The contact page: one board, one note. Its classes all begin `ct-`. */
+.ct-first { min-height: 100svh; display: flex; flex-direction: column; padding: 0 var(--edge);
+  /* A little blue behind the board; it has faded out before the footer begins. */
+  background: radial-gradient(60% 34% at 50% 62%, rgb(45 88 204 / 0.22), transparent 72%); }
+.ct .h-skip:focus { z-index: 9; }
+
+.ct-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; }
+.ct-top nav { display: flex; align-items: center; gap: 8px; }
+.h .ct-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 15px; color: #c4c5cb; cursor: pointer; }
+@media (hover: hover) { .h .ct-link:hover { color: #fff; } }
+
+.ct-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: clamp(8px, 3svh, 40px) 0 32px; }
+.ct-head { text-align: center; }
+.h .ct-head h1 { margin: 0; font-size: clamp(32px, min(5vw, 8svh), 64px); line-height: 1.06; }
+.h .ct-head p { margin: 10px 0 0; font-size: 16px; }
+
+.ct-kinds { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(440px, 100%); min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 999px; background: #0a0b0f; box-shadow: var(--rim); }
+.ct-kinds legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ct-slide { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; background: var(--brand-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22); transition: transform 380ms var(--ease-out); }
+.ct-kinds label { position: relative; display: flex; cursor: pointer; }
+.ct-kinds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ct-kinds label span { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #9a9ca4; pointer-events: none; transition: color 250ms; }
+.ct-kinds input:checked + span { color: #fff; }
+.ct-kinds input:focus-visible + span { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
+.ct-kinds:disabled { opacity: 0.45; }
+
+.ct-board { width: 100%; padding: 28px 24px 18px; border-radius: 24px; box-shadow: var(--rim);
+  background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0) 0 0 / 26px 26px, var(--board); }
+.ct-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ct-stack > * { grid-area: 1 / 1; }
+.ct-form { display: flex; flex-direction: column; align-items: center; }
+/* The extras set their own visibility, so they are hidden by name too: else they show and can be tabbed to. */
+.ct-form[data-away], .ct-form[data-away] .ct-extras > * { visibility: hidden; transition: none; }
+
+/* The note in the middle, and what is drawn round it: two marks to one side, one to the other. */
+.ct-stage { position: relative; width: 100%; padding: 0 190px; }
+.ct-slot { position: absolute; width: 160px; }
+.ct-slot:nth-child(1) { left: 6px; top: 4px; }
+.ct-slot:nth-child(2) { right: 6px; top: 34%; }
+.ct-slot:nth-child(3) { left: 18px; bottom: 4px; }
+.ct-mark { position: relative; display: flex; flex-direction: column; align-items: center; opacity: 0.16; }
+.ct-mark svg { width: 112px; height: 75px; overflow: visible; }
+.ct-mark .ct-join { position: absolute; top: 28px; right: -28px; width: 56px; height: 24px; }
+.ct-mark .ct-join path { stroke: var(--brand-lit); }
+.ct-slot:nth-child(3) .ct-join { right: -18px; }
+.ct-slot:nth-child(2) .ct-join { right: auto; left: -28px; }
+.ct-mark path, .ct-outline path, .ct-tail path { fill: none; stroke: #ececea; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ct-mark .ct-blue { stroke: var(--brand-lit); }
+.ct-mark em { font: normal 20px/1.2 'Patrick Hand', cursive; color: #c4c5cb; white-space: nowrap; }
+
+.ct-sheet { position: relative; display: flex; flex-direction: column; padding: 20px 26px 18px; }
+.ct-outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ct-outline path { vector-effect: non-scaling-stroke; opacity: 0; transition: opacity 350ms, stroke 250ms; }
+.ct-outline .ct-o-feature { stroke-dasharray: 11 9; }
+.ct-board[data-kind='feature'] .ct-o-feature, .ct-board[data-kind='testimonial'] .ct-o-testimonial, .ct-board[data-kind='help'] .ct-o-help { opacity: 1; }
+.ct-tail { position: absolute; left: 36px; top: calc(100% - 3px); width: 40px; height: 24px; opacity: 0; pointer-events: none; transition: opacity 350ms; }
+.ct-board[data-kind='testimonial'] .ct-tail { opacity: 1; }
+.ct-sheet:focus-within .ct-outline path, .ct-sheet:focus-within .ct-tail path { stroke: #8aa9ff; }
+.ct-sheet label { position: relative; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.ct-sheet textarea { position: relative; display: block; width: 100%; height: 180px; margin-top: 12px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: #fff; caret-color: var(--brand-lit); font: 26px/36px 'Patrick Hand', cursive; }
+.ct-sheet textarea::placeholder { color: #6f717a; }
+
+.ct-extras { display: grid; width: 100%; margin-top: 26px; text-align: center; }
+.ct-extras > * { grid-area: 1 / 1; align-self: center; visibility: hidden; opacity: 0; transition: opacity 250ms, visibility 0s 250ms; }
+.ct-extras > [data-on] { visibility: visible; opacity: 1; transition: opacity 300ms; }
+.h .ct-extras p { margin: 0; font-size: 14px; color: #9a9ca4; }
+.h .ct-extras a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.ct-extras div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; }
+.ct-extras input[type='text'] { width: min(260px, 100%); height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #050506; box-shadow: var(--rim); color: var(--ink); font: inherit; font-size: 16px; }
+.ct-extras input[type='text']:not(:placeholder-shown) { font: 22px 'Patrick Hand', cursive; }
+
+.ct-keep { margin-top: 16px; min-width: 220px; border: 0; border-radius: 999px; font-family: inherit; font-size: 16px; cursor: pointer; }
+.h .ct-honest { margin: 10px 0 0; font-size: 13px; color: #8f9096; text-align: center; }
+.h .ct-honest[data-warn] { color: #fff; }
+
+.ct-done { align-self: center; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.ct-done svg { overflow: visible; }
+.h .ct-done h2 { margin: 18px 0 0; font-size: clamp(24px, 3vw, 34px); outline: none; }
+.h .ct-done p { margin: 10px 0 0; max-width: 32em; font-size: 15px; }
+.ct-done blockquote { width: min(560px, 100%); max-height: 132px; overflow: auto; margin: 18px 0 0; padding: 12px 18px; border-radius: 14px; background: #050506; box-shadow: var(--rim); font: 22px/1.35 'Patrick Hand', cursive; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.ct-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 18px; }
+.ct-actions .h-button { border: 0; font-family: inherit; cursor: pointer; }
+.h .ct-done .ct-told { min-height: 24px; margin: 6px 0 0; font-size: 14px; }
+
+/* Narrower than a desk: the marks stand in a row above the note. */
+@media (max-width: 899px) {
+  .ct-stage { padding: 0; }
+  .ct-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+  .ct-slot { position: static; width: auto; }
+  .ct-mark svg { width: 78px; height: 52px; }
+  .ct-mark .ct-join { display: none; }
+  .ct-mark em { font-size: 17px; }
+}
+@media (max-width: 640px) {
+  .ct-first { padding: 0 12px; }
+  .ct-top { padding: 10px 4px; }
+  .ct-main { gap: 16px; }
+  .ct-board { padding: 18px 12px 14px; border-radius: 20px; }
+  .ct-sheet { padding: 16px 18px; }
+  .ct-sheet textarea { font-size: 22px; line-height: 30px; height: 150px; }
+  .ct-keep { width: 100%; }
+}
+/* A tall tablet has room to write in; a phone on its side has very little. The heights are whole lines. */
+@media (min-width: 641px) and (min-height: 1000px) { .ct-sheet textarea { height: 288px; } }
+@media (max-height: 480px) { .ct-sheet textarea { height: 108px; } }
+@media (max-width: 640px) and (max-height: 480px) { .ct-sheet textarea { height: 90px; } }
+/* Room for two lines, so a shorter message never pulls the page up. */
+@media (max-width: 640px) {
+  .h .ct-honest { min-height: 3.1em; }
+  .ct-actions { gap: 4px; }
+  .ct-actions .h-button { padding: 0 16px; }
+  .h .ct-actions .ct-link { padding: 0 8px; }
+}
+@media (max-width: 360px) { .ct-top .ct-link { display: none; } .ct-mark em { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .ct-slide, .ct-outline path, .ct-tail, .ct-extras > *, .ct-extras > [data-on] { transition: none; } .ct .h-button { transition: none; } }
+.ct-extras small { width: 100%; font-size: 12px; color: #8f9096; }
+
+/* What people have said, under the board: a flower for each, never a circle. */
+.ct-words { width: 100%; max-width: 1040px; margin: 0 auto; padding: 48px var(--edge) 64px; text-align: center; }
+.h .ct-words h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); }
+.h .ct-figures { margin: 10px 0 0; font-size: 14px; color: #9a9ca4; }
+.ct-words ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 320px)); justify-content: center; gap: 16px; margin: 28px 0 0; padding: 0; list-style: none; text-align: left; }
+.ct-words li { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px; border-radius: 18px; background: var(--board); box-shadow: var(--rim); }
+.ct-words blockquote { margin: 0; font: 22px/30px 'Patrick Hand', cursive; color: #ececea; overflow-wrap: anywhere; white-space: pre-wrap; }
+.h .ct-words li p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 600; color: #c4c5cb; }

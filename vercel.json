@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/:page(canvas|docs|soon|contact)", "destination": "/index.html" }
+  ]
+}

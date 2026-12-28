@@ -10,6 +10,7 @@ const LINKS = [
   { id: 'works', label: 'Your AI' },
 ];
 const DOCS = `${import.meta.env.BASE_URL}docs`;
+const CONTACT = `${import.meta.env.BASE_URL}contact`;
 
 /**
  * The app's notch, as the page's navigation. Wide at the top of the page; further down it closes to
@@ -81,6 +82,7 @@ export function Nav() {
             onPointerEnter={() => setOver(id)} onClick={() => { setMenu(false); goTo(id); }}>{label}</button>
         ))}
         <a data-id="docs" href={DOCS} onPointerEnter={() => setOver('docs')}>Docs</a>
+        <a data-id="contact" href={CONTACT} onPointerEnter={() => setOver('contact')}>Contact</a>
       </nav>
 
       <a className="h-cta" href={CANVAS}>Start drawing</a>

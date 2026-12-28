@@ -27,6 +27,7 @@ export function Close() {
           <a href={DOCS}>Docs</a>
           <button type="button" onClick={() => goTo('works')}>Supported AI</button>
           <a href={`${import.meta.env.BASE_URL}soon`}>Coming soon</a>
+          <a href={`${import.meta.env.BASE_URL}contact`}>Contact</a>
         </nav>
       </div>
       <Fold />

@@ -31,7 +31,11 @@ Then open http://localhost:5173/canvas.
 
 ### Optional Python helpers
 
-They need Python 3.10 or newer.
+They need Python 3.10 or newer. Both are in one script, `public/unfold-helper.py`, which a hosted copy of the app serves too. A visitor needs only [uv](https://docs.astral.sh/uv/) and one command, shown in the app under **Set up**, with a **Test** button to check it:
+
+```sh
+uv run https://your-app.example/unfold-helper.py --allow https://your-app.example
+```
 
 ```sh
 pip install edge-tts youtube-transcript-api
@@ -63,6 +67,7 @@ Voice diagrams, Explain and Creases need the internet and one of:
 | `/docs` | Docs |
 | `/canvas` | The whiteboard (desktop only) |
 | `/soon` | What is coming next |
+| `/contact` | Ideas, testimonials and help |
 
 ## Privacy
 
@@ -72,6 +77,8 @@ Drawing and saving happen in your browser. Other things leave it only when you u
 - **Speech:** recognised on your computer where the browser supports it. Online recognition is used only if you allow it, and then your voice goes to Google or Microsoft.
 - **Voice:** caption sentences are sent to be spoken: to Microsoft through the voice helper, or to ElevenLabs or Deepgram if you choose one.
 - **Creases:** the video is looked up on YouTube.
+- **Contact page:** a note you send is stored in the site's database. A testimonial is shown publicly with the name you give.
+- **Counts:** the live site keeps anonymous totals: visits, who is online (a random id, nothing about you), and how often features are used or fail. Never board text, words you speak or keys.
 - **Camera:** off until you turn it on (`C`). Frames are processed in memory and are never saved or sent. The preview shows you as you are, so hide it (`Shift+C`) before sharing your screen.
 
 ## Build and host
@@ -81,11 +88,11 @@ npm run build      # static site in dist/
 npm run preview    # serve the build
 ```
 
-Serve `dist/` over HTTPS (or `localhost`), and send `/docs`, `/canvas` and `/soon` to `index.html`.
+Serve `dist/` over HTTPS (or `localhost`), and send `/docs`, `/canvas`, `/soon` and `/contact` to `index.html`.
 
-**Hosting `dist/` alone gives captions with no voice sound**, unless a visitor adds an ElevenLabs or Deepgram key. The free voice is a separate server, and the app looks for it on each visitor's own computer. To host it:
+**The free voice and Creases run on each visitor's own computer**, through the helper above. Without it, lessons play as captions unless the visitor adds an ElevenLabs or Deepgram key. To host the voice yourself instead:
 
-1. Run `python scripts/voice-server.py --host 0.0.0.0 --allow https://your-app.example` and serve it over HTTPS.
+1. Run `python public/unfold-helper.py --only voice --host 0.0.0.0 --allow https://your-app.example` and serve it over HTTPS.
 2. Build the app with `VITE_VOICE_URL=https://your-voice.example`.
 3. Add that address to `connect-src` in `index.html`.
 

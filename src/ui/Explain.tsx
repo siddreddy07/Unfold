@@ -1,3 +1,4 @@
+import { count } from '../pulse';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { explain, narrator } from '../ai/explain';
 import { timed } from '../ai/log';
@@ -111,6 +112,17 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
   // A big diagram is looked at closer, following what is being said.
   const diagram = on ? only(editor.elements, scope.current) : [];
   useCamera(editor, on, `${index}|${cue?.targets.join() ?? ''}`, spots, diagram, ROOM);
+
+  // A lesson counts once, when it first plays.
+  const heard = useRef(false);
+  useEffect(() => {
+    if (!on) heard.current = false;
+    else if (status === 'playing' && !heard.current) {
+      heard.current = true;
+      count('explain');
+      count(`voice:${voiceAi?.provider ?? 'edge'}`);
+    }
+  }, [on, status, voiceAi]);
 
   /** Who speaks, shown beside who wrote. */
   const speaker = !voiceAi || voiceAi.provider === 'edge' ? 'Edge' : SERVICES[voiceAi.provider].name;
