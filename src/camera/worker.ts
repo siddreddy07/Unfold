@@ -1,5 +1,6 @@
 // Runs hand tracking off the main thread. Frames stay in memory on this computer.
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { cameraFiles } from './files';
 
 let hands: HandLandmarker | null = null;
 let stamp = 0;
@@ -11,8 +12,10 @@ async function load(base: string) {
   scope.custom_dbg = (...a) => console.debug(...a);
   scope.import = async (url) => { scope.ModuleFactory = (await import(/* @vite-ignore */ url)).default; };
   const files = await FilesetResolver.forVisionTasks(`${base}wasm`, true);
+  const [wasm, model] = await cameraFiles([files.wasmBinaryPath, `${base}models/hand_landmarker.task`], (share) => postMessage({ type: 'progress', share }));
+  files.wasmBinaryPath = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
   hands = await HandLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: `${base}models/hand_landmarker.task` },
+    baseOptions: { modelAssetBuffer: model },
     runningMode: 'VIDEO', numHands: 1,
     // A little more willing than the default, so motion blur does not drop the hand.
     minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,

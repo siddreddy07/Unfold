@@ -1,6 +1,6 @@
 import { unionBounds } from '../../src/shapes/geometry';
 import { retryAt } from '../../src/ai/providers';
-import { describe as describeBoard, diagramBuilder, order, ranks } from '../../src/ai/diagram';
+import { describe as describeBoard, diagramBuilder, ignored, order, ranks } from '../../src/ai/diagram';
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from '../../src/ai/explain';
 import { cards, srt } from '../../src/ai/log';
@@ -12,6 +12,7 @@ import { rng, buildDrawing } from '../../src/canvas/sketch';
 import { svgString } from '../../src/canvas/exportImage';
 import { applyTheme, paint, THEMES } from '../../src/canvas/theme';
 import { Editor } from '../../src/editor/editor';
+import { follow, toggle } from '../../src/shapes/marks';
 import { History } from '../../src/history/history';
 import { classify, GestureDriver, reachArea, type Landmark } from '../../src/input/gestures';
 import { recognize } from '../../src/recognize/recognize';
@@ -496,3 +497,73 @@ describe('choosing what to explain', () => {
     expect(parts([frame, box('a', 0, 0), box('b', 600, 0)])).toEqual([['a', 'b']]);
   });
 });
+
+describe('messy replies', () => {
+  const style = { stroke: '#e6e6e3', fill: 'none', strokeWidth: 2, opacity: 1 };
+  const run = (reply: string, base: El[] = []) => diagramBuilder(base, describeBoard(base), style, { x: 0, y: 0 })(reply);
+  const words = (els: El[]) => els.filter((e) => e.kind !== 'arrow').map((e) => e.text);
+  const arrows = (els: El[]) => els.filter((e) => e.kind === 'arrow').length;
+
+  it('reads bulleted, numbered, bold and fenced lines', () => {
+    for (const reply of ['- a[One]\n- b[Two]\n- a>b', '* a[One]\n• b[Two]\n+ a>b', '1. a[One]\n2) b[Two]\n3. a>b', '```text\n**a[One]**\n`b[Two]`\na>b\n```']) {
+      const els = run(reply);
+      expect(words(els), reply).toEqual(['One', 'Two']);
+      expect(arrows(els), reply).toBe(1);
+      expect(ignored(reply, []), reply).toEqual([]);
+    }
+  });
+
+  it('still deletes', () => {
+    const base = run('a[One]\nb[Two]\na>b');
+    expect(words(run('-n1', base))).toEqual(['Two']);
+    expect(words(run('- n1', base))).toEqual(['Two']);
+    expect(arrows(run('-n1>n2', base))).toBe(0);
+    expect(arrows(run('- n1 -> n2', base))).toBe(0);
+  });
+
+  it('writes notes under the drawing', () => {
+    const els = run('a[One]\nb[Two]\na>b\n= Why one way: we only ask once.\n= ' + 'word '.repeat(30));
+    const note = els.find((e) => e.kind === 'text')!;
+    expect(note.text).toContain('Why one way');
+    expect(Math.max(...note.text!.split('\n').map((l) => l.length))).toBeLessThan(81);
+    for (const box of els.filter((e) => e.kind === 'rect')) expect(note.y).toBeGreaterThan(box.y + box.h);
+    expect(ignored('= A note about a>zz', [])).toEqual([]);
+  });
+
+  it('lists what it left out', () => {
+    expect(ignored('Here is your diagram:\na[One]\na>zz\n\nn1>a', ['n1'])).toEqual(['Here is your diagram:', 'a>zz']);
+  });
+});
+
+describe('pinch to zoom', () => {
+  // A hand with thumb and first finger together, the pair `lift` higher in the picture.
+  const pinch = (lift: number): Landmark[] => {
+    const h: Landmark[] = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.8 - lift }));
+    h[9] = { x: 0.5, y: 0.6 - lift };
+    h[4] = h[8] = { x: 0.5, y: 0.4 - lift };
+    return h;
+  };
+
+  it('zooms when nothing is under the pinch, and adds nothing', () => {
+    const e = new Editor();
+    e.size = { w: 1000, h: 750 };
+    const driver = new GestureDriver(e);
+    for (let t = 0; t <= 400; t += 40) driver.frame(pinch(0), t);
+    for (let t = 440; t <= 1600; t += 40) driver.frame(pinch(0.2), t);
+    expect(e.view.zoom).toBeGreaterThan(1.2);
+    expect(e.elements).toHaveLength(0);
+    driver.stop();
+  });
+});
+
+describe('bold and underline', () => {
+  it('marks a stretch, takes it off again and stays on its letters while typing', () => {
+    expect(toggle(undefined, 2, 5)).toEqual([[2, 5]]);
+    expect(toggle([[0, 10]], 3, 5)).toEqual([[0, 3], [5, 10]]);
+    expect(toggle([[2, 5]], 2, 5)).toBeUndefined();
+    expect(follow([[4, 8]], 'the cache', 'the big cache')).toEqual([[8, 12]]);
+    expect(follow([[4, 9]], 'the cache', 'the caches')).toEqual([[4, 10]]);
+    expect(follow([[4, 9]], 'the cache', 'the ')).toBeUndefined();
+  });
+});
+

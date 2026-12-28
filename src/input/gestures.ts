@@ -54,6 +54,8 @@ const ENTER_MS = 100;
 const LEAVE_MS = 220;
 const FIST_MS = 60;
 const PALM_MS = 500;
+/** How fast a lifted pinch zooms, for each screen pixel. */
+const ZOOM = 0.005;
 /** How long the hand may vanish before the stroke is ended. */
 const LOST_MS = 300;
 const REACH = 0.7;
@@ -86,7 +88,7 @@ export class GestureDriver {
   private candidateSince = 0;
   private since = 0;
   private lostAt: number | null = null;
-  private active: 'draw' | 'pinch' | 'palm' | null = null;
+  private active: 'draw' | 'pinch' | 'zoom' | 'palm' | null = null;
   private fx = filter();
   private fy = filter();
   private last = { x: 0, y: 0 };
@@ -107,7 +109,7 @@ export class GestureDriver {
     let raw = classify(world ?? hand, this.mode);
     if (raw !== this.candidate) { this.candidate = raw; this.candidateSince = t; }
     if (raw !== this.mode) {
-      const holding = this.active === 'draw' || this.active === 'pinch';
+      const holding = this.active === 'draw' || this.active === 'pinch' || this.active === 'zoom';
       const wait = raw === 'fist' ? FIST_MS
         : holding ? LEAVE_MS : ENTER_MS;
       if (t - this.candidateSince >= wait) {
@@ -139,6 +141,7 @@ export class GestureDriver {
     if (this.active || !this.editor.busy) {
       if (this.mode === 'draw' || this.mode === 'pinch') {
         if (!this.active) { if (settled) this.press(x, y); }
+        else if (settled && this.active === 'zoom') this.editor.zoomAt(Math.exp((this.last.y - y) * ZOOM), this.tip.x, this.tip.y);
         else if (settled) this.drag(x, y);
       } else if (this.mode === 'palm' && t - this.since >= PALM_MS) {
         if (!this.active) this.active = 'palm';
@@ -147,7 +150,7 @@ export class GestureDriver {
     }
 
     this.last = { x, y };
-    const down = this.active === 'draw' || this.active === 'pinch';
+    const down = this.active === 'draw' || this.active === 'pinch' || this.active === 'zoom';
     const at = down ? this.tip : { x, y };
     this.editor.hand = {
       x: at.x, y: at.y, mode: this.mode,
@@ -158,8 +161,14 @@ export class GestureDriver {
 
   private press(x: number, y: number) {
     const { editor } = this;
+    // A pinch on empty board takes hold of the view: up zooms in, down zooms out.
+    if (this.mode === 'pinch' && !editor.hit(editor.toWorld(x, y))) {
+      this.active = 'zoom';
+      this.tip = { x, y };
+      return;
+    }
     let tool = editor.tool;
-    // A pinch picks things up; the raised finger draws.
+    // A pinch on a shape picks it up; the raised finger draws.
     if (this.mode === 'pinch') tool = 'select';
     else if (tool === 'select' || tool === 'hand') tool = 'free';
     if (tool === 'text') return;

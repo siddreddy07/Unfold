@@ -14,6 +14,8 @@ export const PROBLEMS: Partial<Record<CameraStatus, string>> = {
 
 export interface CameraEvents {
   status(s: CameraStatus): void;
+  /** How much of the first download is in, from 0 to 1. Never called once the files are kept. */
+  progress(share: number): void;
   frame(preview: ImageBitmap, hand: Landmark[] | null, world: Landmark[] | null): void;
   lost(): void;
 }
@@ -38,7 +40,8 @@ export function startCamera(events: CameraEvents) {
   const loaded = new Promise<void>((ok, no) => {
     worker.onmessage = (e) => {
       const m = e.data;
-      if (m.type === 'ready') ok();
+      if (m.type === 'progress') events.progress(m.share);
+      else if (m.type === 'ready') ok();
       else if (m.type === 'failed') { console.warn(m.reason); no(); }
       else {
         busy = false;

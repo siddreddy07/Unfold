@@ -1,3 +1,4 @@
+import { count } from '../pulse';
 import { useEffect, useRef, useState } from 'react';
 import { PROBLEMS, startCamera, type CameraStatus } from '../camera/camera';
 import type { Editor } from '../editor/editor';
@@ -6,7 +7,7 @@ import { Icon, Tip } from './Icons';
 
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 
-const DOING: Partial<Record<Gesture, string>> = { draw: 'Drawing', hover: 'Pointing', pinch: 'Grabbing', palm: 'Panning', fist: 'Stopped' };
+const DOING: Partial<Record<Gesture, string>> = { draw: 'Drawing', hover: 'Pointing', pinch: 'Pinching', palm: 'Panning', fist: 'Stopped' };
 
 function drawPreview(canvas: HTMLCanvasElement, frame: ImageBitmap, hand: Landmark[] | null, boardAspect: number) {
   const tall = Math.round((480 * frame.height) / frame.width);
@@ -44,11 +45,15 @@ export function CameraPanel({ editor, hidden, onHide, onOff, onStatus }: {
   const [attempt, setAttempt] = useState(0);
   const [doing, setDoing] = useState('');
   const [fps, setFps] = useState(0);
+  /** Set only while the files are being downloaded. */
+  const [share, setShare] = useState<number>();
   useEffect(() => {
+    count('camera');
     const driver = new GestureDriver(editor);
     let frames = 0, since = performance.now();
     const camera = startCamera({
-      status: (s) => { setStatus(s); onStatus(s); },
+      status: (s) => { setStatus(s); onStatus(s); if (s !== 'Loading models') setShare(undefined); },
+      progress: setShare,
       frame: (preview, hand, world) => {
         const now = performance.now();
         driver.cameraAspect = preview.width / preview.height;
@@ -76,6 +81,18 @@ export function CameraPanel({ editor, hidden, onHide, onOff, onStatus }: {
     {hidden && <button className="camera-chip" onClick={onHide}><i />Camera on<span>Show</span></button>}
     <section className="camera" aria-label="Camera preview" hidden={hidden}>
       <canvas ref={canvas} width={480} height={360} />
+      {share !== undefined && !problem && (
+        <div className="camera-problem" role="progressbar" aria-label="Downloading hand tracking" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+          <span className="ring" style={{ width: 48, height: 48 }}>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="16" />
+              <circle className="arc" cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${share * 100} 100`} />
+            </svg>
+            <small>{Math.round(share * 100)}%</small>
+          </span>
+          <p>Getting hand tracking. Only this once.</p>
+        </div>
+      )}
       {problem && (
         <div className="camera-problem">
           <p>{problem}</p>

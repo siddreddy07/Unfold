@@ -17,17 +17,21 @@ function Cmd({ children }: { children: string }) {
 
 /* Every part of the canvas: what it is and how you use it, in a sentence or two. Only what the app does today. */
 type Entry = [string, ReactNode];
+/** The same line the app shows, for the site the person is on. */
+const HELPER_RUN = `uv run ${location.origin}${import.meta.env.BASE_URL}unfold-helper.py --allow ${location.origin}`;
+/** Steps a feature does not work without. */
+const IMPORTANT = new Set(['Set up Edge, the free voice', 'Set up the transcript helper first']);
 const K2 = (...keys: string[]) => <>{keys.map((k) => <K key={k}>{k}</K>)}</>;
 const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
-  { name: 'Start', where: <>Unfold is a whiteboard you can draw on, talk to and listen to. It runs in the browser on your own computer, with no account. Drawing and saving work without internet.</>, items: [
-    ['What you need', <>A computer with a keyboard. Install Node.js to run Unfold, and Python if you want spoken explanations and Creases. To speak your diagrams, your browser needs built-in speech recognition.</>],
-    ['Setting it up', <>Open a terminal in the Unfold folder and install it once.<Cmd>npm install</Cmd><Cmd>pip install edge-tts youtube-transcript-api</Cmd></>],
-    ['Running it', <>This one command starts the app and its helpers. The first time, it asks which AI you will use, then shows the address to open.<Cmd>npm run dev</Cmd></>],
+  { name: 'Start', where: <>Unfold is a whiteboard you can draw on, talk to and listen to. It runs in your browser, with no account and nothing to install. Your boards stay on your computer.</>, items: [
+    ['Open and draw', <>Press <b>Start drawing</b>. Shapes, arrows, text, saving and export work at once, with nothing to set up. You need a computer with a keyboard.</>],
+    ['Draw by talking', <>Add your own AI key under <b>AI settings</b>, then hold the {K2('`')} key and describe your diagram. Your browser needs built-in speech recognition.</>],
+    ['Extras, when you want them', <>The free spoken voice is set up under <b>AI settings</b>, and learning from a YouTube video under <b>Creases</b>.</>],
   ] },
   { name: 'Canvas', where: <>This is where you draw, with a mouse and keyboard. The tools are on the board, and the less frequent settings sit behind the sliders button at the top.</>, items: [
     ['Drawing shapes', <>Pick a box, circle, diamond, arrow, pencil or text and drag on the board. An arrow drawn from one shape to another stays joined when you move them, and you can double-click a shape or arrow to write on it.</>],
     ['Tidy shapes', <>Draw a rough box or circle with the pencil and it becomes a clean one. If you preferred your own line, choose <b>Keep my line</b>, or hold {K2('Alt')} while drawing.</>],
-    ['Changing how it looks', <>Select something to change its colour, fill, thickness, see-through level or font. The bottom bar changes the canvas colour, the dot grid and zoom.</>],
+    ['Changing how it looks', <>Select something to change its colour, fill, thickness, see-through level or font. The bottom bar changes the canvas colour, the dot grid and zoom. The <b>A+</b> button at the top changes the font of every word on the board. Beside a text, a small bar makes it bold or underlined (only the letters you select), larger or smaller, or changes its font.</>],
     ['Fixing mistakes', <>Undo and redo are at the top. If you clear the whole canvas by accident, you have 8 seconds to bring it back.</>],
   ] },
   { name: 'Talk', where: <>Instead of drawing each box yourself, you can describe the diagram and let your AI draw it. It needs a microphone, internet and a connected AI.</>, items: [
@@ -38,25 +42,34 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
     ['On your computer or online', <>If your browser has a speech model for your language, this happens on your computer. The browser may need to download it first: wait a minute and try again. If there is no model, open the settings with {K2('···')}, turn on <b>Allow online speech recognition</b> and press <b>Save</b>. Your voice then goes to your browser’s maker, such as Google for Chrome or Microsoft for Edge. It stays off until you turn it on.</>],
     ['If it still cannot hear you', <>Allow the microphone for the page. Some browsers have no speech recognition at all, and the online switch cannot add it. It is built into the browser, so there is nothing to download.</>],
   ] },
-  { name: 'AI settings', where: <>Choose which AI reads your words and writes explanations. Point at the black bar, press {K2('···')}, make your choice and press <b>Save</b>.</>, items: [
+  { name: 'AI settings', where: <>Choose which AI draws and writes explanations, and which voice reads them aloud. Point at the black bar and press {K2('···')}, or press {K2(',')}. The window has two tabs: <b>AI provider</b> and <b>Explanation voice</b>.</>, items: [
     ['Picking an AI', <>You can use Groq, Gemini, OpenRouter, Claude, OpenAI, or OpenCode running on your computer. Some have free plans; free plans may keep what you send.</>],
-    ['Adding your key', <>A key is a password from the AI company’s website. Paste it once; it stays in your browser. OpenCode needs no key, only the password it prints when it starts.</>],
+    ['Adding your key', <>A key is a password from the AI company’s website. Get one from <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq</a>, <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Gemini</a>, <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">OpenRouter</a>, <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">Claude</a> or <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">OpenAI</a>. Paste it once; it stays in your browser. OpenCode needs no key, only the password it prints when it starts.</>],
+    ['Picking a voice', <>Three voice services can read an explanation. <b>Edge</b> is free and needs no key, only the free helper on your computer, set up below. <b>ElevenLabs</b> and <b>Deepgram</b> use your own key and your own credits.</>],
+    ['Set up Edge, the free voice', <>Edge needs the free Unfold helper. It runs on your computer and takes about 2 minutes, once. Install <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noreferrer">uv</a>, then run:<Cmd>{HELPER_RUN}</Cmd>Keep that window open. <b>Set up</b> in the app shows these steps and can copy them for your AI to do. If the browser asks to let the site reach your computer, press <b>Allow</b>. Then open Settings, <b>Explanation voice</b>: it says whether the helper is online.</>],
+    ['ElevenLabs', <>Create a key at <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noreferrer">elevenlabs.io</a> and paste it in. It can sound curious, excited, calm, serious or warm where the script asks. A ring around its mark shows the credits left. Some voices need a paid plan.</>],
+    ['Deepgram', <>Create a key at <a href="https://console.deepgram.com" target="_blank" rel="noreferrer">console.deepgram.com</a> and paste it in. Two voices are offered. It does not send word timings, so captions are paced by their length, and it shows no credit ring.</>],
+    ['Save and Use', <><b>Save</b> keeps what you typed. <b>Use</b> switches to that service and needs a key. The one marked <b>In use</b> is the one that draws or speaks. The window stays open until you close it.</>],
+    ['Your own voices', <>Paste a voice ID and press <b>Save voice</b>. You can keep 3 for each service. <b>Browse voices</b> opens the service’s list.</>],
+    ['Samples and costs', <><b>Hear a sample</b> spends no credits. A lesson is charged only after you press Play, one caption at a time, and the sound is kept so a replay is free.</>],
     ['Online speech recognition', <>Only for when your browser cannot turn speech into text on your computer. It is off by default, and turning it on sends your voice to your browser’s maker while you hold the key. <b>Talk</b> explains it fully.</>],
   ] },
   { name: 'Explain', where: <>Unfold can talk you through a diagram, lighting up each box as it goes. Press <b>Explain</b> on the canvas, or {K2('X')}.</>, items: [
     ['Choosing what to explain', <>With one diagram it starts straight away. If the board has several, or you selected only part of one, it asks which you mean.</>],
     ['While it plays', <>Nothing is spoken until you press {K2('Space')}. The same key pauses, the arrow keys go back and forward, {K2('M')} mutes and {K2('S')} changes the speed. You can also copy the words, and with the free voices pick another one.</>],
     ['Replaying', <>The script is saved with the board, so playing it again costs nothing. Press <b>New script</b> only when you want it written again.</>],
-    ['No sound', <>If you see the words but hear nothing, the voice helper is not running. Starting Unfold with <code>npm run dev</code> starts it.</>],
+    ['No sound', <>If you see the words but hear nothing, the voice helper is not running. Press <b>Test</b> in Settings under <b>Explanation voice</b>.</>],
   ] },
   { name: 'Creases', where: <>A Crease is one person’s way of teaching. If there is someone whose lessons you follow easily, explanations can use their words and pace. It does not copy their voice. Open it with the Creases button at the top.</>, items: [
+    ['Set up the transcript helper first', <>A Crease learns from a video’s captions, and the free Unfold helper fetches them. It runs on your computer and takes about 2 minutes, once. Install <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noreferrer">uv</a>, then run:<Cmd>{HELPER_RUN}</Cmd>Keep that window open. <b>Set up</b> in the app shows these steps and can copy them for your AI to do. If the browser asks to let the site reach your computer, press <b>Allow</b>. The top of the Creases window says whether it is online. It is the same helper as the free voice, so once is enough.</>],
+    ['The faces', <>Crease faces come from <a href="https://winkfold.akoder.xyz" target="_blank" rel="noreferrer">Winkfold</a>, free avatars made by Aditya (adityakodez).</>],
     ['Adding a Crease', <>Paste a YouTube link, give them a name and pick a face. The video needs captions and must be 15 minutes or shorter. You can keep 3 Creases, each learned from up to 3 videos.</>],
     ['Using one', <>Choose a Crease and press Explain as usual. Choose them again to go back to the normal way.</>],
     ['Correcting them', <>You can see what was learned: how they open and explain and the phrases they repeat. Remove anything wrong, or press <b>Read again</b>.</>],
     ['Your own rules', <>Write up to 10 lines of what they should always or never do. Your rules come before what was learned.</>],
   ] },
-  { name: 'Hand', where: <>With a webcam you can draw in the air. Press {K2('C')} and allow the camera. The video is processed on your computer and never sent.</>, items: [
-    ['Gestures', <>One raised finger draws and two fingers move without drawing. Pinch to grab a shape, hold an open palm to move the board, and make a fist to stop.</>],
+  { name: 'Hand', where: <>With a webcam you can draw in the air. Press {K2('C')} and allow the camera. The video is processed on your computer and never sent. The first time, it downloads hand tracking (about 19 MB), once.</>, items: [
+    ['Gestures', <>One raised finger draws. Pinch on empty board and lift to zoom in, or lower to zoom out; pinch a shape to move it. Hold an open palm to move the board.</>],
     ['The camera view', <>A small preview shows your hand and face. {K2('Shift', 'C')} hides it while the camera stays on, which is useful when sharing your screen.</>],
   ] },
   { name: 'History', where: <>Every board keeps a record of what you asked for and what it cost. Open it with <b>History</b> on the black bar.</>, items: [
@@ -152,7 +165,7 @@ export function Docs() {
         )}
         <Demo topic={topic.name} />
         <dl data-keys={topic.name === 'Shortcuts' || undefined}>
-          {topic.items.map(([title, text], i) => <div key={title} data-tool={(topic.name === 'Shortcuts' && i < TOOLS.length) || undefined}><dt>{title}</dt><dd>{text}</dd></div>)}
+          {topic.items.map(([title, text], i) => <div key={title} data-tool={(topic.name === 'Shortcuts' && i < TOOLS.length) || undefined}><dt>{title}{IMPORTANT.has(title) && <span className="d-mark">Important</span>}</dt><dd>{text}</dd></div>)}
         </dl>
         {after && <button type="button" className="d-next" onClick={() => open(at + 1)}>Next: {after.name}</button>}
       </main>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { IDS, PROVIDERS, type ProviderId } from '../../ai/providers';
+import { FaceArt } from '../../persona/Avatar';
 import type { El, Point } from '../../shapes/types';
+import { handLayers, POSES, type Pose } from '../flatHand';
 import { paintItem, tidy, type Item } from '../sections/YoursInk';
 import './demos.css';
 
@@ -8,12 +10,23 @@ import './demos.css';
 const logo = `${import.meta.env.BASE_URL}providers/groq.svg`;
 const PHRASES: [string, number][] = [['so what happens is', 6], ['make sense?', 4], ['simple as that', 3]];
 
+/** Two made-up Creases, one in each of the two Winkfold styles the app offers. */
+const FACES = [{ name: 'Maya', style: 'bauhaus' }, { name: 'Arun', style: 'pixels' }] as const;
+
 function Teacher() {
+  const [who, setWho] = useState(0);
   const [phrases, setPhrases] = useState(PHRASES);
   const [rules, setRules] = useState(['Never call me “guys”']);
   const [rule, setRule] = useState('');
   return (
     <>
+      <div className="m-faces" role="group" aria-label="Creases">
+        {FACES.map((f, i) => (
+          <button type="button" key={f.name} aria-pressed={i === who} onClick={() => setWho(i)}>
+            <FaceArt name={f.name} face={{ style: f.style, pick: 0 }} size={56} live={i === who} interactive />{f.name}
+          </button>
+        ))}
+      </div>
       <p className="m-title">A Crease: how they teach
         <button type="button" onClick={() => setPhrases(PHRASES)}>Read again</button></p>
       <p className="m-label">Keeps saying</p>
@@ -196,16 +209,50 @@ function Talk() {
 
 const COST: Record<ProviderId, string> = { groq: 'Free plan', gemini: 'Free plan', openrouter: 'Free models', claude: 'Paid', openai: 'Paid', opencode: 'Free' };
 
+const VOICE_SERVICES = [
+  { name: 'Edge', mark: 'edge', cost: 'Free', about: 'No key and no account. The sentences go to Microsoft to be read aloud.', steps: ['Set up the free helper once (steps below).', 'Press Test to check it is online.', 'Choose Edge, then pick a voice.'] },
+  { name: 'ElevenLabs', mark: 'elevenlabs', cost: 'Your key', about: 'Can sound curious, excited, calm, serious or warm. Uses your credits.', steps: [<>Create a key at <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noreferrer">elevenlabs.io</a></>, 'Paste it in and press Save.', 'Pick a voice, then press Use.'] },
+  { name: 'Deepgram', mark: 'deepgram', cost: 'Your key', about: 'Two voices offered. Captions are paced by their length. Uses your credits.', steps: [<>Create a key at <a href="https://console.deepgram.com" target="_blank" rel="noreferrer">console.deepgram.com</a></>, 'Paste it in and press Save.', 'Pick a voice, then press Use.'] },
+];
+
 /** The settings window, to look through. It takes no key: that is only ever typed into the app. */
 function Settings() {
   const [id, setId] = useState<ProviderId>('groq');
   const [online, setOnline] = useState(false);
+  const [tab, setTab] = useState<'ai' | 'voice'>('ai');
+  const [voice, setVoice] = useState(0);
+  const v = VOICE_SERVICES[voice];
   const p = PROVIDERS[id], local = id === 'opencode';
   const steps = local
     ? ['Install OpenCode on your computer.', 'Start Unfold with npm run dev and choose OpenCode.', 'Paste the password it prints into the box in the app.']
     : [<>Sign in at <a href={`https://${p.keys}`} target="_blank" rel="noreferrer">{p.keys}</a></>, 'Create a key there and copy it.', `In the app, choose ${p.name}, paste the key and press Save.`];
+  const tabs = (
+    <div className="m-gestures m-tabs" role="group" aria-label="Settings">
+      <button type="button" aria-pressed={tab === 'ai'} onClick={() => setTab('ai')}>AI provider</button>
+      <button type="button" aria-pressed={tab === 'voice'} onClick={() => setTab('voice')}>Explanation voice</button>
+    </div>
+  );
+  if (tab === 'voice') return (
+    <>
+      {tabs}
+      <p className="m-label">Who speaks</p>
+      <div className="m-providers" role="group" aria-label="Voice services">
+        {VOICE_SERVICES.map((x, i) => (
+          <button type="button" key={x.name} aria-pressed={i === voice} onClick={() => setVoice(i)}>
+            <img src={`${import.meta.env.BASE_URL}providers/${x.mark}.svg`} width="18" height="18" alt="" />
+            <span>{x.name}<small>{x.cost}</small></span>
+          </button>
+        ))}
+      </div>
+      <p className="m-about">{v.about}</p>
+      <p className="m-label">How to set up {v.name}</p>
+      <ol className="m-steps">{v.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
+      {v.mark !== 'edge' && <><p className="m-label">{v.name} API key</p><p className="m-field" aria-label="An example of a hidden key">••••••••••••••••••••</p></>}
+    </>
+  );
   return (
     <>
+      {tabs}
       <ol className="m-route" aria-label="Where your words go">
         <li>Your voice</li><li data-out={online || undefined}>Speech to text</li><li data-out>{p.name}</li><li>Your drawing</li>
       </ol>
@@ -231,40 +278,37 @@ function Settings() {
   );
 }
 
-/** The 21 points the camera finds on a hand, for each gesture. */
-type Pts = [number, number][];
-const OPEN: Pts = [[50, 100], [34, 88], [24, 76], [16, 66], [10, 57], [38, 62], [34, 44], [32, 32], [30, 20], [50, 60], [50, 40], [50, 27], [50, 14], [61, 62], [64, 44], [66, 32], [68, 21], [71, 68], [77, 54], [80, 45], [83, 36]];
-const ONE: Pts = [[50, 100], [36, 88], [32, 76], [40, 70], [50, 68], [38, 62], [34, 44], [32, 32], [30, 20], [50, 60], [52, 48], [53, 60], [52, 70], [61, 62], [64, 52], [63, 64], [62, 72], [71, 68], [74, 60], [72, 70], [70, 76]];
-const PINCH: Pts = [[50, 100], [34, 88], [24, 74], [20, 54], [24, 36], [38, 62], [28, 50], [24, 42], [25, 34], [50, 60], [50, 40], [50, 27], [50, 16], [61, 62], [64, 44], [66, 32], [68, 23], [71, 68], [77, 54], [80, 45], [83, 37]];
-const TWO: Pts = ONE.map((q, i) => (i >= 9 && i <= 12 ? OPEN[i] : q));
-const FIST: Pts = ONE.map((q, i) => (i >= 6 && i <= 8 ? ([[36, 52], [39, 62], [40, 70]] as Pts)[i - 6] : q));
 const GESTURES = [
-  { name: 'Draw', how: 'Raise one finger and move it. It leaves a line.', pose: ONE, move: 'draw' },
-  { name: 'Point', how: 'Two fingers up moves around without drawing.', pose: TWO, move: 'point' },
-  { name: 'Grab', how: 'Pinch a shape to pick it up and carry it.', pose: PINCH, move: 'grab' },
-  { name: 'Move board', how: 'Hold an open palm, then move to slide the whole board.', pose: OPEN, move: 'pan' },
-  { name: 'Stop', how: 'A fist stops whatever you were doing.', pose: FIST, move: 'stop' },
+  { name: 'Draw', how: 'Raise one finger and move it. It leaves a line.', pose: POSES.point, move: 'draw', at: '80 86' },
+  { name: 'Zoom', how: 'Pinch on empty board. Lift to zoom in, lower to zoom out.', pose: POSES.pinch, move: 'zoom', at: '196 62' },
+  { name: 'Move board', how: 'Hold an open palm, then move to slide the whole board.', pose: POSES.palm, move: 'pan', at: '110 70' },
 ];
-const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]];
+
+function FlatHand({ pose }: { pose: Pose }) {
+  return <>{handLayers(pose).map((l, i) => <path key={i} d={l.d} style={{ fill: l.fill ?? 'none', stroke: l.stroke, strokeWidth: l.width }} />)}</>;
+}
 
 function Hand() {
   const [at, setAt] = useState(0);
   const g = GESTURES[at];
-  const path = BONES.map((bone) => bone.map((i, n) => `${n ? 'L' : 'M'}${g.pose[i][0]} ${g.pose[i][1]}`).join('')).join('');
+  // It goes through the three by itself; choosing one starts its turn again.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setTimeout(() => setAt((at + 1) % GESTURES.length), 4800);
+    return () => clearTimeout(t);
+  }, [at]);
   return (
     <>
       <svg className="m-hand" data-move={g.move} viewBox="0 0 320 200" role="img" aria-label={`${g.name}: ${g.how}`} key={g.move}>
         <g className="m-things">
           <rect x="24" y="30" width="70" height="42" rx="8" />
-          <rect className="m-held" x="132" y="30" width="70" height="42" rx="8" />
+          <rect x="132" y="30" width="70" height="42" rx="8" />
           {g.move === 'draw' && <path className="m-ink" pathLength="100" d="M110 106q30-34 60-6t60-12" />}
         </g>
         <g className="m-mover">
           {/* Placed so the fingers that are working sit on what they work on. */}
-            <g transform={`translate(${g.move === 'draw' ? '80 86' : g.move === 'grab' ? '143 16' : '110 70'})`}>
-            {/* The path's own shape changes between gestures; the attribute is for browsers that cannot style it. */}
-            <path className="m-bones" d={path} />
-            {g.pose.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" />)}
+          <g transform={`translate(${g.at})`}>
+            <FlatHand pose={g.pose} />
           </g>
         </g>
       </svg>
