@@ -11,6 +11,23 @@ const csp = (): Plugin => ({
     html.replace('__DEV_SCRIPT__', ctx.server ? "'unsafe-inline'" : '').replace('__DEV_CONNECT__', ctx.server ? 'ws:' : ''),
 });
 
+/**
+ * Link previews and search engines need whole addresses. The site's own is SITE_URL, or the one Vercel
+ * gives the build; without either the addresses stay relative and no sitemap is written.
+ */
+const seo = (): Plugin => {
+  const site = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '');
+  return {
+    name: 'seo',
+    transformIndexHtml: (html) => html.replaceAll('__SITE__', site),
+    generateBundle() {
+      const pages = ['', 'docs', 'soon', 'contact', 'canvas'];
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\nDisallow: /api/\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}` });
+      if (site) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${site}/${p}</loc></url>\n`).join('')}</urlset>\n` });
+    },
+  };
+};
+
 /** While developing, answer /api/* with the same files Vercel runs, using the database keys in .env. */
 const api = (): Plugin => ({
   name: 'api',
@@ -53,7 +70,7 @@ function offline(): Plugin {
       // Only the module build of the vision runtime is used. The camera's large files are not fetched up front:
       // they come when the camera is first turned on (src/camera/files.ts).
       const files = walk(out).map((p) => relative(out, p).replaceAll('\\', '/'))
-        .filter((f) => f !== 'sw.js' && !/vision_wasm_internal\.|vision_wasm_module_internal\.wasm$|\.task$/.test(f));
+        .filter((f) => f !== 'sw.js' && !/vision_wasm_internal\.|vision_wasm_module_internal\.wasm$|\.task$|^share\.jpg$|^robots\.txt$|^sitemap\.xml$|^siddharth\.png$/.test(f));
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(out, f)));
       const version = hash.digest('hex').slice(0, 12);
@@ -66,7 +83,7 @@ function offline(): Plugin {
 export default defineConfig({
   base: './',
   define: { __CAMERA_BYTES__: ['public/wasm/vision_wasm_module_internal.wasm', 'public/models/hand_landmarker.task'].reduce((sum, f) => sum + statSync(f).size, 0) },
-  plugins: [react(), csp(), api(), offline()],
+  plugins: [react(), csp(), seo(), api(), offline()],
   worker: { format: 'es' },
   test: { include: ['tests/unit/**/*.test.ts'] },
 });

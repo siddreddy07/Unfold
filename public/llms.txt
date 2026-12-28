@@ -1,0 +1,37 @@
+# Unfold
+
+> A free, open source (MIT) whiteboard for desktop browsers that you can talk to. Hold the backtick key, describe a flow or an architecture, and it draws the diagram, then explains it with captions and a voice.
+
+Source code: https://github.com/siddreddy07/Unfold
+Pages on this site: /canvas (the whiteboard), /docs, /soon, /contact
+
+## What you can do
+- Draw with mouse and keyboard: boxes, circles, diamonds, arrows, lines, pencil, text, eraser. Rough pencil shapes are tidied; arrows stay joined to shapes. Fonts, bold and underline.
+- Draw with your hand through a webcam (press C): one finger draws, pinch on empty board and lift to zoom, open palm moves the board. About 19 MB is downloaded on first use. Video never leaves the computer.
+- Draw by voice: hold ` and speak. Needs your own AI key (Groq, Gemini, OpenRouter, Claude, OpenAI) or OpenCode running on your computer.
+- Explain (press X): your AI writes a lesson about the diagram; it opens paused. Voices: Edge (free, needs the local helper), ElevenLabs or Deepgram (your own key).
+- Creases: explanations in the words and pace of a teacher, learned from the captions of YouTube videos (15 minutes or shorter, up to 3 teachers with 3 videos each). Voices are not cloned.
+- Boards are saved in the browser and export to PNG, SVG or .unfold.json.
+
+## Requirements
+- A computer with a keyboard. Phones and tablets cannot use the board.
+- No account. No install for drawing.
+- Voice drawing needs a browser with speech recognition (Chrome, Edge, or Firefox 160 and newer) and internet for the AI.
+
+## Set-up
+- AI key: press , on the board, choose a provider, paste the key, press Use. It is kept only in the browser.
+- OpenCode (no key): `npm i -g @opencode/cli`, then in an empty folder `opencode serve --port 4096 --cors <this site's address>`, and paste the server password it prints into the settings.
+- Free voice and YouTube captions: one local helper. Install uv, then `uv run <this site's address>/unfold-helper.py --allow <this site's address>`. The settings can copy these steps as a prompt for your own AI agent.
+
+## Privacy
+- Boards, keys and history stay in the browser.
+- Sent only when you use them: your words and box labels to the AI provider you choose; sentences to Microsoft, ElevenLabs or Deepgram to be spoken; a video address to YouTube for Creases.
+- Speech is recognised on your computer where the browser can; where it cannot, the browser's maker (such as Google or Microsoft) recognises it.
+- Contact page notes are stored by the site; testimonials are shown publicly with the name given.
+- The site keeps anonymous usage counts, never board text, speech or keys.
+
+## Not built yet
+- AI coding agents (Claude Code, Codex, OpenCode, Antigravity) drawing on your board by themselves. No date.
+
+## Made by
+Siddharth Reddy: https://siddharth-reddy.cv, updates on https://x.com/siddreddy007

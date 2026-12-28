@@ -1,8 +1,12 @@
+<img src="public/share.jpg" alt="Unfold: a whiteboard you talk to. It draws, then explains." width="100%">
+
 # Unfold
 
-Say it and watch it unfold.
+[![MIT licence](https://img.shields.io/badge/licence-MIT-2d58cc)](LICENSE)
 
-A whiteboard for desktop browsers. Draw with a mouse and keyboard, with your hand in front of a webcam, or by saying what you want. Boards stay in your browser. No account, no backend, no tracking.
+A free, open source whiteboard for desktop browsers. Say what you want and it draws the diagram, then explains it out loud. You can also draw with a mouse and keyboard, or with your hand in front of a webcam.
+
+Boards, keys and history stay in your browser. No account. The only server parts are the contact page and anonymous usage counts (see [Privacy](#privacy)).
 
 ## What it does
 
@@ -74,7 +78,7 @@ Voice diagrams, Explain and Creases need the internet and one of:
 Drawing and saving happen in your browser. Other things leave it only when you use these:
 
 - **AI features:** your words, the labels on the board and, for Creases, part of a video's captions go to the AI provider you choose.
-- **Speech:** recognised on your computer where the browser supports it. Online recognition is used only if you allow it, and then your voice goes to Google or Microsoft.
+- **Speech:** recognised on your computer where the browser supports it. Where the browser cannot, online recognition is used, and your voice goes to the browser's maker, such as Google or Microsoft.
 - **Voice:** caption sentences are sent to be spoken: to Microsoft through the voice helper, or to ElevenLabs or Deepgram if you choose one.
 - **Creases:** the video is looked up on YouTube.
 - **Contact page:** a note you send is stored in the site's database. A testimonial is shown publicly with the name you give.
@@ -100,6 +104,18 @@ The voice server has no login, and its origin check does not stop clients that a
 
 The captions helper works the same way, with `VITE_TRANSCRIPT_URL`.
 
+### The site's server routes
+
+`api/` holds three small Vercel functions: contact notes (MongoDB), testimonials and counts (Upstash Redis). Set `DB_URL`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. `ADMIN_SECRET` or `MY_IPS` keeps your own visits out of the counts. Without them the whiteboard works as usual; only the contact page and counts do not.
+
+## Built with
+
+Vite, React, TypeScript, plain CSS and canvas 2D. Hand tracking by [MediaPipe](https://developers.google.com/mediapipe), faces by [Winkfold](https://winkfold.akoder.xyz).
+
+## Contributing
+
+Issues and pull requests are welcome. Run the tests below before opening one.
+
 ## Tests
 
 ```sh
@@ -117,4 +133,6 @@ The end-to-end tests need Chrome and Edge installed, and `npx playwright install
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Use it, change it and share it; keep the copyright notice.
+
+Made by [Siddharth Reddy](https://siddharth-reddy.cv). Updates on [X](https://x.com/siddreddy007).

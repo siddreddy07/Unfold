@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
+  "description": "A whiteboard you talk to. It draws, then explains.",
+  "author": "Siddharth Reddy (https://siddharth-reddy.cv)",
+  "repository": { "type": "git", "url": "git+https://github.com/siddreddy07/Unfold.git" },
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-wasm.mjs",
