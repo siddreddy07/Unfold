@@ -218,9 +218,9 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 .notch:not([data-state='idle']) .notch-log { opacity: 0; pointer-events: none; }
 .bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }
 
-.logo { display: flex; align-items: center; gap: 7px; margin: 0 6px 0 2px; color: var(--ink); pointer-events: auto; }
+.logo { display: flex; align-items: center; gap: 7px; margin: 0 6px 0 2px; color: var(--ink); pointer-events: auto; text-decoration: none; border-radius: 8px; }
 .logo img { display: block; }
-.logo b { font: 400 19px/1 'Gloria Hallelujah', cursive; }
+.logo b { font: 800 19px/1 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.02em; }
 @media (max-width: 900px) { .logo b { display: none; } }
 
 /* Brand blue marks the few things that act. */
@@ -605,3 +605,8 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 /* A download with no known length: a small turning ring. */
 .notch-wait { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border-radius: 50%; border: 2px solid var(--hair); border-top-color: var(--brand-lit); animation: turn 900ms linear infinite; }
 @media (prefers-reduced-motion: reduce) { .notch-wait { animation: none; } }
+
+.voice-setup .primary.prompt { align-self: stretch; }
+
+/* A switch the person cannot change. */
+.voice-setup .switch:has(input:disabled) { opacity: 0.45; cursor: default; }

@@ -325,10 +325,10 @@ function TopBar({ onLibrary, onTeachers, onData, onHelp, onExport, onClear, rule
   const name = session.board?.name ?? '';
   return (
     <header className="top">
-      <span className="logo" title="Unfold">
+      <a className="logo" href={import.meta.env.BASE_URL} title="Unfold home" aria-label="Unfold home">
         <img src="mark.svg" width="22" height="21" alt="" />
         <b>Unfold</b>
-      </span>
+      </a>
       <button className="bar-btn brand" onClick={onLibrary} aria-label="Boards"><Icon name="boards" size={18} /><Tip name="Boards" keys="Ctrl O" /></button>
       {renaming ? (
         <input className="title-input" autoFocus onFocus={(e) => e.target.select()} defaultValue={name} maxLength={80} aria-label="Board name"

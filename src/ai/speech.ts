@@ -22,17 +22,24 @@ export type Mode = 'device' | 'online' | 'downloading' | 'none';
 let installing: Promise<boolean> = Promise.resolve(false);
 export const installed = () => installing;
 
-/** Where speech would be recognised. Audio only leaves the machine if the user allowed it. */
-export async function speechMode(lang: string, allowOnline: boolean): Promise<Mode> {
+/** A download that ended without a model: the browser's online service is used instead. */
+let failed = false;
+
+/**
+ * Where speech would be recognised: on this computer whenever the browser can (fetching its model
+ * first if need be), and by the browser's own online service where it cannot.
+ */
+export async function speechMode(lang: string): Promise<Mode> {
   const R = Impl();
   if (!R) return 'none';
   const state = await R.available?.({ langs: [lang], processLocally: true }).catch(() => 'unavailable' as const);
   if (state === 'available') return 'device';
-  if (state === 'downloadable' || state === 'downloading') {
+  if ((state === 'downloadable' || state === 'downloading') && !failed) {
     installing = R.install?.({ langs: [lang], processLocally: true }).catch(() => false) ?? Promise.resolve(false);
-    if (!allowOnline) return 'downloading';
+    void installing.then((ready) => { failed = !ready; });
+    return 'downloading';
   }
-  return allowOnline ? 'online' : 'none';
+  return 'online';
 }
 
 // Words a general recogniser tends to miss.

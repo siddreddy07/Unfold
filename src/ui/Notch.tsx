@@ -10,7 +10,6 @@ import { report } from '../ai/trace';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
 import { isLinear, type Box } from '../shapes/types';
-import { getSetting } from '../storage/db';
 import type { Session } from '../storage/session';
 import { VoiceHistory } from './History';
 import { Icon, Ring, Tip } from './Icons';
@@ -217,7 +216,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       // The microphone must not hear the lesson.
       narrator.pause();
       void (async () => {
-        const [c, online] = await Promise.all([loadConfig(), getSetting('speechOnline', false)]);
+        const c = await loadConfig();
         const lang = 'en-US';
         const id = c.provider, block = c.blocks[id];
         // Everything that can be known to fail is said now, before any talking.
@@ -233,7 +232,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           return no(block.why === 'limit' ? `${PROVIDERS[id].name} limit reached. Ready in ${wait(block.until)}.` : `${block.why}. Check it in settings.`, [...switches, settings]);
         }
         step = 'starting speech recognition';
-        const mode = await speechMode(lang, online);
+        const mode = await speechMode(lang);
         if (!held) return;
         if (mode === 'downloading') {
           held = false;

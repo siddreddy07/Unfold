@@ -117,6 +117,14 @@ export function stream(ask: Ask): Promise<Usage> {
 /** How long to wait with nothing arriving. OpenCode sends its whole reply in one piece, and free models can be slow. */
 export const patienceFor = (id: ProviderId) => (id === 'opencode' ? 180_000 : 20_000);
 
+/** Setting OpenCode up for a site: nothing from the code is needed, so anyone using the web can do it. */
+export function opencodeSetup(origin: string) {
+  const install = 'npm i -g @opencode/cli';
+  const serve = `opencode serve --port 4096 --cors ${origin}`;
+  const prompt = `Set up OpenCode on this computer for the Unfold whiteboard. 1) If OpenCode is not installed, run: ${install} (it needs Node.js).  2) Make an empty folder, and in it start the server and leave it running: ${serve}  3) It prints "server password". Show me that password, so I can paste it into Unfold's settings.`;
+  return { install, serve, prompt };
+}
+
 /** One call to the OpenCode server on this computer. Its password is the "key". */
 async function local(path: string, password: string, init: RequestInit = {}): Promise<any> {
   const res = await fetch(PROVIDERS.opencode.base + path, {

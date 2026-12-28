@@ -1,6 +1,6 @@
+import { report } from '../ai/trace';
 import { useEffect, useState } from 'react';
-import { checkKey, IDS, loadConfig, PROVIDERS, saveConfig, usableKey, withTyped, type AiConfig, type ProviderId } from '../ai/providers';
-import { getSetting, setSetting } from '../storage/db';
+import { checkKey, IDS, loadConfig, PROVIDERS, saveConfig, usableKey, withTyped, type AiConfig, type ProviderId, opencodeSetup } from '../ai/providers';
 import { Icon, ProviderMark } from './Icons';
 import { Dialog } from './Panels';
 import { VoicePanel } from './VoicePanel';
@@ -17,6 +17,16 @@ function Command({ text }: { text: string }) {
   );
 }
 
+/** The easy way: the person's own AI agent does the set-up. */
+function CopyPrompt({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="primary prompt" onClick={() => void navigator.clipboard.writeText(text)
+      .then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })
+      .catch((error) => report('App', 'copying a setup command', error))}>{copied ? 'Copied. Paste it to your AI' : 'Copy prompt for your AI'}</button>
+  );
+}
+
 const TABS = { ai: 'AI provider', voice: 'Explanation voice' };
 export type Tab = keyof typeof TABS;
 
@@ -25,14 +35,12 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
   const [config, setConfig] = useState<AiConfig>();
   /** As last saved: the provider in use is not always the one being looked at. */
   const [saved, setSaved] = useState<AiConfig>();
-  const [online, setOnline] = useState(false);
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     void loadConfig().then((c) => { setConfig(c); setSaved(c); });
-    void getSetting('speechOnline', false).then(setOnline);
   }, []);
   if (!config || !saved) return null;
 
@@ -83,7 +91,7 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
         {/* What leaves this computer, drawn the way the app draws. It follows the choices below. */}
         <ol className="route" aria-label="Where your words go">
           <li><b>Your voice</b><small>while you hold the key</small></li>
-          <li data-out={online || undefined}><b>Speech to text</b><small>{online ? 'here, or your browser maker' : 'on this computer'}</small></li>
+          <li><b>Speech to text</b><small>here, or your browser maker</small></li>
           <li data-out><ProviderMark name={p.name} size={18} /><b>{p.name}</b><small>words and labels, no audio</small></li>
           <li><b>Your sketch</b><small>drawn here</small></li>
         </ol>
@@ -106,9 +114,12 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
           <div className="detail" key={id}>
             <p className="note">{p.note}</p>
             {local && (
+              <CopyPrompt text={opencodeSetup(location.origin).prompt} />
+            )}
+            {local && (
               <ol className="steps">
-                <li>Install it once<Command text="npm i -g @opencode/cli" /></li>
-                <li>In an empty folder, run this and leave it open<Command text={`opencode serve --port 4096 --cors ${location.origin}`} /></li>
+                <li>Install it once<Command text={opencodeSetup(location.origin).install} /></li>
+                <li>In an empty folder, run this and leave it open<Command text={opencodeSetup(location.origin).serve} /></li>
                 <li>Paste the server password it prints below</li>
               </ol>
             )}
@@ -131,8 +142,8 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
 
         <div className="hearing">
           <label className="switch">
-            <input type="checkbox" checked={online} onChange={(e) => { setOnline(e.target.checked); void setSetting('speechOnline', e.target.checked); }} />
-            <span>Allow online speech recognition<small>For computers with no speech model. Your voice then goes to Google or Microsoft.</small></span>
+            <input type="checkbox" checked disabled readOnly />
+            <span>Online speech recognition<small>Always on for computers with no speech model. Your voice then goes to Google or Microsoft.</small></span>
           </label>
         </div>
 
