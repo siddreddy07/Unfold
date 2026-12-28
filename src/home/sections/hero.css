@@ -26,7 +26,7 @@
 
 @media (max-width: 640px) {
   .h .h-intro h1 { font-size: clamp(25px, 7.2vw, 40px); }
-  .h-actions { width: 100%; flex-wrap: nowrap; margin-top: 16px; gap: 8px; }
+  .h-actions { width: 100%; margin-top: 16px; gap: 8px; }
   .h-go, .h-hold { flex: 1; justify-content: center; white-space: nowrap; font-size: 15px; }
   .h-go { padding: 0 12px; gap: 8px; }
   .h-hold { padding: 0 12px 0 8px; gap: 8px; }

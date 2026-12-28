@@ -61,7 +61,7 @@ export async function limited(request: Request, what: string, most: number, seco
 }
 
 /** Every count there is. Anything else sent in is ignored, so nobody can fill the database with names. */
-const EVENT = /^(open:(home|canvas|docs|contact|soon)|drawing|boxes|explain|voice:(edge|elevenlabs|deepgram)|provider:(groq|gemini|openrouter|openai|claude|anthropic|opencode)|camera|export:(png|svg|json)|board|crease|note:(feature|testimonial|help)|failed:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60})$/;
+const EVENT = /^(open:(home|canvas|docs|contact|soon)|drawing|boxes|explain|voice:(edge|elevenlabs|deepgram)|provider:(groq|gemini|openrouter|openai|claude|anthropic|opencode)|camera|export:(png|svg|json)|board|crease|video|note:(feature|testimonial|help)|failed:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60})$/;
 
 export async function tally(events: unknown, visitor?: string, country?: string | null) {
   const good = (Array.isArray(events) ? events.slice(0, 8) : [])

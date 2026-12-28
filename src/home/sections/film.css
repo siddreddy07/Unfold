@@ -1,0 +1,44 @@
+/* The button: drawn on the board by hand, as Unfold itself would. No box. */
+.film-root { display: flex; justify-content: center; flex-basis: 100%; margin-top: 2px; }
+.film-button { pointer-events: auto; display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 2px 10px; cursor: pointer; color: #fff; white-space: nowrap; font-family: 'Patrick Hand', cursive; font-size: 27px; line-height: 1.2; text-shadow: 0 2px 12px rgb(3 4 12 / 0.8); transition: scale 140ms; }
+.film-button:active { scale: 0.97; }
+.film-mini { flex: none; width: 56px; height: 56px; overflow: visible; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.film-words { position: relative; }
+.film-words svg { position: absolute; left: 0; right: 0; bottom: -7px; width: 100%; height: 10px; overflow: visible; fill: none; stroke: #9db6ff; stroke-width: 2.6; stroke-linecap: round; }
+.film-button[data-away] .film-mini { visibility: hidden; }
+.film-mini { transform-origin: 50% 50%; }
+.film-mini { transition: rotate 350ms cubic-bezier(0.23, 1, 0.32, 1), scale 350ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) {
+  .film-button:hover .film-mini { rotate: -8deg; scale: 1.1; }
+}
+@media (max-width: 560px) { .film-button { font-size: 23px; gap: 10px; } .film-mini { width: 48px; height: 48px; } }
+
+/* Drawn by hand as the page arrives. The dashes are dropped once drawn, so GSAP can draw the ring again. */
+/* Not on a phone: drawing a line needs the script thread, which is busy just then, so it would stutter. */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .film-ink { animation: film-ink 800ms cubic-bezier(0.77, 0, 0.175, 1) 500ms backwards; }
+  .film-play { animation-delay: 800ms; }
+  .film-words .film-ink { animation-delay: 1100ms; }
+}
+@keyframes film-ink { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+
+/* The room the screen unfolds in. */
+.film { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; background: transparent; color: var(--ink); pointer-events: auto; }
+.film::backdrop { background: transparent; }
+html:has(.film[open]) { overflow: hidden; }
+.film-veil { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 48%, #1c3aa6 0%, #0a1346 48%, #02030a 100%); }
+.film-room { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 3svh, 32px); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.film-screen { position: relative; flex: none; width: min(1100px, 94vw, (100svh - 190px) * 16 / 9); aspect-ratio: 16 / 9; will-change: transform; }
+.film-board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.5)); }
+.film-picture { position: absolute; inset: 8px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #02030a; }
+.film-picture video { width: 100%; height: 100%; object-fit: contain; }
+.film-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #dbe6ff; stroke-width: 2; pointer-events: none; filter: drop-shadow(0 0 10px #4f7dff); }
+.film .film-say { margin: 0; font-size: clamp(22px, min(4.4vw, 6svh), 52px); font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; font-weight: 800; font-stretch: 84%; letter-spacing: -0.035em; line-height: 1.25; color: #fff; }
+.film-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid transparent; border-radius: 50%; cursor: pointer; color: #fff; background: rgb(12 18 58 / 0.85); box-shadow: inset 0 0 0 1px rgb(160 185 255 / 0.35); }
+.film-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* A phone held upright: the screen takes the width. A short screen: the line gives up its room. */
+@media (max-height: 520px) { .film-screen { width: min(1100px, 86vw, (100svh - 32px) * 16 / 9); } .film .film-say { display: none; } }
+
+/* The first screen is one screen: on a short, wide one the button joins the row, so the laptop keeps its height. */
+@media (max-height: 760px) and (min-width: 900px) { .film-root { flex-basis: auto; margin: 0 0 0 8px; } .film-button { min-height: 52px; font-size: 22px; } .film-mini { width: 44px; height: 44px; } }
+@media (max-width: 560px) { .film-root { margin-top: 0; } }

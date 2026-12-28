@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CANVAS } from '../common';
+import { Film } from './Film';
 import { Laptop } from './Laptop';
 import './hero.css';
 
@@ -36,6 +37,7 @@ export function Hero() {
             onContextMenu={(e) => e.preventDefault()}>
             <kbd>`</kbd>{held ? 'Let go to draw' : 'Hold to try it'}
           </button>
+          <Film />
         </div>
       </div>
       <Laptop held={held} />
