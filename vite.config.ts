@@ -70,7 +70,7 @@ function offline(): Plugin {
       // Only the module build of the vision runtime is used. The camera's large files are not fetched up front:
       // they come when the camera is first turned on (src/camera/files.ts).
       const files = walk(out).map((p) => relative(out, p).replaceAll('\\', '/'))
-        .filter((f) => f !== 'sw.js' && !/vision_wasm_internal\.|vision_wasm_module_internal\.wasm$|\.task$|^share\.jpg$|^robots\.txt$|^sitemap\.xml$|^siddharth\.png$|^assets\/Admin-/.test(f));
+        .filter((f) => f !== 'sw.js' && !/vision_wasm_internal\.|vision_wasm_module_internal\.wasm$|\.task$|^share\.jpg$|^robots\.txt$|^sitemap\.xml$|^siddharth\.png$|^assets\/Admin-|^flags\//.test(f));
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(out, f)));
       const version = hash.digest('hex').slice(0, 12);

@@ -1,8 +1,9 @@
-/* The launch page's globe, without its flags: a beam of light on each country and its name above it,
-   worked out each frame from the angles the globe is drawn with. */
+/* The launch page's globe: a beam of light on each country and its flag above it, worked out each frame from the angles the globe is drawn with. */
 import { useEffect, useRef } from 'react';
 import createGlobe from 'cobe';
 import { report } from '../ai/trace';
+
+export const Flag = ({ code }: { code: string }) => <img className="adm-flag" src={`${import.meta.env.BASE_URL}flags/${code.toLowerCase()}.svg`} alt="" width="20" height="15" />;
 
 export interface Spot { code: string; name: string; n: number; at: [number, number]; active: boolean }
 
@@ -47,7 +48,7 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
         pen.clearRect(0, 0, width, width);
         const most = Math.max(1, ...now.current.spots.map((m) => m.n));
         const taken: [number, number, number, number][] = [];
-        // The chosen one first, then the busiest: they get the room for their names.
+        // The chosen one first, then the busiest: they get the room for their flags.
         [...now.current.spots].sort((a, b) => +b.active - +a.active || b.n - a.n).forEach((m, i) => {
           const [x, y, z] = project(m.at, s.phi, s.theta), label = names.current.get(m.code);
           const seen = Math.min(1, Math.max(0, (z - 0.08) / 0.22));
@@ -133,9 +134,9 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
         onPointerUp={end} onPointerCancel={end} />
       <canvas ref={beams} className="adm-beams" aria-hidden="true" />
       {spots.map((m) => (
-        <button type="button" key={m.code} className="adm-place" aria-pressed={m.active} onClick={() => onPick(m.code)}
+        <button type="button" key={m.code} className="adm-place" aria-pressed={m.active} aria-label={`${m.name}, ${m.n.toLocaleString('en-GB')}`} title={`${m.name} ${m.n.toLocaleString('en-GB')}`} onClick={() => onPick(m.code)}
           ref={(el) => { if (el) names.current.set(m.code, el); else names.current.delete(m.code); }}>
-          {m.name} <b>{m.n.toLocaleString('en-GB')}</b>
+          <Flag code={m.code} />
         </button>
       ))}
     </div>

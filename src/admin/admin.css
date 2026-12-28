@@ -117,8 +117,11 @@ html:has(.adm), body:has(.adm) { overflow: hidden; background: #050506; }
 .adm-sphere { opacity: 0; transition: opacity 900ms; cursor: grab; touch-action: pan-y; }
 .adm-sphere:active { cursor: grabbing; }
 .adm-beams { pointer-events: none; }
-.adm .adm-place { position: absolute; top: 0; left: 0; visibility: hidden; padding: 4px 10px; border-radius: 99px; background: rgb(8 9 14 / 0.82); box-shadow: inset 0 0 0 1px rgb(150 175 255 / 0.3); font-size: 11.5px; white-space: nowrap; }
-.adm .adm-place[aria-pressed='true'] { background: var(--ink); color: #08090b; }
+.adm .adm-place { position: absolute; top: 0; left: 0; display: grid; place-items: center; visibility: hidden; padding: 2px; border-radius: 5px; background: rgb(14 14 20 / 0.92); box-shadow: inset 0 0 0 1px rgb(150 175 255 / 0.45), 0 6px 14px -8px #000; }
+.adm-place::after { content: ''; position: absolute; inset: -6px; }
+.adm .adm-place[aria-pressed='true'] { z-index: 3; background: var(--ink); box-shadow: 0 0 0 1px #fff, 0 0 16px 2px rgb(111 141 255 / 0.9); }
+.adm-flag { display: block; width: 20px; height: 15px; object-fit: cover; border-radius: 2px; }
+.adm-where li span { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .adm-where { display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: center; gap: 8px; min-height: 0; max-height: 100%; align-self: center; height: 100%; }
 .adm-where h2 { font-size: 14px; font-weight: 400; color: var(--soft); }
 .adm-where h2 b { font: 800 56px/1 'Bricolage Grotesque Variable', sans-serif; color: var(--ink); }

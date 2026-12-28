@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import '@fontsource-variable/sora';
 import './admin.css';
-import { Globe } from './Globe';
+import { Flag, Globe } from './Globe';
 import places from './countries.json';
 import { report } from '../ai/trace';
 
@@ -303,7 +303,7 @@ function World({ countries }: { countries: Data['countries'] }) {
           <Scroll>
             <ol>{list.map(([code, n]) => (
               <li key={code}><button type="button" aria-pressed={code === picked} onClick={() => pick(code)}>
-                <span>{region.of(code) ?? code}</span><b>{show(n)}</b><i style={{ width: `${(n / most) * 100}%` }} />
+                <span><Flag code={code} />{region.of(code) ?? code}</span><b>{show(n)}</b><i style={{ width: `${(n / most) * 100}%` }} />
               </button></li>
             ))}</ol>
           </Scroll>
