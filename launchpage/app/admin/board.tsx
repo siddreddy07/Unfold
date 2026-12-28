@@ -24,11 +24,11 @@ import {
   LayoutGroup,
   motion,
   MotionConfig,
-  useReducedMotion,
 } from "motion/react"
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -46,7 +46,7 @@ import {
 import type { Dashboard } from "@/lib/admin/data"
 import type { Event } from "@/lib/events"
 import { signOut } from "./actions"
-import { calm, EASE, Num, useDraw, useSeats } from "./moves"
+import { calm, EASE, Num, settle, settled, useDraw, useSeats } from "./moves"
 
 const ZONE = "Asia/Kolkata"
 const when = new Intl.DateTimeFormat("en-GB", {
@@ -63,11 +63,6 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 })
 const many = (n: number, one: string, more = `${one}s`) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`
-
-const ARRIVE = {
-  away: { opacity: 0, y: 14 },
-  here: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
-}
 
 /* What each thing in the live feed says, and its icon. */
 const DID: Record<Event, [string, LucideIcon]> = {
@@ -257,11 +252,7 @@ function Path({ data }: { data: Dashboard }) {
   const river = `M0 ${50 - half[0]}L${edge(-1, all)}L1000 ${50 - half[last]}V${50 + half[last]}L${edge(1, [...all].reverse())}L0 ${50 + half[0]}Z`
 
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel"
-      aria-labelledby="ad-path"
-    >
+    <motion.section className="ad-panel" aria-labelledby="ad-path">
       <div className="ad-head">
         <h2 id="ad-path">Visit to seat</h2>
         <p>
@@ -325,13 +316,9 @@ function Days({ data }: { data: Dashboard }) {
   const most = Math.max(...values)
   /* A round number above the tallest day. */
   const top = Math.max(4, Math.ceil(most / 4) * 4)
-  const still = useReducedMotion()
+  const still = settled()
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel ad-w8"
-      aria-labelledby="ad-days"
-    >
+    <motion.section className="ad-panel ad-w8" aria-labelledby="ad-days">
       <div className="ad-head">
         <h2 id="ad-days">Last 30 days</h2>
         <div className="ad-picks" role="group" aria-label="What to show">
@@ -369,7 +356,12 @@ function Days({ data }: { data: Dashboard }) {
               aria-label={`${d.label}: ${many(d[key], one)}`}
             >
               <motion.i
-                style={{ height: d[key] ? `${Math.max(3, (d[key] / top) * 100)}%` : "0%", originY: 1 }}
+                style={{
+                  height: d[key]
+                    ? `${Math.max(3, (d[key] / top) * 100)}%`
+                    : "0%",
+                  originY: 1,
+                }}
                 initial={still ? false : { scaleY: 0 }}
                 animate={{ scaleY: 1 }}
                 transition={{ delay: i * 0.012, duration: 0.55, ease: EASE }}
@@ -391,13 +383,9 @@ function Hours({ data }: { data: Dashboard }) {
   const top = Math.max(1, ...data.hours)
   const best = data.hours.indexOf(Math.max(...data.hours))
   const at = (h: number) => `${String(h).padStart(2, "0")}:00`
-  const still = useReducedMotion()
+  const still = settled()
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel ad-w4"
-      aria-labelledby="ad-hours"
-    >
+    <motion.section className="ad-panel ad-w4" aria-labelledby="ad-hours">
       <div className="ad-head">
         <h2 id="ad-hours">Time of day</h2>
         <p>
@@ -416,7 +404,10 @@ function Hours({ data }: { data: Dashboard }) {
               aria-label={`${at(h)}: ${many(n, "visit")}`}
             >
               <motion.i
-                style={{ height: n ? `${Math.max(3, (n / top) * 100)}%` : "0%", originY: 1 }}
+                style={{
+                  height: n ? `${Math.max(3, (n / top) * 100)}%` : "0%",
+                  originY: 1,
+                }}
                 initial={still ? false : { scaleY: 0 }}
                 animate={{ scaleY: 1 }}
                 transition={{ delay: h * 0.015, duration: 0.55, ease: EASE }}
@@ -442,7 +433,7 @@ function Rows({
   none: string
 }) {
   const top = Math.max(1, ...rows.map((r) => r.n))
-  const still = useReducedMotion()
+  const still = settled()
   if (!rows.length) return <p className="ad-none">{none}</p>
   return (
     <ul className="ad-rows">
@@ -500,11 +491,7 @@ function Top({ data }: { data: Dashboard }) {
     },
   ]
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel ad-board"
-      aria-labelledby="ad-count"
-    >
+    <motion.section className="ad-panel ad-board" aria-labelledby="ad-count">
       <div className="ad-hero">
         <div className="ad-count">
           <h1 id="ad-count">
@@ -542,7 +529,6 @@ function Feed({ data, className }: { data: Dashboard; className: string }) {
   const fade = useFade()
   return (
     <motion.section
-      variants={ARRIVE}
       className={`ad-panel ad-tall ${className}`}
       aria-labelledby="ad-now"
     >
@@ -558,7 +544,7 @@ function Feed({ data, className }: { data: Dashboard; className: string }) {
               <motion.li
                 key={`${r.at}-${r.event}-${r.country}`}
                 layout="position"
-                initial={{ opacity: 0, x: -10 }}
+                initial={settled() ? false : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: Math.min(i, 8) * 0.04, ease: EASE }}
                 data-joined={r.event === "joined" || undefined}
@@ -622,8 +608,12 @@ function Places({ data }: { data: Dashboard }) {
     const ul = list.current
     const row = ul?.querySelector<HTMLElement>(`[data-code="${code}"]`)
     if (!ul || !row || !matchMedia("(min-width: 1101px)").matches) return
-    const away = row.getBoundingClientRect().top - ul.getBoundingClientRect().top
-    ul.scrollTo({ top: ul.scrollTop + away - (ul.clientHeight - row.offsetHeight) / 2, behavior: calm() ? "auto" : "smooth" })
+    const away =
+      row.getBoundingClientRect().top - ul.getBoundingClientRect().top
+    ul.scrollTo({
+      top: ul.scrollTop + away - (ul.clientHeight - row.offsetHeight) / 2,
+      behavior: calm() ? "auto" : "smooth",
+    })
   }
   const faded = useCallback(
     (el: HTMLUListElement | null) => {
@@ -636,11 +626,7 @@ function Places({ data }: { data: Dashboard }) {
   const focus = data.countries.find((c) => c.code === at)?.spot ?? null
 
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel ad-places"
-      aria-labelledby="ad-where"
-    >
+    <motion.section className="ad-panel ad-places" aria-labelledby="ad-where">
       <div className="ad-globe">
         <Globe markers={markers} focus={focus} onPick={pickOnGlobe} />
       </div>
@@ -765,11 +751,7 @@ function List({ data }: { data: Dashboard }) {
     (_, i) => last + 1 + i
   )
   return (
-    <motion.section
-      variants={ARRIVE}
-      className="ad-panel ad-full"
-      aria-labelledby="ad-list"
-    >
+    <motion.section className="ad-panel ad-full" aria-labelledby="ad-list">
       <div className="ad-head">
         <h2 id="ad-list">
           {many(data.joined, "person", "people")} on the list
@@ -822,7 +804,7 @@ function List({ data }: { data: Dashboard }) {
             {shown.map((p, i) => (
               <motion.tr
                 key={p.seat}
-                initial={{ opacity: 0 }}
+                initial={settled() ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: Math.min(i, 14) * 0.025, ease: EASE }}
               >
@@ -836,11 +818,11 @@ function List({ data }: { data: Dashboard }) {
                 </td>
                 <th scope="row">
                   <span className="ad-who">
-                      <span className="ad-who-flag" title={p.country}>
-                        <Flag code={p.code} />
-                      </span>
-                      <Email address={p.email} />
+                    <span className="ad-who-flag" title={p.country}>
+                      <Flag code={p.code} />
                     </span>
+                    <Email address={p.email} />
+                  </span>
                 </th>
                 <td
                   data-tip={
@@ -899,8 +881,12 @@ type View = (typeof VIEWS)[number][0]
 
 /* The view is kept in the address, so a reload stays where you were. */
 const onHash = (f: () => void) => {
-  addEventListener("hashchange", f)
-  return () => removeEventListener("hashchange", f)
+  const changed = () => {
+    settle()
+    f()
+  }
+  addEventListener("hashchange", changed)
+  return () => removeEventListener("hashchange", changed)
 }
 const hashView = () =>
   VIEWS.find(([id]) => `#${id}` === location.hash)?.[0] ?? "overview"
@@ -947,6 +933,13 @@ function Notch({
         <Wordmark folded={mark.folded || busy} />
       </a>
       <nav aria-label="Views">
+        {view && (
+          <i
+            style={{
+              translate: `${VIEWS.findIndex(([id]) => id === view) * 100}% 0`,
+            }}
+          />
+        )}
         {VIEWS.map(([id, name]) => (
           <motion.a
             key={id}
@@ -954,12 +947,6 @@ function Notch({
             aria-current={id === view ? "page" : undefined}
             whileTap={{ scale: 0.94 }}
           >
-            {id === view && (
-              <motion.i
-                layoutId="ad-tab"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              />
-            )}
             <span>{name}</span>
           </motion.a>
         ))}
@@ -1022,7 +1009,10 @@ function Notch({
 export function Board({ initial }: { initial: Dashboard }) {
   const [data, setData] = useState(initial)
   const view = useSyncExternalStore(onHash, hashView, () => null)
-  useEffect(() => {
+  const [been, setBeen] = useState<View[]>([])
+  if (view && !been.includes(view)) setBeen([...been, view])
+  /* Before the new view is painted, so it never appears part way down and then jumps. */
+  useLayoutEffect(() => {
     scrollTo(0, 0)
   }, [view])
 
@@ -1032,30 +1022,21 @@ export function Board({ initial }: { initial: Dashboard }) {
         <div className="ad">
           <Tip />
           <Notch data={data} view={view} onData={setData} />
-          <AnimatePresence mode="wait">
-            {view && <motion.main
-              key={view}
-              initial="away"
-              animate="here"
-              exit={{ opacity: 0, transition: { duration: 0.14 } }}
-              variants={{
-                away: {},
-                here: { transition: { staggerChildren: 0.06 } },
-              }}
-            >
-              <LayoutGroup id={view}>
-                {view === "overview" && (
+          {/* A tab once opened is kept and only shown or hidden: switching builds nothing again. */}
+          {been.map((id) => (
+            <main key={id} hidden={id !== view}>
+              <LayoutGroup id={id}>
+                {id === "overview" && (
                   <>
                     <Top data={data} />
                     <Days data={data} />
                     <Feed data={data} className="ad-w4" />
                   </>
                 )}
-                {view === "audience" && (
+                {id === "audience" && (
                   <>
                     <Places data={data} />
                     <motion.section
-                      variants={ARRIVE}
                       className="ad-panel ad-w4"
                       aria-labelledby="ad-from"
                     >
@@ -1068,7 +1049,6 @@ export function Board({ initial }: { initial: Dashboard }) {
                       />
                     </motion.section>
                     <motion.section
-                      variants={ARRIVE}
                       className="ad-panel ad-w4"
                       aria-labelledby="ad-on"
                     >
@@ -1080,11 +1060,10 @@ export function Board({ initial }: { initial: Dashboard }) {
                     <Hours data={data} />
                   </>
                 )}
-                {view === "actions" && (
+                {id === "actions" && (
                   <>
                     <Path data={data} />
                     <motion.section
-                      variants={ARRIVE}
                       className="ad-panel ad-w8"
                       aria-labelledby="ad-clicked"
                     >
@@ -1104,10 +1083,10 @@ export function Board({ initial }: { initial: Dashboard }) {
                     <Feed data={data} className="ad-w4" />
                   </>
                 )}
-                {view === "waitlist" && <List data={data} />}
+                {id === "waitlist" && <List data={data} />}
               </LayoutGroup>
-            </motion.main>}
-          </AnimatePresence>
+            </main>
+          ))}
           <p className="ad-note">
             Only visitors to the live site are counted, never you.
           </p>

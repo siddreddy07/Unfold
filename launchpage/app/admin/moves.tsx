@@ -10,6 +10,12 @@ gsap.registerPlugin(useGSAP)
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 export const EASE = [0.23, 1, 0.32, 1] as const
 
+/* The entrances play once, when the dashboard opens. After a change of tab everything is simply there:
+   replaying them is what made switching stutter. */
+let moved = false
+export const settle = () => void (moved = true)
+export const settled = () => moved || calm()
+
 /* A number that runs up to itself, and from the old one to the new after a reload. */
 export function Num({
   value,
@@ -24,7 +30,9 @@ export function Num({
     `${Math.round(n).toLocaleString("en-US")}${suffix}`
   useGSAP(
     () => {
-      if (calm()) return
+      /* A new figure after a reload still runs up to itself. */
+      if (calm() || (moved && !shown.current))
+        return void (shown.current = value)
       const at = { n: shown.current }
       el.current!.textContent = text(at.n)
       gsap.to(at, {
@@ -44,7 +52,7 @@ export function Num({
 export function useDraw<T extends Element>(delay = 0) {
   const ref = useRef<T>(null)
   useGSAP(() => {
-    if (!calm())
+    if (!settled())
       gsap.fromTo(
         ref.current,
         { clipPath: "inset(-20% 100% -20% 0%)" },
@@ -66,7 +74,10 @@ export function useSeats(across: [string, number][]) {
   const { contextSafe } = useGSAP(
     () => {
       /* On a phone the seats are simply there: moving six hundred of them stutters. */
-      if (calm() || matchMedia("(pointer: coarse), (max-width: 900px)").matches)
+      if (
+        settled() ||
+        matchMedia("(pointer: coarse), (max-width: 900px)").matches
+      )
         return
       for (const [block, columns] of across) {
         const cells = gsap.utils.toArray<HTMLElement>(`${block} .ad-seat`)

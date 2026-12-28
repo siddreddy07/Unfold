@@ -21,7 +21,8 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
 .ad-notch nav a { width: 104px; height: 36px; font-size: 13.5px; font-weight: 600; color: var(--soft); transition: color 200ms; }
 .ad-notch nav a[aria-current] { color: #08080a; }
 /* The white pill slides between the choices. */
-.ad-notch nav i, .ad-picks i { position: absolute; inset: 0; border-radius: 999px; background: #f3f4f7; }
+.ad-picks i { position: absolute; inset: 0; border-radius: 999px; background: #f3f4f7; }
+.ad-notch nav > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: #f3f4f7; transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 .ad-notch nav span, .ad-picks span { position: relative; }
 .ad-acts { display: flex; justify-content: flex-end; gap: 6px; }
 .ad-reload, .ad-out { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--lift); transition: background 200ms, scale 150ms; }
@@ -48,6 +49,13 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
 @keyframes ad-drop { from { translate: 0 -100%; } }
 @keyframes ad-rise { from { opacity: 0; translate: 0 16px; } }
 @keyframes ad-leaf { from { opacity: 0; transform: scaleX(0); } }
+
+/* A change of tab: one short fade, on the compositor. The scrollbar keeps its place, so nothing shifts. */
+html:has(.ad) { scrollbar-gutter: stable; }
+.ad main[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .ad main { animation: ad-view 240ms ease-out; } }
+@media (prefers-reduced-motion: reduce) { .ad-notch nav > i { transition: none; } }
+@keyframes ad-view { from { opacity: 0; translate: 0 6px; } }
 
 /* Twelve columns. */
 .ad main { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; width: min(1200px, 100% - 2 * var(--edge)); margin-inline: auto; padding-top: 88px; }
