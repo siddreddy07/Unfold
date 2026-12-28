@@ -13,6 +13,8 @@ export const FONTS: Record<FontId, { name: string; family: string; scale: number
 };
 export const DEFAULT_FONT: FontId = 'marker';
 export const LINE = 1.3;
+/** The handwriting fonts come in one weight, so bold is the letter drawn again with a wider edge. */
+export const BOLD = 0.05;
 export const TEXT_SIZE = 26;
 export const familyFor = (font: FontId = DEFAULT_FONT) => `"${FONTS[font].family}", "Segoe Print", cursive`;
 export const fontFor = (size: number, font: FontId = DEFAULT_FONT) => `400 ${size * FONTS[font].scale}px ${familyFor(font)}`;
@@ -35,6 +37,27 @@ export function labelBox(el: { x: number; y: number; w: number; h: number; text?
   const w = m.w + 14, h = m.h + 2;
   return { x: el.x + el.w / 2 - w / 2, y: el.y + el.h / 2 - h / 2, w, h };
 }
+
+/**
+ * An underline as a hand draws it: two quick passes that wander, lean a little and overshoot the ends.
+ * Seeded, so it is the same every time. An SVG path, which the canvas and the export both take.
+ */
+export function underlinePath(x0: number, x1: number, y: number, size: number, seed: number): string {
+  const rand = rng(seed), n = (v: number) => Math.round(v * 100) / 100;
+  return [0, 1].map((pass) => {
+    const from = x0 - rand() * size * 0.12 + pass * size * 0.08, to = x1 + rand() * size * 0.16 - pass * size * 0.14;
+    const steps = Math.max(3, Math.round((to - from) / (size * 0.7))), lean = (rand() - 0.7) * size * 0.1;
+    const points = Array.from({ length: steps + 1 }, (_, i) => {
+      const k = i / steps;
+      return [from + (to - from) * k, y + pass * size * 0.075 + lean * k + (rand() - 0.5) * size * 0.11];
+    });
+    // Curves through the midpoints, so it bends and never zigzags.
+    const bends = points.slice(1, -1).map(([px, py], i) => `Q${n(px)} ${n(py)} ${n((px + points[i + 2][0]) / 2)} ${n((py + points[i + 2][1]) / 2)}`).join('');
+    const last = points[points.length - 1];
+    return `M${n(points[0][0])} ${n(points[0][1])}${bends}L${n(last[0])} ${n(last[1])}`;
+  }).join('');
+}
+export const underlineWidth = (size: number) => Math.max(1, size * 0.052);
 
 export interface Glyph { ch: string; x: number; y: number; angle: number }
 // Joined and right-to-left scripts, and emoji, must stay whole; only Latin is loosened.

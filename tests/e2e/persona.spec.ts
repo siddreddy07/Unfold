@@ -10,6 +10,8 @@ const teacher = (id: string, name: string, style: 'bauhaus' | 'pixels') => ({
 
 /** The teachers dialog, opened from the top bar. */
 async function openCreases(page: import('@playwright/test').Page) {
+  // The app asks whether the helper on this computer is running. None is, in tests, so one stands in.
+  await page.route(/127\.0\.0\.1:505[01]\/health$/, (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { ok: true } }));
   await page.getByRole('button', { name: /^Creases/ }).click();
   await expect(page.getByRole('dialog', { name: 'Creases' })).toBeVisible();
 }
@@ -188,6 +190,7 @@ async function standIn(page: import('@playwright/test').Page, seconds: number, a
     const real = window.fetch;
     window.fetch = async (input, init) => {
       if (!String(input).startsWith('http://127.0.0.1:5051/')) return real(input, init);
+      if (String(input).endsWith('/health')) return Response.json({ ok: true });
       // Slow enough to be seen working.
       await new Promise((ok) => setTimeout(ok, 2500));
       await (window as unknown as { asked(id: string): Promise<void> }).asked(JSON.parse(init!.body as string).id);
@@ -392,7 +395,8 @@ test('a deleted transcript is fetched again from Read again, and the rules stay'
   await expect(form.getByRole('button', { name: 'Fetch transcript' })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(form).toHaveCount(0);
-  await expect(style).toContainText('72 words');
+  // The stand-in captions take 2.5 s on purpose, and Firefox late in a long run needs more than the rest.
+  await expect(style).toContainText('72 words', { timeout: 20_000 });
   expect(asked).toEqual(['dQw4w9WgXcQ']);
   await expect(page.getByRole('region', { name: 'Your rules for Maya' }).locator('li')).toHaveCount(1);
   await style.screenshot({ path: `${shots}/${info.project.name}-51-fetched.png` });

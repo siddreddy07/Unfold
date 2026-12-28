@@ -288,7 +288,7 @@ test('voice: everything that can go wrong says so', async ({ page, context }) =>
   // Retry sends the same words without speaking again.
   mode = 'ok';
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(label).toContainText('2 boxes in');
+  await expect(label).toContainText('2 boxes');
   expect(await t.els()).toHaveLength(3);
 
   for (const [next, message] of [['401', 'refused the API key'], ['402', 'no credit']]) {

@@ -9,6 +9,9 @@ export function serializeBoard(b: BoardRecord): string {
   return JSON.stringify({ type: 'handboard', schemaVersion, name, elements, view, sketch }, null, 1);
 }
 
+const marks = (raw: unknown): [number, number][] | undefined => (Array.isArray(raw)
+  ? raw.slice(0, 200).filter((r): r is [number, number] => Array.isArray(r) && r.length === 2 && r.every((n) => Number.isInteger(n) && n >= 0 && n <= 5000))
+  : undefined);
 const KINDS: Kind[] = ['rect', 'ellipse', 'diamond', 'line', 'arrow', 'free', 'text'];
 const num = (v: unknown, fallback: number, min = -1e7, max = 1e7) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
@@ -31,6 +34,7 @@ function readElement(raw: any): El | null {
     strokeWidth: num(raw.strokeWidth, 2, 0.5, 40), opacity: num(raw.opacity, 1, 0.05, 1),
     points, text: str(raw.text, 5000),
     fontSize: raw.fontSize === undefined ? undefined : num(raw.fontSize, 20, 6, 400),
+    bold: marks(raw.bold), underline: marks(raw.underline),
     start: str(raw.start, 64), end: str(raw.end, 64),
     font: Object.hasOwn(FONTS, raw.font) ? raw.font : undefined,
   };

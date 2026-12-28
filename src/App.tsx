@@ -1,3 +1,4 @@
+import { count } from './pulse';
 import { Cleared } from './ui/Cleared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CameraStatus } from './camera/camera';
@@ -22,7 +23,9 @@ import { Icon, Tip } from './ui/Icons';
 import { Library } from './ui/Library';
 import { YourData } from './ui/YourData';
 import { Notch } from './ui/Notch';
-import { EmptyHint, SnapChip, TextEditor } from './ui/Overlays';
+import { DEFAULT_FONT, familyFor, FONTS } from './canvas/text';
+import type { FontId } from './shapes/types';
+import { EmptyHint, SnapChip, TextBar, TextEditor } from './ui/Overlays';
 import { Help, StatusBar, StylePanel, ToolTray } from './ui/Panels';
 import { useStore } from './ui/hooks';
 
@@ -119,6 +122,7 @@ export function App() {
       } else if (!editor.elements.length) return say('Draw something first, then export it.');
       else if (kind === 'png') download(await toBlob(renderToCanvas(editor.elements, editor.sketch, theme.paper, 2)), `${name}.png`);
       else download(await svgBlob(editor.elements, editor.sketch, theme.paper), `${name}.svg`);
+      count(`export:${kind}`);
       say(`Exported ${name}.${kind === 'json' ? 'unfold.json' : kind}`);
     } catch (err) { say((err as Error).message); }
   }, [say]);
@@ -128,7 +132,7 @@ export function App() {
     const c = paper.current!;
     const input = (e: PointerEvent): Input => {
       const r = c.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top, pressure: e.pressure, pen: e.pointerType === 'pen', shift: e.shiftKey, alt: e.altKey, pan: e.button === 1 };
+      return { x: e.clientX - r.left, y: e.clientY - r.top, pressure: e.pressure, pen: e.pointerType === 'pen', shift: e.shiftKey, add: e.ctrlKey || e.metaKey, alt: e.altKey, pan: e.button === 1 };
     };
     let active: number | null = null;
     const down = (e: PointerEvent) => {
@@ -255,6 +259,7 @@ export function App() {
         <Explain editor={editor} session={session} />
         <EmptyHint editor={editor} />
         <TextEditor editor={editor} />
+        <TextBar editor={editor} />
         <SnapChip editor={editor} />
         <StylePanel editor={editor} />
         {camera && (
@@ -338,6 +343,14 @@ function TopBar({ onLibrary, onTeachers, onData, onHelp, onExport, onClear, rule
       <button className="bar-btn" aria-label="Undo" disabled={!editor.canUndo} onClick={() => editor.undo()}><Icon name="undo" size={18} /><Tip name="Undo" keys="Ctrl Z" /></button>
       <button className="bar-btn" aria-label="Redo" disabled={!editor.canRedo} onClick={() => editor.redo()}><Icon name="redo" size={18} /><Tip name="Redo" keys="Ctrl Shift Z" /></button>
       <button className="bar-btn" aria-label="Clear canvas" disabled={!editor.elements.length || editor.locked} onClick={onClear}><Icon name="trash" size={18} /><Tip name="Clear canvas" /></button>
+      <button className="bar-btn" popovertarget="board-font" aria-label="Board font"><Icon name="font" size={18} /><Tip name="Font for the whole board" /></button>
+      <div id="board-font" popover="auto" className="menu">
+        {(Object.keys(FONTS) as FontId[]).map((id) => (
+          <button key={id} aria-pressed={(editor.style.font ?? DEFAULT_FONT) === id} disabled={editor.locked} onClick={() => editor.setBoardFont(id)}>
+            <span style={{ fontFamily: familyFor(id) }}>Abc</span> {FONTS[id].name}
+          </button>
+        ))}
+      </div>
       <button className="bar-btn" popovertarget="settings" aria-label="Board"><Icon name="sliders" size={18} /><Tip name="Board settings" /></button>
       <div id="settings" ref={settings} popover="auto" className="menu">
         <label><input type="checkbox" checked={editor.sketch} onChange={() => editor.toggleSketch()} />Hand-drawn style</label>

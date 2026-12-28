@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 // One hand-made set: 24 grid, 1.7 stroke, currentColor. Lines lean slightly, like the board's own.
 const PATHS = {
+  font: 'M4 19l6-14h1.500l6 14M6.200 14h9.100M19 5v6M16 8h6',
+  timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9.500V13l2.500 1.500M9.500 2.500h5M12 2.500V5M18.500 6.500L20 5',
   hide: 'M3 3l18 18M10.5 6.1Q11.2 6 12 6c5 0 8 4 9 6q-.8 1.6-2.3 3.1M6.6 7.6Q4.200 9.300 3 12c1 2 4 6 9 6q2 0 3.600-.700M9.900 9.900a3 3 0 004.200 4.200',
   teacher: 'M2.500 9.500L12 5l9.500 4.500L12 14zM6.500 11.800V16c2.800 2.700 8.200 2.700 11 0v-4.200M21.500 9.500v5',
   select: 'M6 3.5l12.5 9.2-6 .8-3 6z',

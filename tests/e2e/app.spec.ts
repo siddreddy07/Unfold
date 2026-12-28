@@ -8,6 +8,8 @@ async function open(page: Page) {
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.context().on('request', (r) => { if (!/^(http:\/\/127\.0\.0\.1:4179|data:|blob:)/.test(r.url())) outside.push(r.url()); });
+  // The app asks whether the helper on this computer is running. None is, in tests, so one stands in.
+  await page.route(/127\.0\.0\.1:505[01]\/health$/, (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { ok: true } }));
   await page.goto('/canvas');
   await expect(page.locator('.title')).toHaveText('Untitled board');
   const box = (await page.locator('.paper').boundingBox())!;
@@ -64,8 +66,8 @@ test('draw, tidy, connect, label, save and reload', async ({ page }, info) => {
   await stroke([[110, 400], [150, 370], [190, 410], [230, 372], [270, 405]]);
   await page.keyboard.press('v');
   await page.mouse.click(...at(600, 420));
-  await page.getByRole('button', { name: 'Scrawl' }).click();
-  await expect(page.getByRole('button', { name: 'Scrawl' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Abc Scrawl' }).click();
+  await expect(page.getByRole('button', { name: 'Abc Scrawl' })).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${shots}/${info.project.name}-9-fonts.png` });
   await page.mouse.click(...at(720, 180));
@@ -132,7 +134,8 @@ test('works offline after the first load', async ({ page, context }, info) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.title')).toHaveText('Untitled board');
-  expect(await page.evaluate(async () => (await fetch('models/hand_landmarker.task')).ok)).toBe(true);
+  // The camera's large files are not part of the first load: they come when the camera is first used.
+  expect(await page.evaluate(async () => (await fetch('mark.svg')).ok)).toBe(true);
 });
 
 test('500 shapes stay quick to redraw', async ({ page }) => {
@@ -270,7 +273,7 @@ test('hold the key, speak, and the diagram draws', async ({ page }, info) => {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${shots}/${info.project.name}-10-listening.png` });
   await page.keyboard.up('Backquote');
-  await expect(page.locator('.notch-label')).toContainText('boxes in');
+  await expect(page.locator('.notch-label')).toContainText('Drawn in');
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${shots}/${info.project.name}-11-drawn.png` });
 
@@ -357,7 +360,7 @@ test('a limit is shown before talking, and the words are not lost', async ({ pag
   // The choice is saved before this shows. Pressing earlier would still find Groq.
   await expect(page.locator('.notch-label')).toContainText('Now using Gemini');
   await say();
-  await expect(page.locator('.notch-label')).toContainText('2 boxes in');
+  await expect(page.locator('.notch-label')).toContainText('2 boxes');
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page.getByRole('dialog')).toContainText('16 tokens');
   await expect(page.getByRole('dialog').getByRole('img', { name: 'Groq' }).first()).toBeVisible();
@@ -417,7 +420,7 @@ test('draws through the OpenCode server on this computer', async ({ page }) => {
   await page.keyboard.down('Backquote');
   await expect(page.locator('.notch-label')).toContainText('cache');
   await page.keyboard.up('Backquote');
-  await expect(page.locator('.notch-label')).toContainText('2 boxes in');
+  await expect(page.locator('.notch-label')).toContainText('2 boxes');
   await expect(page.locator('.notch-label')).toContainText('1,250 tokens');
   expect(calls.slice(1)).toEqual(['GET /api/model', 'POST /api/session', 'POST /api/session/ses_1/prompt', 'POST /api/experimental/session/ses_1/wait', 'GET /api/session/ses_1/message', 'DELETE /api/session/ses_1']);
 });
@@ -519,6 +522,7 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   const spoken: string[] = [];
   await page.route('http://127.0.0.1:5050/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (route.request().url().endsWith('/health')) return route.fulfill({ status: 200, headers: cors, json: { ok: true } });
     const { text } = route.request().postDataJSON();
     spoken.push(text);
     return route.fulfill({ status: 200, headers: cors, json: { audio: wav.toString('base64'), words: text.split(' ').map((w: string, i: number) => [i * 0.15, w.replace(/\W/g, '')]) } });

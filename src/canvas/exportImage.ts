@@ -6,7 +6,7 @@ import { center, unionBounds } from '../shapes/geometry';
 import type { El, FontId } from '../shapes/types';
 import { drawElement } from './render';
 import { buildDrawing } from './sketch';
-import { DEFAULT_FONT, familyFor, FONTS, labelBox, LINE, measureText, scribble, TEXT_SIZE } from './text';
+import { BOLD, DEFAULT_FONT, familyFor, FONTS, labelBox, LINE, measureText, scribble, TEXT_SIZE, underlinePath, underlineWidth } from './text';
 import { paint } from './theme';
 
 const PAD = 32;
@@ -56,14 +56,35 @@ export function svgString(els: El[], sketch: boolean, paper: string, fontData: P
         out += `<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${paper}"/>`;
       }
       const n = (v: number) => Math.round(v * 100) / 100;
+      let from = 0;
       out += lines.map((line, i) => {
+        const start = from, end = from + line.length;
+        from = end + 1;
         const left = inside ? x - measureText(line, size, el.font).w / 2 : x, y = top + (i + 0.5) * size * LINE;
         const glyphs = scribble(line, size, el.seed + i * 31, el.font);
+        const ink = paint(el.stroke);
         const at = glyphs
           ? `x="${glyphs.map((g) => n(left + g.x)).join(' ')}" y="${glyphs.map((g) => n(y + g.y)).join(' ')}" rotate="${glyphs.map((g) => n((g.angle * 180) / Math.PI)).join(' ')}"`
           : `x="${n(left)}" y="${n(y)}"`;
-        const ink = paint(el.stroke);
-        return `<text ${at} fill="${ink}" stroke="${ink}" stroke-width="${n(size * FONTS[el.font ?? DEFAULT_FONT].nib)}" font-size="${n(size * FONTS[el.font ?? DEFAULT_FONT].scale)}" font-family='${familyFor(el.font)}' dominant-baseline="central" xml:space="preserve">${escape(line)}</text>`;
+        const nib = size * FONTS[el.font ?? DEFAULT_FONT].nib;
+        const text = (place: string, what: string, edge: number) => `<text ${place} fill="${ink}" stroke="${ink}" stroke-width="${n(edge)}" font-size="${n(size * FONTS[el.font ?? DEFAULT_FONT].scale)}" font-family='${familyFor(el.font)}' dominant-baseline="central" xml:space="preserve">${escape(what)}</text>`;
+        let marks = '';
+        const width = (to: number) => measureText(line.slice(0, to), size, el.font).w;
+        for (const [a, b] of el.underline ?? []) {
+          const x0 = Math.max(a, start) - start, x1 = Math.min(b, end) - start;
+          if (x1 > x0) marks += `<path d="${underlinePath(left + width(x0), left + width(x1), y + size * 0.48, size, el.seed + i * 31 + x0)}" fill="none" stroke="${ink}" stroke-width="${n(underlineWidth(size))}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+        // Bold letters are written once more over the line, with the wider edge.
+        for (const [a, b] of el.bold ?? []) {
+          const x0 = Math.max(a, start) - start, x1 = Math.min(b, end) - start;
+          if (x1 <= x0) continue;
+          const part = glyphs?.slice(x0, x1);
+          const place = part
+            ? `x="${part.map((g) => n(left + g.x)).join(' ')}" y="${part.map((g) => n(y + g.y)).join(' ')}" rotate="${part.map((g) => n((g.angle * 180) / Math.PI)).join(' ')}"`
+            : `x="${n(left + width(x0))}" y="${n(y)}"`;
+          marks += text(place, line.slice(x0, x1), nib + size * BOLD);
+        }
+        return text(at, line, nib) + marks;
       }).join('');
     }
     const rot = el.angle ? ` transform="rotate(${(el.angle * 180) / Math.PI} ${c.x} ${c.y})"` : '';

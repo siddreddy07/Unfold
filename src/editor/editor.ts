@@ -1,6 +1,7 @@
 // All editing state and every action. React reads it, the renderer draws it,
 // and mouse, keyboard and hand gestures drive it through the same methods.
 import { DEFAULT_FONT, labelBox, LINE, measureText, TEXT_SIZE } from '../canvas/text';
+import { follow, toggle } from '../shapes/marks';
 import type { PaperSound } from '../sound/paper';
 import { History } from '../history/history';
 import { recognize, type Recognized } from '../recognize/recognize';
@@ -16,7 +17,7 @@ export interface Input {
   /** screen coordinates relative to the canvas */
   x: number; y: number;
   pressure?: number; pen?: boolean;
-  shift?: boolean; alt?: boolean; pan?: boolean;
+  shift?: boolean; /** Ctrl or Command: adds to what is picked, as Shift does. */ add?: boolean; alt?: boolean; pan?: boolean;
   /** overrides the current tool for this drag, used by gestures */
   tool?: Tool;
 }
@@ -175,6 +176,42 @@ export class Editor {
       else this.commit(next);
       this.burst = { key, at: Date.now() };
     } else this.emit();
+  }
+
+  /** Bold or underline for a stretch of one text; the whole of it when no letters are picked. */
+  mark(id: string, kind: 'bold' | 'underline', from = 0, to = from) {
+    const next = this.elements.map((e) => {
+      if (e.id !== id || !e.text) return e;
+      const [a, b] = to > from ? [from, to] : [0, e.text.length];
+      return { ...e, [kind]: toggle(e[kind], a, b) };
+    });
+    if (this.editing) { this.elements = next; this.emit(); }
+    else this.commit(next);
+  }
+
+  /** Larger or smaller letters for these texts, keeping their sizes in step with each other. */
+  private resized(els: El[], factor: number, which: (e: El) => boolean): El[] {
+    return els.map((e) => {
+      if (!which(e)) return e;
+      const fontSize = Math.round(Math.min(400, Math.max(8, (e.fontSize ?? TEXT_SIZE) * factor)));
+      return { ...e, fontSize, ...(e.kind === 'text' ? measureText(e.text ?? '', fontSize, e.font) : {}) };
+    });
+  }
+
+  /** One text's size, from the bar beside it. */
+  sizeText(id: string, factor: number) {
+    const next = this.resized(this.elements, factor, (e) => e.id === id);
+    if (this.editing) { this.elements = next; this.emit(); }
+    else this.commit(next);
+  }
+
+  /** The hand for every word on the board, and for what is written next. One undo step. */
+  setBoardFont(font: Style['font']) {
+    if (this.locked || this.editing) return;
+    this.style = { ...this.style, font };
+    const next = this.elements.map((e) => ({ ...e, font, ...(e.kind === 'text' ? measureText(e.text ?? '', e.fontSize ?? TEXT_SIZE, font) : {}) }));
+    if (next.length) this.commit(next);
+    else this.emit();
   }
 
   remove() {
@@ -369,14 +406,14 @@ export class Editor {
       } else {
         const el = this.hit(p);
         if (el) {
-          if (i.shift) {
+          if (i.shift || i.add) {
             const next = new Set(this.selection);
             next.has(el.id) ? next.delete(el.id) : next.add(el.id);
             this.selection = next;
           } else if (!this.selection.has(el.id)) this.selection = new Set([el.id]);
           this.drag = { type: 'move', from: p, before, orig: this.selected, moved: false };
         } else {
-          const base = i.shift ? this.selection : new Set<string>();
+          const base = i.shift || i.add ? this.selection : new Set<string>();
           this.selection = new Set(base);
           this.drag = { type: 'marquee', from: p, base };
         }
@@ -634,6 +671,8 @@ export class Editor {
     this.elements = this.elements.map((e) => {
       if (e.id !== this.editing) return e;
       const next = { ...e, text: text.slice(0, 5000) };
+      next.bold = follow(e.bold, e.text ?? '', next.text);
+      next.underline = follow(e.underline, e.text ?? '', next.text);
       if (e.kind === 'text') Object.assign(next, measureText(next.text, e.fontSize ?? TEXT_SIZE, e.font));
       return next;
     });

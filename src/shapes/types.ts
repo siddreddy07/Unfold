@@ -1,3 +1,5 @@
+import type { Range } from './marks';
+
 export type Kind = 'rect' | 'ellipse' | 'diamond' | 'line' | 'arrow' | 'free' | 'text';
 export type Tool = 'select' | 'hand' | 'eraser' | Kind;
 /** x, y relative to the element origin, plus pen pressure (0.5 for a mouse). */
@@ -25,6 +27,9 @@ export interface El extends Style, Box {
   points?: Pt[];
   text?: string;
   fontSize?: number;
+  /** Which letters of `text` are bold or underlined. */
+  bold?: Range[];
+  underline?: Range[];
   start?: string;
   end?: string;
 }

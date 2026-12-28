@@ -10,7 +10,10 @@ import { canHoldText, isLinear, newSeed, uid, type Box, type El, type Point, typ
  */
 const NODE = /^([A-Za-z_]\w*)\s*(\[.*\]|\(.*\)|\{.*\})$/;
 const EDGE = /^([A-Za-z_]\w*(?:\s*>\s*[A-Za-z_]\w*)+)(?:\s+(.+))?$/;
+/** A line written under the drawing: what it means, or why it is built that way. */
+const NOTE = /^=\s*(.+)$/;
 const KIND = { '[': 'rect', '(': 'ellipse', '{': 'diamond' } as const;
+const NOTE_FONT = 20;
 const FONT = 22, GAP_X = 92, GAP_Y = 44, BAND_GAP = 100;
 
 export interface Known { els: Map<string, El>; text: string }
@@ -34,6 +37,36 @@ export function describe(els: El[]): Known {
 
 type Edge = { a: string; b: string; text?: string };
 interface Node { key: string; kind: 'rect' | 'ellipse' | 'diamond'; text: string; w: number; h: number }
+
+/**
+ * Takes off what models wrap lines in: bullets, numbers, bold, code marks. `-a` still deletes: a dash
+ * and a space is a bullet only before a shape, or in a reply that bullets its shapes.
+ */
+function clean(reply: string): string {
+  const bulleted = /^\s*-\s+[A-Za-z_]\w*\s*[[({]/m.test(reply);
+  return reply.split('\n').map((raw) => {
+    let line = raw.trim();
+    if (line.startsWith('```')) return '';
+    line = line.replace(/^(?:[*•+]|\d+[.)])\s+/, '');
+    if (bulleted) line = line.replace(/^-\s+/, '');
+    return line.replace(/^(\*\*|`)(.*)\1$/, '$2').trim();
+  }).join('\n');
+}
+
+const DELETE = /^-\s*[A-Za-z_]\w*(?:\s*-*>\s*[A-Za-z_]\w*)?;?$/;
+const readEdge = (line: string) => EDGE.exec(line.replace(/\s*-+>\s*\|([^|]*)\|\s*(\w+)/, '>$2 $1').replace(/-+>/g, '>').replace(/;$/, ''));
+
+/** The lines of a finished reply that draw nothing: not understood, or an arrow to a shape that is not there. */
+export function ignored(reply: string, known: Iterable<string>): string[] {
+  const lines = inline(clean(reply)).map((l) => l.trim()).filter(Boolean);
+  const ids = new Set(known);
+  for (const line of lines) { const node = NODE.exec(line); if (node) ids.add(node[1]); }
+  return lines.filter((line) => {
+    if (NODE.test(line) || DELETE.test(line) || NOTE.test(line)) return false;
+    const edge = readEdge(line);
+    return !edge || edge[1].split('>').some((id) => !ids.has(id.trim()));
+  });
+}
 
 /** Turns reply lines into board elements. Safe to call again with more lines: ids and strokes stay put. */
 /** Splits a shape written inside an arrow, as in `a[API] -> b[Model]`, onto its own line. */
@@ -63,11 +96,14 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
   return (reply: string): El[] => {
     const nodes = new Map<string, Node>(), edges = new Map<string, { a: string; b: string; text?: string }>();
     const renamed = new Map<string, Node>(), dropped = new Set<string>(), cut = new Set<string>();
+    const notes: string[] = [];
 
-    for (const raw of inline(reply)) {
+    for (const raw of inline(clean(reply))) {
       const line = raw.trim();
-      const node = NODE.exec(line);
-      if (node) {
+      const node = NODE.exec(line), note = NOTE.exec(line);
+      if (note) {
+        notes.push(...wrap(note[1].slice(0, 200)));
+      } else if (node) {
         const [, key, shape] = node;
         const kind = KIND[shape[0] as keyof typeof KIND];
         const text = shape.slice(1, -1).trim().slice(0, 80);
@@ -76,12 +112,12 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
           ? { key, kind, text, w: Math.max(150, m.w * 1.5 + 40), h: Math.max(96, m.h * 2 + 30) }
           : { key, kind, text, w: Math.max(130, m.w + (kind === 'ellipse' ? 70 : 44)), h: Math.max(64, m.h + 30) };
         (known.els.has(key) ? renamed : nodes).set(key, n);
-      } else if (line.startsWith('-')) {
-        const [a, b] = line.slice(1).split('>').map((s) => s.trim());
+      } else if (DELETE.test(line)) {
+        const [a, b] = line.slice(1).replace(/;$/, '').split(/-*>/).map((s) => s.trim());
         if (b) cut.add(`${a}>${b}`);
         else dropped.add(a);
       } else {
-        const edge = EDGE.exec(line.replace(/\s*-+>\s*\|([^|]*)\|\s*(\w+)/, '>$2 $1').replace(/-+>/g, '>').replace(/;$/, ''));
+        const edge = readEdge(line);
         if (!edge) continue;
         const chain = edge[1].split('>').map((s) => s.trim());
         for (let i = 1; i < chain.length; i++) edges.set(`${chain[i - 1]}>${chain[i]}`, { a: chain[i - 1], b: chain[i], text: edge[2]?.slice(0, 40) });
@@ -97,7 +133,8 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
         const next = renamed.get(oldId.get(e.id) ?? '');
         if (!next || (next.text === e.text && next.kind === e.kind)) return e;
         const w = Math.max(e.w, next.w);
-        return { ...e, kind: next.kind, text: next.text, x: e.x - (w - e.w) / 2, w };
+        // New words carry none of the old marks.
+        return { ...e, kind: next.kind, text: next.text, ...(next.text !== e.text && { bold: undefined, underline: undefined }), x: e.x - (w - e.w) / 2, w };
       });
 
     // A line that would loop back or cut through a box becomes a short note beside where it starts.
@@ -137,8 +174,23 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
       const geo = fromWorld([{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }]);
       arrows.push({ ...style, fill: 'none', ...mark(key), kind: 'arrow', angle: 0, ...geo, start: a.id, end: b.id, text: edge.text, fontSize: 18 });
     }
-    return resolveBindings([...kept, ...shapes, ...arrows]);
+    // The notes sit under the whole of what was just drawn.
+    const under = shapes.length ? unionBounds(shapes) : area;
+    const text = notes.join('\n'), size = measureText(text, NOTE_FONT);
+    const note: El[] = !text ? [] : [{ ...style, fill: 'none', ...mark('notes'), kind: 'text', angle: 0, text, fontSize: NOTE_FONT, w: size.w, h: size.h, x: under?.x ?? centre.x - size.w / 2, y: under ? under.y + under.h + 70 : centre.y }];
+    return resolveBindings([...kept, ...shapes, ...arrows, ...note]);
   };
+}
+
+/** Breaks a long note between words. */
+function wrap(text: string, width = 80): string[] {
+  const lines = [''];
+  for (const word of text.split(/\s+/)) {
+    const last = lines.length - 1;
+    if (lines[last] && lines[last].length + word.length >= width) lines.push(word);
+    else lines[last] = lines[last] ? `${lines[last]} ${word}` : word;
+  }
+  return lines;
 }
 
 /** Layers: each node comes after whatever points to it. */

@@ -1,5 +1,6 @@
+import { count } from '../pulse';
 import { useEffect, useRef, useState } from 'react';
-import { describe, diagramBuilder, order } from '../ai/diagram';
+import { describe, diagramBuilder, ignored, order } from '../ai/diagram';
 import { draw } from '../ai/draw';
 import { narrator } from '../ai/explain';
 import { addEntry, type Entry } from '../ai/log';
@@ -25,10 +26,20 @@ const wait = (until: number) => {
   return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
 };
 
+/** A time said the way a person would: 850 ms, 2.4 s, 24 s, 1 min 5 s. */
+const spent = (ms: number) => {
+  if (ms < 1000) return `${Math.max(1, Math.round(ms))} ms`;
+  if (ms < 9950) return `${(ms / 1000).toFixed(1)} s`;
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+};
+
 export function Notch({ editor, session }: { editor: Editor; session: Session }) {
   const [state, setState] = useState<State>('idle');
   const [text, setText] = useState('');
   const [actions, setActions] = useState<Action[]>([]);
+  /** The message is how long a drawing took, so it gets the stopwatch. */
+  const [timed, setTimed] = useState(false);
   const [setup, setSetup] = useState(false);
   const [history, setHistory] = useState(false);
   const [limit, setLimit] = useState<{ name: string; until: number }>();
@@ -59,6 +70,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       setState(next);
       setText(message);
       setActions(offers);
+      setTimed(false);
       clearTimeout(timer);
       timer = window.setTimeout(() => { setState('idle'); setActions([]); }, ms);
     };
@@ -79,6 +91,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       clearTimeout(timer);
       setState('thinking');
       setText(said);
+      setTimed(false);
       const c = await loadConfig();
       if (control.signal.aborted) { busy = false; dropped('Stopped. Nothing was added.'); return; }
       const id = c.provider, name = PROVIDERS[id].name, model = c.models[id] || PROVIDERS[id].model;
@@ -108,7 +121,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         editor.preview(target);
         reveal(editor);
         editor.preview(target.filter((e) => had.has(e.id) || shown.has(e.id)));
-        const fresh = order(base, target), boxes = fresh.filter((e) => !isLinear(e)), seen = boxes.filter((e) => shown.has(e.id));
+        const fresh = order(base, target), boxes = fresh.filter((e) => !isLinear(e) && e.kind !== 'text'), seen = boxes.filter((e) => shown.has(e.id));
         const last = seen.at(-1);
         if (last) {
           const p = editor.toScreen({ x: last.x, y: last.y }), z = editor.view.zoom;
@@ -125,6 +138,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       setProgress(undefined);
       setWho(name);
       try {
+        // The clock the person sees starts when the words go to the AI.
+        const sent = performance.now();
         const usage = await draw({ id, key: c.keys[id]!, model, signal: abort.signal }, said, known.text, (lines) => {
           clearTimeout(patience);
           patience = window.setTimeout(() => { late = true; abort?.abort(); }, patienceFor(id));
@@ -137,6 +152,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         Object.assign(entry, usage);
         if (editor.opened !== board) return setState('idle');
         entry.failedAt = 'drawing';
+        const lost = ignored(entry.reply, known.els.keys());
+        if (lost.length) report('Hold to talk', 'reading the reply', `Ignored ${lost.length} ${lost.length === 1 ? 'line' : 'lines'}: ${lost.join(' | ')}`);
         if (order(base, target).some((e) => !shown.has(e.id))) await new Promise<void>((ok) => { drawn = ok; if (!pacer) step(); });
         if (editor.opened !== board) return setState('idle');
         if (control.signal.aborted) { editor.preview(base); record('Cancelled.'); return dropped('Stopped. Nothing was added.'); }
@@ -148,9 +165,14 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         const before = new Set(base);
         entry.sketch = editor.elements.filter((e) => !before.has(e));
         record();
-        const drawnBoxes = entry.sketch.filter((e) => !isLinear(e)).length;
+        const drawnBoxes = entry.sketch.filter((e) => !isLinear(e) && e.kind !== 'text').length;
         const used = `${(entry.tokensIn + entry.tokensOut).toLocaleString()} tokens`;
-        rest('done', `${entry.first ? `${drawnBoxes} ${drawnBoxes === 1 ? 'box' : 'boxes'} in ${(entry.total / 1000).toFixed(1)} s` : 'Board updated'} · ${used}`, 3200);
+        const time = spent(performance.now() - sent);
+        count('drawing');
+        count(`provider:${id}`);
+        if (drawnBoxes) count('boxes', drawnBoxes);
+        rest('done', `${entry.first ? `Drawn in ${time} · ${drawnBoxes} ${drawnBoxes === 1 ? 'box' : 'boxes'}` : `Updated in ${time}`} · ${used}`, 6000);
+        setTimed(true);
       } catch (error) {
         const cancelled = abort.signal.aborted && !late;
         if (editor.opened === board) editor.preview(base);
@@ -292,7 +314,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           onPointerCancel={() => stop.current()}
         >
           {state === 'thinking' && <Ring name={who || 'Groq'} value={progress && progress.done / progress.total} />}
-          <span className="notch-label" role="status">{label}</span>
+          <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{label}</span>
           {drawing && <span className="notch-count">{progress.done} of {progress.total}</span>}
         </button>
         {(state === 'listening' || state === 'thinking') && <Glow key={state} level={state === 'listening' ? level : undefined} />}
