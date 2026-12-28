@@ -33,26 +33,89 @@ npm run dev
 
 Then open http://localhost:5173/canvas.
 
-`npm run dev` starts the app and the two Python helpers below, if their packages are installed. The first time, it asks whether you will use OpenCode or another AI. `npm run dev -- --help` lists the options. `npm run app` starts the app alone.
+### Scripts
 
-### Optional Python helpers
+| Command | What it does |
+|---|---|
+| `npm run dev` | The app, the voice, the captions helper and, if you chose it, OpenCode |
+| `npm run app` | The app alone |
+| `npm run voice` | The voice helper alone |
+| `npm run transcripts` | The captions helper alone |
+| `npm run build` | Type check, then build into `dist/` |
+| `npm run preview` | Serve the build |
+| `npm test` | Unit tests |
+| `npm run e2e` | Browser tests, against `dist/` |
 
-They need Python 3.10 or newer. Both are in one script, `public/unfold-helper.py`, which a hosted copy of the app serves too. A visitor needs only [uv](https://docs.astral.sh/uv/) and one command, shown in the app under **Set up**, with a **Test** button to check it:
+| Service | Port | Needed for | Without it |
+|---|---|---|---|
+| App | 5173 | Everything | Nothing runs |
+| Voice | 5050 | Spoken explanations | Captions only |
+| Captions | 5051 | Creases learning from YouTube | No new Creases |
+| OpenCode | 4096 | Free AI with no account | Add an API key in Settings |
+
+### Leaving a service out
 
 ```sh
-uv run https://your-app.example/unfold-helper.py --allow https://your-app.example
+npm run dev -- --no-voice       # captions only, no sound
+npm run dev -- --no-captions    # no Creases from YouTube
+npm run dev -- --ai other       # no OpenCode: you use your own API key
+npm run dev -- --ask            # ask which AI again
+npm run dev -- --port 3000      # another port for the app
+npm run dev -- --new-password   # a new OpenCode password
 ```
+
+The choice of AI is remembered in `.unfold/`. `npm run dev -- --help` lists the options.
+
+### What to watch in the terminal
+
+| You see | What it means | What to do |
+|---|---|---|
+| `[voice] speaking failed: …` | Microsoft's voice could not be reached | Check the internet; `pip install -U edge-tts` |
+| `[captions] …` | That video's captions could not be read | Try another video; `pip install -U youtube-transcript-api` |
+| `not started. Install it first: …` | A Python package is missing | Run the `pip install` it names, or ignore it if you do not need that service |
+| `OpenCode stopped.` | OpenCode closed with an error | Read the lines under it |
+| `already running on port …` | It was started before | Nothing. For OpenCode, stop the old one if the app refuses the password |
+| `npm notice …`, `Re-optimizing dependencies` | Ordinary npm and Vite messages | Ignore |
+
+In the app, failures are listed under **History**, then **Problems**.
+
+With keys in `.env`, the development server writes contact notes to the real database, so delete anything you send as a test.
+
+### Stopping
+
+`Ctrl C` stops everything that window started. A service that was already running is left alone.
+
+To stop one service and keep the rest, end whatever holds its port. For OpenCode (4096):
+
+```powershell
+# Windows PowerShell
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 4096 -State Listen).OwningProcess
+```
+
+```sh
+# macOS and Linux
+kill $(lsof -ti tcp:4096 -sTCP:LISTEN)
+```
+
+Use 5050 for the voice or 5051 for captions. The two share one process when they were started together by the one-line command below, so stopping either stops both.
+
+### Python helpers
+
+They need Python 3.10 or newer. Both are in one script, `public/unfold-helper.py`, which a hosted copy of the app serves too.
 
 ```sh
 pip install edge-tts youtube-transcript-api
 ```
 
-| Helper | Alone | What it does |
-|---|---|---|
-| Voice, port 5050 | `npm run voice` | Speaks explanations. Without it they play as captions only. |
-| Captions, port 5051 | `npm run transcripts` | Reads YouTube captions for Creases. |
+A visitor needs only [uv](https://docs.astral.sh/uv/) and one command, shown in the app under **Set up**, with a **Test** button to check it:
 
-Both use unofficial services that can change or be blocked without notice. The voice uses [edge-tts](https://pypi.org/project/edge-tts/), which is not an official Microsoft API.
+```sh
+uv run https://your-app.example/unfold-helper.py --allow https://your-app.example
+```
+
+Add `--opencode` to start OpenCode as well (it needs Node.js). The first-visit tour copies a prompt that has your AI agent run it, and the app then fills in the OpenCode password itself. Only the address named with `--allow` can ask for it.
+
+Both helpers use unofficial services that can change or be blocked without notice. The voice uses [edge-tts](https://pypi.org/project/edge-tts/), which is not an official Microsoft API.
 
 ### Voice services
 
