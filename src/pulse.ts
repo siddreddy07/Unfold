@@ -2,7 +2,8 @@
 // spoken or keys, and only from a real site. Things the person does send them: there is no timer.
 const EVERY = 5 * 60_000;
 let last = 0, waiting: [string, number][] = [];
-const live = () => import.meta.env.PROD && !['localhost', '127.0.0.1'].includes(location.hostname);
+// A browser that has signed in to the dashboard is the maker's, and is never counted.
+const live = () => import.meta.env.PROD && !['localhost', '127.0.0.1'].includes(location.hostname) && !localStorage.getItem('unfold.owner');
 /** Not report(): that counts failures through here. */
 const lost = (error: unknown) => console.warn('[Unfold] App › counting:', error);
 

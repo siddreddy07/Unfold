@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/:page(canvas|docs|soon|contact)", "destination": "/index.html" }
+    { "source": "/:page(canvas|docs|soon|contact|admin|admin-login)", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/:page(admin|admin-login)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ]
 }

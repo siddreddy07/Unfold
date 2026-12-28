@@ -108,7 +108,7 @@ The captions helper works the same way, with `VITE_TRANSCRIPT_URL`.
 
 ### The site's server routes
 
-`api/` holds three small Vercel functions: contact notes (MongoDB), testimonials and counts (Upstash Redis). Set `DB_URL`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. `ADMIN_SECRET` or `MY_IPS` keeps your own visits out of the counts. Without them the whiteboard works as usual; only the contact page and counts do not.
+`api/` holds small Vercel functions: contact notes (MongoDB), testimonials and counts (Upstash Redis), and the maker's dashboard at `/admin-login` (set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_SECRET`). Set `DB_URL`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. `ADMIN_SECRET` or `MY_IPS` keeps your own visits out of the counts. Without them the whiteboard works as usual; only the contact page and counts do not.
 
 ## Built with
 

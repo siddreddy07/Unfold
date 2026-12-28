@@ -22,6 +22,9 @@ const isSoon = (path: string) => path.endsWith('/soon');
 
 const isContact = (path: string) => path.endsWith('/contact');
 
+/** The maker's own page: nothing links to it, and nothing on it is counted. */
+const isAdmin = /\/admin(-login)?\/?$/.test(location.pathname);
+
 /** The homepage or the docs, with their font in place so the words do not jump once shown. */
 async function page(path: string): Promise<ComponentType> {
   const found = isContact(path) ? (await import('./home/contact/ContactPage')).ContactPage : isSoon(path) ? (await import('./home/soon/SoonPage')).SoonPage : isDocs(path) ? (await import('./home/docs/Docs')).Docs : (await import('./home/Home')).Home;
@@ -71,7 +74,12 @@ async function start() {
   if (location.pathname.endsWith('/contact/')) history.replaceState(null, '', location.pathname.slice(0, -1) + location.search);
   // Said before anything is drawn, so the canvas's locked, small-type styles never show on these pages.
   if (!location.pathname.endsWith('/canvas')) document.documentElement.classList.add('home');
-  if (location.pathname.endsWith('/canvas')) {
+  if (isAdmin) {
+    document.title = 'Unfold admin';
+    document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="noindex, nofollow">');
+    const { Admin } = await import('./admin/Admin');
+    root.render(<Admin />);
+  } else if (location.pathname.endsWith('/canvas')) {
     const [{ App }, { DesktopOnly }] = await Promise.all([import('./App'), import('./ui/DesktopOnly'), import('./persona/persona.css')]);
     document.title = 'Unfold canvas';
     root.render(<><App /><DesktopOnly /></>);
@@ -85,7 +93,7 @@ async function start() {
 
 void start().catch((error) => report('App', 'starting', error));
 animateFavicon();
-watchPulse();
+if (!isAdmin) watchPulse();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((e) => console.warn(e));
 
 // Whatever no catch expected.
