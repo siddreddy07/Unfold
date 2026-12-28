@@ -936,3 +936,49 @@ test('a board card has its actions on it, shown on hover, and renames from the p
   await page.screenshot({ path: `${shots}/${info.project.name}-20-boards-confirm.png` });
   expect(problems).toEqual([]);
 });
+
+test.describe('the first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('five short steps show once, and do not come back', async ({ page }) => {
+    await page.route('**/health', (route) => route.fulfill({ status: 503, body: '' }));
+    await page.goto('/canvas');
+    const tour = page.getByRole('region', { name: 'Getting started' });
+    await expect(tour).toContainText('Choose your AI');
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText('Voice is offline.');
+    await expect(tour.getByRole('button', { name: 'Copy for your AI' })).toBeVisible();
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText('Explain auth with JWT and cookies');
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await tour.getByRole('button', { name: 'Done' }).click();
+    await page.reload();
+    await expect(page.locator('.title')).toHaveText('Untitled board');
+    await expect(tour).toHaveCount(0);
+  });
+});
+
+test('a first download of the speech model is shown until it ends', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { SpeechRecognition: unknown; finish?: (ok: boolean) => void };
+    w.SpeechRecognition = class {
+      static available = async () => 'downloadable';
+      static install = () => new Promise<boolean>((done) => { w.finish = done; });
+    };
+  });
+  // The key is checked with the service; a stand-in answers.
+  await page.route('https://api.groq.com/**', (route) => route.fulfill({ json: { data: [] } }));
+  await open(page);
+  await page.locator('.notch-gear').click();
+  await page.getByRole('button', { name: 'Groq' }).first().click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
+  await page.keyboard.down('Backquote');
+  await expect(page.locator('.notch-label')).toContainText('about 200 MB');
+  await expect(page.locator('.notch-wait')).toBeVisible();
+  await page.keyboard.up('Backquote');
+  await page.evaluate(() => (window as unknown as { finish(ok: boolean): void }).finish(true));
+  await expect(page.locator('.notch-label')).toContainText('Speech is ready');
+  await expect(page.locator('.notch-wait')).toHaveCount(0);
+});

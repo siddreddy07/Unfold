@@ -18,6 +18,10 @@ const Impl = () => scope().SpeechRecognition ?? scope().webkitSpeechRecognition;
 
 export type Mode = 'device' | 'online' | 'downloading' | 'none';
 
+/** The browser's download of its speech model. It says when it ends, never how far it has got. */
+let installing: Promise<boolean> = Promise.resolve(false);
+export const installed = () => installing;
+
 /** Where speech would be recognised. Audio only leaves the machine if the user allowed it. */
 export async function speechMode(lang: string, allowOnline: boolean): Promise<Mode> {
   const R = Impl();
@@ -25,7 +29,7 @@ export async function speechMode(lang: string, allowOnline: boolean): Promise<Mo
   const state = await R.available?.({ langs: [lang], processLocally: true }).catch(() => 'unavailable' as const);
   if (state === 'available') return 'device';
   if (state === 'downloadable' || state === 'downloading') {
-    void R.install?.({ langs: [lang], processLocally: true }).catch(() => {});
+    installing = R.install?.({ langs: [lang], processLocally: true }).catch(() => false) ?? Promise.resolve(false);
     if (!allowOnline) return 'downloading';
   }
   return allowOnline ? 'online' : 'none';

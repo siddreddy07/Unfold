@@ -5,7 +5,7 @@ import { draw } from '../ai/draw';
 import { narrator } from '../ai/explain';
 import { addEntry, type Entry } from '../ai/log';
 import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, type AiConfig, type ProviderId } from '../ai/providers';
-import { listen, meter, speechMode } from '../ai/speech';
+import { installed, listen, meter, speechMode } from '../ai/speech';
 import { report } from '../ai/trace';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
@@ -40,6 +40,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
   const [actions, setActions] = useState<Action[]>([]);
   /** The message is how long a drawing took, so it gets the stopwatch. */
   const [timed, setTimed] = useState(false);
+  /** The browser is downloading its speech model: a ring turns until it has. */
+  const [fetching, setFetching] = useState(false);
   const [setup, setSetup] = useState(false);
   const [history, setHistory] = useState(false);
   const [limit, setLimit] = useState<{ name: string; until: number }>();
@@ -71,6 +73,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       setText(message);
       setActions(offers);
       setTimed(false);
+      setFetching(false);
       clearTimeout(timer);
       timer = window.setTimeout(() => { setState('idle'); setActions([]); }, ms);
     };
@@ -232,7 +235,19 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         step = 'starting speech recognition';
         const mode = await speechMode(lang, online);
         if (!held) return;
-        if (mode === 'downloading') return no('Downloading the speech model. Try again in a minute.', []);
+        if (mode === 'downloading') {
+          held = false;
+          rest('done', 'Downloading speech, first time only (about 200 MB)', 600_000);
+          setFetching(true);
+          void installed().then((ready) => {
+            // Not over the top of something that has begun since.
+            if (held || busy) return;
+            if (ready) return rest('done', 'Speech is ready. Hold ` and speak.', 6000);
+            report('Hold to talk', 'downloading the speech model', 'It did not finish');
+            rest('error', 'The speech download did not finish. Try again.', 6000);
+          });
+          return;
+        }
         if (mode === 'none') return no('This browser cannot recognise speech on this computer.');
 
         setText('');
@@ -314,7 +329,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           onPointerCancel={() => stop.current()}
         >
           {state === 'thinking' && <Ring name={who || 'Groq'} value={progress && progress.done / progress.total} />}
-          <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{label}</span>
+          <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{fetching && state === 'done' && <i className="notch-wait" aria-hidden="true" />}{label}</span>
           {drawing && <span className="notch-count">{progress.done} of {progress.total}</span>}
         </button>
         {(state === 'listening' || state === 'thinking') && <Glow key={state} level={state === 'listening' ? level : undefined} />}
