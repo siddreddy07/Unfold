@@ -37,7 +37,9 @@ export function setup() {
   const site = location.origin;
   const run = `uv run ${new URL(`${import.meta.env.BASE_URL}unfold-helper.py`, location.href).href} --allow ${site}`;
   const forAI = `Set up the Unfold helper on this computer. It gives a free voice (edge-tts) and reads YouTube transcripts. 1) If uv is not installed, install it: ${install}  2) Then start the helper and leave it running: ${run}  It serves only this computer, on ports 5050 and 5051. Show me the script first if I ask.`;
-  return { windows, install, run, forAI };
+  // What the first-visit tour copies: the person's own AI agent does the free set-up in their terminal.
+  const free = `Set up the free Unfold helper on this computer: the voice, YouTube transcripts and OpenCode. 1) If uv is not installed, install it: ${install}  2) Make sure Node.js is installed (OpenCode needs it). 3) Start the helper and leave it running: ${run} --opencode  It serves only this computer, on ports 5050, 5051 and 4096. Show me the script first if I ask.`;
+  return { windows, install, run, forAI, free };
 }
 
 /** Whether the free helper on this computer is running, and how to start it. */

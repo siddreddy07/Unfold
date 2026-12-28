@@ -6,23 +6,17 @@
 .tour-row, .tour-foot { display: flex; align-items: center; gap: 12px; }
 .tour-foot { justify-self: stretch; justify-content: flex-end; margin-top: 4px; }
 .tour-link { font-size: 12px; color: #9db6ff; }
-.tour .tour-voice { display: flex; align-items: center; gap: 8px; color: var(--ink); }
-.tour-voice i { width: 8px; height: 8px; border-radius: 50%; background: #5d5e66; }
-.tour-voice[data-is='on'] i { background: #5a84f2; box-shadow: 0 0 8px 2px rgb(90 132 242 / 0.6); }
-.tour-voice[data-is='off'] i { background: #e06c6c; }
+.tour-name { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); vertical-align: -3px; }
+.tour .tour-state { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tour-state span { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.tour-state i { width: 7px; height: 7px; border-radius: 50%; background: #5d5e66; }
+.tour-state span[data-on] { color: var(--ink); }
+.tour-state span[data-on] i { background: #5a84f2; box-shadow: 0 0 8px 2px rgb(90 132 242 / 0.6); }
 
-/* What to say, and what comes of it. */
-.tour-demo { justify-self: stretch; display: grid; gap: 6px; padding: 10px 8px; border-radius: 12px; background: #000; color: #e6e7ec; }
-.tour-demo q { justify-self: center; animation: tour-in 6s infinite both; }
-.tour-demo svg { width: 100%; }
-.tour-demo rect, .tour-demo path { fill: none; stroke: #ececea; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.tour-demo path { stroke: var(--brand-lit); }
-.tour-demo text { fill: #ececea; font: 12px 'Patrick Hand', cursive; text-anchor: middle; }
-.tour-demo svg > * { animation: tour-in 6s infinite both; }
-.tour-demo svg > :nth-child(1) { animation-delay: 0.8s; }
-.tour-demo svg > :nth-child(2) { animation-delay: 1.2s; }
-.tour-demo svg > :nth-child(3) { animation-delay: 1.6s; }
-.tour-demo svg > :nth-child(4) { animation-delay: 2s; }
-.tour-demo svg > :nth-child(5) { animation-delay: 2.4s; }
-@keyframes tour-in { 0% { opacity: 0; } 6%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tour-demo * { animation: none !important; } }
+/* The last step: the notch's hidden button, lit so it can be found again. */
+html[data-peek] .notch-gear { opacity: 1; color: #fff; box-shadow: 0 0 0 1px #5a84f2, 0 0 12px 2px rgb(90 132 242 / 0.7); }
+html[data-peek] .notch { box-shadow: 0 0 22px 2px rgb(90 132 242 / 0.55); }
+
+/* What to say. */
+.tour .tour-say { justify-self: stretch; display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: #000; text-align: center; font-size: 12px; }
+.tour-say q { font-size: 14px; color: #e6e7ec; }

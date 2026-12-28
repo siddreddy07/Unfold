@@ -940,18 +940,16 @@ test('a board card has its actions on it, shown on hover, and renames from the p
 test.describe('the first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('five short steps show once, and do not come back', async ({ page }) => {
-    await page.route('**/health', (route) => route.fulfill({ status: 503, body: '' }));
+  test('three short steps show once, and do not come back', async ({ page }) => {
+    await page.route(/127\.0\.0\.1:505\d/, (route) => route.fulfill({ status: 503, body: '' }));
     await page.goto('/canvas');
     const tour = page.getByRole('region', { name: 'Getting started' });
-    await expect(tour).toContainText('Choose your AI');
-    await tour.getByRole('button', { name: 'Next' }).click();
-    await expect(tour).toContainText('Voice is offline.');
-    await expect(tour.getByRole('button', { name: 'Copy for your AI' })).toBeVisible();
+    await expect(tour).toContainText('Voice not yet');
+    await expect(tour.getByRole('button', { name: 'Set up with your AI agent' })).toBeVisible();
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(tour).toContainText('Explain auth with JWT and cookies');
     await tour.getByRole('button', { name: 'Next' }).click();
-    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(page.locator('.notch-gear')).toHaveCSS('opacity', '1');
     await tour.getByRole('button', { name: 'Done' }).click();
     await page.reload();
     await expect(page.locator('.title')).toHaveText('Untitled board');

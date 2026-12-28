@@ -6,18 +6,22 @@
 
     uv run https://your-unfold-site/unfold-helper.py --allow https://your-unfold-site
     python public/unfold-helper.py                   # from a copy of the project
+    uv run .../unfold-helper.py --allow ... --opencode   # and OpenCode, for free drawing
     python public/unfold-helper.py --only voice      # or: --only captions
 
 Voice (port 5050): sentences are sent to Microsoft to be spoken. edge-tts uses the service behind Edge's
 "Read aloud". Captions (port 5051): reads the captions YouTube already has, with no key and no AI calls.
 Neither is an offered API: they can change or be blocked without notice.
 """
-import argparse, asyncio, base64, json, re, threading, time
+import argparse, asyncio, base64, json, os, re, secrets, shutil, socket, subprocess, tempfile, threading, time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 LOCAL = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$")
 allowed: set[str] = set()
+# The password of the OpenCode this helper started, for the site to fill in by itself.
+opencode_password = ""
 
 
 class Limit:
@@ -91,6 +95,11 @@ async def speak(text: str, voice: str):
 
 class Voice(Base):
     def do_POST(self):
+        if self.path == "/setup":
+            # Only the site named with --allow, from this computer: the password can run OpenCode.
+            if self.headers.get("Origin", "") not in allowed or self.client_address[0] != "127.0.0.1":
+                return self.reply(403, {"error": "not allowed"})
+            return self.reply(200, {"password": opencode_password})
         # Other web pages open in the same browser must not be able to use this.
         if self.path != "/speak" or not self.ours(self.headers.get("Origin", "")):
             return self.reply(403, {"error": "not allowed"})
@@ -209,6 +218,48 @@ class Captions(Base):
             self.reply(e.status, {"error": str(e)})
 
 
+# ---------- OpenCode ----------
+
+SITE = re.compile(r"^https?://[A-Za-z0-9.-]+(:\d+)?$")
+
+
+def start_opencode():
+    """Installs OpenCode if it is missing and starts it with a password kept on this computer."""
+    global opencode_password
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", 4096)) == 0:
+            print("OpenCode is already running. Close it and start this again, or type its password in Settings.", flush=True)
+            return
+    program = shutil.which("opencode")
+    if not program:
+        npm = shutil.which("npm")
+        if not npm:
+            print("OpenCode needs Node.js. Install it from https://nodejs.org, then run this again.", flush=True)
+            return
+        print("Installing OpenCode, first time only...", flush=True)
+        subprocess.run([npm, "install", "-g", "@opencode/cli"])
+        program = shutil.which("opencode")
+        if not program:
+            print("OpenCode could not be installed. The voice still works.", flush=True)
+            return
+    file = Path.home() / ".unfold" / "opencode-password"
+    if not file.exists():
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(secrets.token_urlsafe(24))
+        file.chmod(0o600)
+    password = file.read_text().strip()
+    # An empty folder, so OpenCode has no project of yours in front of it.
+    folder = Path(tempfile.gettempdir()) / "unfold-opencode"
+    folder.mkdir(exist_ok=True)
+    # Only plain addresses: on Windows opencode is a .cmd file, which reads some characters as commands.
+    cors = [part for site in sorted(allowed) if SITE.match(site) for part in ("--cors", site)]
+    subprocess.Popen([program, "serve", "--port", "4096", *cors], cwd=folder,
+                     env={**os.environ, "OPENCODE_SERVER_PASSWORD": password},
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    opencode_password = password
+    print("OpenCode on http://127.0.0.1:4096", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Unfold's helper: voice and captions on this computer.")
     parser.add_argument("--only", choices=["voice", "captions"], help="start just one of the two")
@@ -216,6 +267,7 @@ def main():
     parser.add_argument("--voice-port", type=int, default=5050)
     parser.add_argument("--captions-port", type=int, default=5051)
     parser.add_argument("--allow", action="append", default=[], help="address of the Unfold site you use")
+    parser.add_argument("--opencode", action="store_true", help="also start OpenCode, for free drawing")
     args = parser.parse_args()
     allowed.update(a.rstrip("/") for a in args.allow)
 
@@ -227,6 +279,8 @@ def main():
         __import__(module)  # say at once if a package is missing
         servers.append(ThreadingHTTPServer((args.host, port), handler))
         print(f"Unfold {name} on http://{args.host}:{port}", flush=True)
+    if args.opencode:
+        start_opencode()
     for server in servers[1:]:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     print("Keep this window open while you use Unfold. Ctrl C stops it.", flush=True)
