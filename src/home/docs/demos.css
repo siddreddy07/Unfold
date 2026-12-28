@@ -120,3 +120,8 @@
 .m-faces { display: flex; gap: 8px; margin-bottom: 14px; }
 .m .m-faces button { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; padding: 12px 10px; }
 .m .m-faces button[aria-pressed='true'] { color: #fff; background: rgb(90 132 242 / 0.22); box-shadow: inset 0 0 0 1px var(--brand-lit); }
+
+.m-cmd { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; padding: 6px 6px 6px 10px; border-radius: 8px; background: #000; line-height: 1.5; }
+.m-cmd code { flex: 1; min-width: 0; font: 11px/1.5 ui-monospace, Consolas, monospace; word-break: break-all; user-select: all; }
+.m .m-cmd button { flex: none; min-height: 30px; padding: 0 10px; font-size: 11px; color: #9db6ff; }
+.m .m-switch[data-fixed] { opacity: 0.45; cursor: default; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IDS, PROVIDERS, type ProviderId } from '../../ai/providers';
+import { IDS, PROVIDERS, type ProviderId, opencodeSetup } from '../../ai/providers';
 import { FaceArt } from '../../persona/Avatar';
 import type { El, Point } from '../../shapes/types';
 import { handLayers, POSES, type Pose } from '../flatHand';
@@ -207,6 +207,17 @@ function Talk() {
   );
 }
 
+/** A command with its Copy button. */
+function Line({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <span className="m-cmd">
+      <code>{text}</code>
+      <button type="button" onClick={() => void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}>{done ? 'Copied' : 'Copy'}</button>
+    </span>
+  );
+}
+
 const COST: Record<ProviderId, string> = { groq: 'Free plan', gemini: 'Free plan', openrouter: 'Free models', claude: 'Paid', openai: 'Paid', opencode: 'Free' };
 
 const VOICE_SERVICES = [
@@ -218,13 +229,12 @@ const VOICE_SERVICES = [
 /** The settings window, to look through. It takes no key: that is only ever typed into the app. */
 function Settings() {
   const [id, setId] = useState<ProviderId>('groq');
-  const [online, setOnline] = useState(false);
   const [tab, setTab] = useState<'ai' | 'voice'>('ai');
   const [voice, setVoice] = useState(0);
   const v = VOICE_SERVICES[voice];
   const p = PROVIDERS[id], local = id === 'opencode';
   const steps = local
-    ? ['Install OpenCode on your computer.', 'Start Unfold with npm run dev and choose OpenCode.', 'Paste the password it prints into the box in the app.']
+    ? [<>Install it once:<Line text={opencodeSetup(location.origin).install} /></>, <>In an empty folder, run this and leave it open:<Line text={opencodeSetup(location.origin).serve} /></>, 'Paste the server password it prints into the box in the app. The app’s settings can also copy a prompt that has your AI do all this.']
     : [<>Sign in at <a href={`https://${p.keys}`} target="_blank" rel="noreferrer">{p.keys}</a></>, 'Create a key there and copy it.', `In the app, choose ${p.name}, paste the key and press Save.`];
   const tabs = (
     <div className="m-gestures m-tabs" role="group" aria-label="Settings">
@@ -254,7 +264,7 @@ function Settings() {
     <>
       {tabs}
       <ol className="m-route" aria-label="Where your words go">
-        <li>Your voice</li><li data-out={online || undefined}>Speech to text</li><li data-out>{p.name}</li><li>Your drawing</li>
+        <li>Your voice</li><li>Speech to text</li><li data-out>{p.name}</li><li>Your drawing</li>
       </ol>
       <p className="m-label">Who draws</p>
       <div className="m-providers" role="group" aria-label="Providers">
@@ -272,8 +282,8 @@ function Settings() {
       <p className="m-field" aria-label="An example of a hidden key">••••••••••••••••••••</p>
       <p className="m-label">Model, already filled in</p>
       <p className="m-field">{p.model}</p>
-      <label className="m-switch"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />Allow online speech recognition</label>
-      <p className="m-about">{online ? 'On: if your computer has no speech model, your voice goes to your browser’s maker, such as Google or Microsoft.' : 'Off: your voice is not sent anywhere to be turned into text.'}</p>
+      <label className="m-switch" data-fixed><input type="checkbox" checked disabled readOnly />Online speech recognition</label>
+      <p className="m-about">Always on: if your computer has no speech model, your voice goes to your browser’s maker, such as Google or Microsoft.</p>
     </>
   );
 }
