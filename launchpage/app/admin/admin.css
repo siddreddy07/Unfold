@@ -33,6 +33,22 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
 .ad-reload[data-busy] svg { animation: ad-turn 700ms linear infinite; }
 @keyframes ad-turn { to { rotate: 360deg; } }
 
+/* The notch and the sign-in sheet arrive by CSS, so a busy phone never stutters them. */
+@media (prefers-reduced-motion: no-preference) {
+  .ad-notch { animation: ad-drop 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .ad-gate form > * { animation: ad-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .ad-gate form > :nth-child(2) { animation-delay: 60ms; }
+  .ad-gate form > :nth-child(3) { animation-delay: 120ms; }
+  .ad-gate form > :nth-child(4) { animation-delay: 180ms; }
+  .ad-gate form > :nth-child(5) { animation-delay: 240ms; }
+  .ad-gate-mark path { transform-box: fill-box; transform-origin: 0 50%; animation: ad-leaf 800ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards; }
+  .ad-gate-mark .leaf-1 { transform-origin: 100% 50%; animation-delay: 300ms; }
+  .ad-gate-mark .leaf-3 { animation-delay: 450ms; }
+}
+@keyframes ad-drop { from { translate: 0 -100%; } }
+@keyframes ad-rise { from { opacity: 0; translate: 0 16px; } }
+@keyframes ad-leaf { from { opacity: 0; transform: scaleX(0); } }
+
 /* Twelve columns. */
 .ad main { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; width: min(1200px, 100% - 2 * var(--edge)); margin-inline: auto; padding-top: 88px; }
 .ad-panel { grid-column: 1 / -1; display: flex; flex-direction: column; min-width: 0; padding: clamp(18px, 2vw, 26px); border-radius: 24px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule), inset 0 1px 0 rgb(255 255 255 / 0.04); }
@@ -122,12 +138,46 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
 /* Countries and the globe. */
 .ad-places { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 3vw, 44px); height: 500px; }
 .ad-globe { align-self: center; justify-self: center; width: 100%; max-width: 440px; aspect-ratio: 1; }
-.ad-globe canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 600ms; cursor: grab; touch-action: pan-y; contain: layout paint size; }
-.ad-globe canvas:active { cursor: grabbing; }
+.ad-earth { position: relative; width: 100%; height: 100%; container-type: inline-size; opacity: 0; transition: opacity 600ms; }
+.ad-earth[data-ready] { opacity: 1; }
+.ad-earth canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ad-sphere { cursor: grab; touch-action: pan-y; contain: layout paint size; }
+.ad-sphere:active { cursor: grabbing; }
+.ad-beams { pointer-events: none; }
+/* A country's flag above its beam. It is placed by the drawing loop. */
+.ad-plate { position: absolute; left: 0; top: 0; z-index: 1; display: grid; place-items: center; padding: 2px; border-radius: 5px; font-size: clamp(13px, 4cqw, 18px); cursor: pointer; background: rgb(14 14 20 / 0.92); box-shadow: inset 0 0 0 1px rgb(150 175 255 / 0.45), 0 6px 14px -8px #000; }
+/* A wider place to tap than the flag itself. */
+.ad-plate::after { content: ""; position: absolute; inset: -6px; }
+.ad-plate > .fi, .ad-plate > .fi-none { display: block; }
+.ad-plate[data-mode="off"] { visibility: hidden; }
+.ad-plate[data-active] { z-index: 3; background: #f3f4f7; box-shadow: 0 0 0 1px #fff, 0 0 16px 2px rgb(111 141 255 / 0.9); }
+/* The pill: flag, name and visits, for the flag pointed at or chosen. */
+.ad-pill.ad-pill { position: absolute; bottom: calc(100% + 5px); left: 50%; translate: -50% 0; height: auto; gap: 6px; padding: 4px 5px 4px 9px; font-size: 12px; font-weight: 600; color: #08080a; background: #f3f4f7; box-shadow: 0 10px 22px -10px #000; pointer-events: none; opacity: 0; visibility: hidden; scale: 0.9; transition: opacity 160ms, scale 220ms cubic-bezier(0.34, 1.5, 0.5, 1), visibility 160ms; }
+.ad-pill b { padding: 1px 7px; border-radius: 999px; font-weight: 600; background: rgb(8 8 10 / 0.09); }
+.ad-plate[data-side="left"] .ad-pill { left: 0; translate: 0 0; }
+.ad-plate[data-side="right"] .ad-pill { left: auto; right: 0; translate: 0 0; }
+.ad-plate[data-active] .ad-pill { opacity: 1; visibility: visible; scale: 1; }
+@media (hover: hover) {
+  .ad-plate:hover { z-index: 4; }
+  .ad-plate:hover .ad-pill { opacity: 1; visibility: visible; scale: 1; }
+}
+/* The row chosen on the globe comes forward once. */
+.ad-countries li .ad-row[aria-pressed="true"] { box-shadow: 0 0 0 1px #fff, 0 0 20px -4px rgb(111 141 255 / 0.9); }
+@media (prefers-reduced-motion: no-preference) { .ad-countries li .ad-row[aria-pressed="true"] { animation: ad-found 700ms cubic-bezier(0.34, 1.5, 0.5, 1); } }
+@keyframes ad-found { 40% { scale: 1.025; } }
+/* Flags, everywhere the dashboard names a country. */
+.ad .fi { flex: none; width: 1.34em; line-height: 1em; border-radius: 2px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
+.ad .fi-none { flex: none; width: 1.2em; height: 1.2em; color: var(--soft); }
+.ad-row span:first-child { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ad-feed p span { display: flex; align-items: center; gap: 6px; }
+.ad-land { display: inline-flex; align-items: center; gap: 8px; }
+.ad-who { display: inline-flex; align-items: center; max-width: 100%; }
+.ad-who-flag { display: none; }
 .ad-countries { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .ad-countries ul { display: flex; flex-direction: column; gap: 4px; }
 .ad-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 56px); align-items: center; width: 100%; padding: 0 14px; font-size: 13.5px; text-align: right; }
 .ad-row span:first-child { text-align: left; }
+.ad-row-head span:first-child { display: block; }
 .ad-row-head { margin-bottom: 8px; font-size: 12px; color: var(--soft); }
 .ad-countries li .ad-row { min-height: 48px; border-radius: 14px; background: var(--lift); font-weight: 600; transition: background 200ms; }
 .ad-row i { position: absolute; left: 14px; bottom: 6px; height: 2px; max-width: calc(100% - 28px); border-radius: 2px; background: var(--lit); }
@@ -200,7 +250,6 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
   .ad-notch { grid-template-columns: auto auto; justify-content: space-between; width: min(640px, 100% - 40px); }
   .ad-notch nav { position: fixed; z-index: 20; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(440px, 100vw - 24px); background: #16161b; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 20px 44px -16px #000; }
   .ad-notch nav a { flex: 1; width: auto; height: 44px; }
-  .ad-notch { transform: none !important; }
   .ad { padding-bottom: 96px; }
   .ad::after { content: ""; position: fixed; z-index: 10; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, #050506 85%); pointer-events: none; }
   .ad-hero { grid-template-columns: minmax(0, 1fr); }
@@ -209,7 +258,6 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
   .ad-facts div:nth-child(n + 4) { grid-column: span 3; }
   .ad-w8, .ad-w4 { grid-column: 1 / -1; }
   .ad-places { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .ad-countries ul { max-height: 360px; }
   .ad-tall { height: auto; max-height: 480px; }
   .ad-full { height: calc(100svh - 200px); }
 }
@@ -244,10 +292,109 @@ body:has(.ad), body:has(.ad-gate), html:has(.ad), html:has(.ad-gate) { backgroun
   .ad-table tr > :first-child { width: 38px; }
   .ad-table .ad-ticket { width: 32px; height: 30px; }
   .ad-table tbody th { width: 100%; }
+  .ad-who { gap: 7px; }
+  .ad-who-flag { display: inline-flex; font-size: 13px; }
   .ad-email { gap: 4px; margin-left: 0; padding: 0 2px; }
   .ad-email svg, .ad-email b { display: none; }
   .ad-email[data-copied] span { color: var(--lit); }
   .ad-table th, .ad-table td { padding-inline: 6px; }
   .ad-table tr > :first-child { width: 48px; padding-left: 0; }
   .ad-table { font-size: 12.5px; }
+}
+@media (max-width: 420px) {
+  .ad-email span { font-size: 11.5px; }
+  .ad-row span:first-child { gap: 6px; font-size: 12.5px; }
+}
+/* Tablets and phones: the globe alone. A tap on a flag shows its pill, so the list is left out. */
+@media (max-width: 1100px) {
+  .ad-countries { display: none; }
+}
+
+/* The waitlist on tablets and phones: no taller than what it holds, shorter rows, one free seat shown. */
+@media (max-width: 1100px) {
+  .ad-full { height: auto; min-height: 0; max-height: calc(100svh - 190px); padding: 14px; }
+  .ad-full .ad-head { margin-bottom: 8px; }
+  .ad-full h2 { font-size: 16px; }
+  .ad-table thead th { height: 32px; }
+  .ad-table th, .ad-table td { height: 44px; }
+  .ad-table .ad-ticket { width: 30px; height: 26px; border-radius: 8px; font-size: 12px; }
+  .ad-table tr[data-empty] ~ tr[data-empty] { display: none; }
+  .ad-email { min-height: 36px; }
+  .ad-invite { min-height: 24px; min-width: 0; padding: 0 8px; }
+}
+/* A phone: the order sits beside the title, and the search beside a download button that is only its arrow. */
+@media (max-width: 620px) {
+  .ad-full .ad-head { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ad-full h2 { flex: 1 1 0; min-width: 0; }
+  .ad-full .ad-tools { display: contents; }
+  .ad-full .ad-picks button { min-height: 30px; padding: 0 10px; font-size: 12px; }
+  .ad-full .ad-tools input { flex: 1 1 calc(100% - 48px); width: auto; min-width: 0; height: 40px; min-height: 40px; }
+  .ad-full .ad-tools a { flex: none; justify-content: center; gap: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 0; }
+  .ad-table { font-size: 12px; }
+}
+
+/* A phone: not a squeezed table. Each person is an entry of two lines: the address, then country and when;
+   the seat stands on the left and the invite on the right. */
+@media (max-width: 620px) {
+  .ad-full .ad-table { mask-image: linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent); }
+  .ad-full .ad-table table, .ad-full .ad-table tbody { display: block; }
+  .ad-full .ad-table thead { display: none; }
+  .ad-full .ad-table tbody tr { display: grid; grid-template-columns: 30px auto minmax(0, 1fr) auto; grid-template-areas: "seat email email sent" "seat land when sent"; align-items: center; column-gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  .ad-full .ad-table tbody tr:last-child { border-bottom: 0; }
+  .ad-full .ad-table tbody tr > * { display: block; width: auto; height: auto; min-width: 0; padding: 0; border: 0; background: none; }
+  .ad-full .ad-table tbody tr > :nth-child(1) { grid-area: seat; }
+  .ad-full .ad-table tbody tr > :nth-child(2) { grid-area: email; }
+  .ad-full .ad-table tbody tr > :nth-child(3) { display: block; grid-area: land; font-size: 11.5px; color: var(--soft); white-space: nowrap; }
+  .ad-full .ad-table tbody tr > :nth-child(4) { display: block; grid-area: when; font-size: 11.5px; color: var(--soft); white-space: nowrap; }
+  .ad-full .ad-table tbody tr > :nth-child(5) { grid-area: sent; }
+  .ad-full .ad-table tbody tr > :nth-child(4)::before { content: "· "; }
+  /* The flag sits with the country's name on the second line, not beside the address. */
+  .ad-full .ad-who-flag { display: none; }
+  .ad-full .ad-land { gap: 6px; font-size: 11.5px; }
+  .ad-full .ad-email { min-height: 22px; padding: 0; font-size: 13px; line-height: 1.35; }
+  .ad-full .ad-email span { font-size: 13px; }
+  .ad-full .ad-table tbody tr[data-empty] { grid-template-areas: "seat email email email"; }
+  .ad-full .ad-table tbody tr[data-empty] > :nth-child(2) { font-size: 12px; color: var(--soft); white-space: normal; }
+}
+@media (max-width: 360px) { .ad-full .ad-email span { font-size: 11.5px; } }
+
+/* Ten people in sight at most; the rest by scrolling the list, not the page. A short screen shows what fits. */
+@media (max-width: 1100px) {
+  .ad-full .ad-table { flex: 0 1 auto; max-height: calc(32px + 10 * 45px); }
+}
+@media (max-width: 620px) {
+  .ad-full .ad-table { max-height: calc(10 * 48px); }
+  .ad-full .ad-table tbody tr { box-sizing: border-box; height: 48px; padding: 4px 0; align-content: center; }
+  .ad-full .ad-table tbody tr > :nth-child(2) { white-space: nowrap; overflow: hidden; }
+  .ad-full .ad-email span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1100px) {
+  .ad-full .ad-head { flex: none; }
+  .ad-full .ad-email span { white-space: nowrap; }
+}
+
+/* The column names stay put; only the entries move under them, fading out at the top and the bottom. */
+@media (max-width: 1100px) {
+  .ad-full .ad-table { mask-image: linear-gradient(#000 32px, transparent 32px, #000 calc(32px + var(--up)), #000 calc(100% - var(--down)), transparent); }
+}
+@media (max-width: 620px) {
+  .ad-full .ad-table { max-height: calc(32px + 10 * 48px); }
+  .ad-full .ad-table thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--panel); }
+  .ad-full .ad-table thead tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; height: 32px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.12); }
+  .ad-full .ad-table thead th { display: block; position: static; width: auto; height: auto; padding: 0; border: 0; box-shadow: none; background: none; text-align: left; }
+  .ad-full .ad-table thead th:nth-child(3), .ad-full .ad-table thead th:nth-child(4) { display: none; }
+  .ad-full .ad-table thead th:nth-child(5) { text-align: right; }
+}
+@media (max-width: 1100px) {
+  .ad-full .ad-email wbr { display: none; }
+}
+@media (max-width: 1100px) {
+  .ad-full .ad-invite { width: 76px; padding: 0; }
+}
+@media (max-width: 1100px) and (min-width: 621px) {
+  .ad-full .ad-table tbody th { width: 100%; }
+  .ad-full .ad-table td { white-space: nowrap; }
+}
+@media (max-width: 1100px) {
+  .ad-full .ad-email svg { display: none; }
 }

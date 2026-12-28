@@ -35,7 +35,8 @@ import {
   useSyncExternalStore,
 } from "react"
 import { useFold, Wordmark } from "@/components/launch/fold"
-import { Globe } from "@/components/ui/globe"
+import { Flag, Globe } from "@/components/ui/globe"
+import "flag-icons/css/flag-icons.min.css"
 import {
   Tooltip,
   TooltipContent,
@@ -45,7 +46,7 @@ import {
 import type { Dashboard } from "@/lib/admin/data"
 import type { Event } from "@/lib/events"
 import { signOut } from "./actions"
-import { EASE, Num, useDraw, useSeats } from "./moves"
+import { calm, EASE, Num, useDraw, useSeats } from "./moves"
 
 const ZONE = "Asia/Kolkata"
 const when = new Intl.DateTimeFormat("en-GB", {
@@ -368,12 +369,9 @@ function Days({ data }: { data: Dashboard }) {
               aria-label={`${d.label}: ${many(d[key], one)}`}
             >
               <motion.i
-                initial={still ? false : { height: 0 }}
-                animate={{
-                  height: d[key]
-                    ? `${Math.max(3, (d[key] / top) * 100)}%`
-                    : "0%",
-                }}
+                style={{ height: d[key] ? `${Math.max(3, (d[key] / top) * 100)}%` : "0%", originY: 1 }}
+                initial={still ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
                 transition={{ delay: i * 0.012, duration: 0.55, ease: EASE }}
               />
             </li>
@@ -418,10 +416,9 @@ function Hours({ data }: { data: Dashboard }) {
               aria-label={`${at(h)}: ${many(n, "visit")}`}
             >
               <motion.i
-                initial={still ? false : { height: 0 }}
-                animate={{
-                  height: n ? `${Math.max(3, (n / top) * 100)}%` : "0%",
-                }}
+                style={{ height: n ? `${Math.max(3, (n / top) * 100)}%` : "0%", originY: 1 }}
+                initial={still ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
                 transition={{ delay: h * 0.015, duration: 0.55, ease: EASE }}
               />
             </li>
@@ -456,8 +453,9 @@ function Rows({
             <Num value={r.n} />
           </b>
           <motion.i
-            initial={still ? false : { width: 0 }}
-            animate={{ width: `${(r.n / top) * 100}%` }}
+            style={{ width: `${(r.n / top) * 100}%`, originX: 0 }}
+            initial={still ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
             transition={{ delay: 0.1 + i * 0.05, duration: 0.7, ease: EASE }}
           />
         </li>
@@ -571,6 +569,7 @@ function Feed({ data, className }: { data: Dashboard; className: string }) {
                 <p>
                   <b>{did}</b>
                   <span>
+                    {r.country !== "Unknown" && <Flag code={r.code} />}
                     {[
                       r.country === "Unknown" ? "" : r.country,
                       r.phone === null
@@ -606,12 +605,32 @@ function Places({ data }: { data: Dashboard }) {
       data.countries
         .filter((c) => c.spot)
         .map((c) => ({
+          code: c.code,
+          name: c.name,
+          n: c.visits,
           location: c.spot!,
-          size:
-            (c.code === at ? 0.06 : 0.03) +
-            0.07 * Math.sqrt((c.visits + c.joins) / top),
+          weight: Math.sqrt((c.visits + c.joins) / top),
+          active: c.code === at,
         })),
     [data.countries, at, top]
+  )
+  const pick = (code: string) => setAt((was) => (was === code ? null : code))
+  const list = useRef<HTMLUListElement | null>(null)
+  /* From the globe: the list beside it brings that country into view. A phone stays where it is. */
+  const pickOnGlobe = (code: string) => {
+    pick(code)
+    const ul = list.current
+    const row = ul?.querySelector<HTMLElement>(`[data-code="${code}"]`)
+    if (!ul || !row || !matchMedia("(min-width: 1101px)").matches) return
+    const away = row.getBoundingClientRect().top - ul.getBoundingClientRect().top
+    ul.scrollTo({ top: ul.scrollTop + away - (ul.clientHeight - row.offsetHeight) / 2, behavior: calm() ? "auto" : "smooth" })
+  }
+  const faded = useCallback(
+    (el: HTMLUListElement | null) => {
+      list.current = el
+      return fade(el)
+    },
+    [fade]
   )
   /* Nothing picked: it spins. */
   const focus = data.countries.find((c) => c.code === at)?.spot ?? null
@@ -623,7 +642,7 @@ function Places({ data }: { data: Dashboard }) {
       aria-labelledby="ad-where"
     >
       <div className="ad-globe">
-        <Globe markers={markers} focus={focus} />
+        <Globe markers={markers} focus={focus} onPick={pickOnGlobe} />
       </div>
       <div className="ad-countries">
         <div className="ad-head">
@@ -638,18 +657,21 @@ function Places({ data }: { data: Dashboard }) {
               <span>Clicks</span>
               <span>Joined</span>
             </p>
-            <ul className="ad-fade" ref={fade}>
+            <ul className="ad-fade" ref={faded}>
               {data.countries.map((c) => (
-                <li key={c.code}>
+                <li key={c.code} data-code={c.code}>
                   <motion.button
                     whileTap={{ scale: 0.98 }}
                     type="button"
                     className="ad-row"
                     aria-pressed={c.code === at}
-                    onClick={() => setAt(at === c.code ? null : c.code)}
+                    onClick={() => pick(c.code)}
                     aria-label={`${c.name}: ${many(c.visits, "visit")}, ${many(c.clicks, "click")}, ${c.joins} joined`}
                   >
-                    <span>{c.name}</span>
+                    <span>
+                      <Flag code={c.code} />
+                      {c.name}
+                    </span>
                     <span>{c.visits}</span>
                     <span>{c.clicks}</span>
                     <span>{c.joins}</span>
@@ -699,7 +721,11 @@ function Email({ address }: { address: string }) {
       data-copied={said === "Copied" || undefined}
       aria-label={`Copy ${address}`}
     >
-      <span>{address}</span>
+      <span>
+        {/* A long address breaks before the @, not in the middle of a word. */}
+        {address.split("@")[0]}
+        <wbr />@{address.split("@")[1]}
+      </span>
       {said === "Copied" ? (
         <Check aria-hidden="true" />
       ) : (
@@ -809,14 +835,22 @@ function List({ data }: { data: Dashboard }) {
                   </span>
                 </td>
                 <th scope="row">
-                  <Email address={p.email} />
+                  <span className="ad-who">
+                      <span className="ad-who-flag" title={p.country}>
+                        <Flag code={p.code} />
+                      </span>
+                      <Email address={p.email} />
+                    </span>
                 </th>
                 <td
                   data-tip={
                     p.guessed ? "Worked out from their time zone" : undefined
                   }
                 >
-                  {p.country}
+                  <span className="ad-land">
+                    <Flag code={p.code} />
+                    {p.country}
+                  </span>
                 </td>
                 <td>{when.format(p.at)}</td>
                 <td>
@@ -878,7 +912,7 @@ function Notch({
   onData,
 }: {
   data: Dashboard
-  view: View
+  view: View | null
   onData: (data: Dashboard) => void
 }) {
   const mark = useFold()
@@ -907,12 +941,7 @@ function Notch({
   }
   const state = busy ? "Loading" : said || "Reload"
   return (
-    <motion.header
-      className="ad-notch"
-      initial={{ y: -64 }}
-      animate={{ y: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 26 }}
-    >
+    <header className="ad-notch">
       <a className="ad-name" href="#overview" {...mark.bind}>
         {/* The logo folds into the U while the numbers load. */}
         <Wordmark folded={mark.folded || busy} />
@@ -986,13 +1015,13 @@ function Notch({
           </Tooltip>
         </form>
       </div>
-    </motion.header>
+    </header>
   )
 }
 
 export function Board({ initial }: { initial: Dashboard }) {
   const [data, setData] = useState(initial)
-  const view = useSyncExternalStore(onHash, hashView, () => "overview" as View)
+  const view = useSyncExternalStore(onHash, hashView, () => null)
   useEffect(() => {
     scrollTo(0, 0)
   }, [view])
@@ -1003,8 +1032,8 @@ export function Board({ initial }: { initial: Dashboard }) {
         <div className="ad">
           <Tip />
           <Notch data={data} view={view} onData={setData} />
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.main
+          <AnimatePresence mode="wait">
+            {view && <motion.main
               key={view}
               initial="away"
               animate="here"
@@ -1077,7 +1106,7 @@ export function Board({ initial }: { initial: Dashboard }) {
                 )}
                 {view === "waitlist" && <List data={data} />}
               </LayoutGroup>
-            </motion.main>
+            </motion.main>}
           </AnimatePresence>
           <p className="ad-note">
             Only visitors to the live site are counted, never you.

@@ -7,7 +7,7 @@ import { stats, ZONE } from "../stats"
 import { isOwner } from "./owner"
 import { countryName, countryOfZone, spot } from "./places"
 
-export type Person = { seat: number; email: string; country: string; guessed: boolean; at: number; invited: number | null }
+export type Person = { seat: number; email: string; code: string; country: string; guessed: boolean; at: number; invited: number | null }
 
 export async function people() {
   await connect()
@@ -18,7 +18,7 @@ export async function people() {
   const mine: number[] = []
   for (const s of all) {
     if (isOwner(s.email)) mine.push(s.seat)
-    else list.push({ seat: s.seat, email: s.email, country: countryName(s.country ?? countryOfZone(s.timezone)), guessed: !s.country, at: +s.createdAt, invited: s.invitedAt ? +s.invitedAt : null })
+    else list.push({ seat: s.seat, email: s.email, code: s.country ?? countryOfZone(s.timezone), country: countryName(s.country ?? countryOfZone(s.timezone)), guessed: !s.country, at: +s.createdAt, invited: s.invitedAt ? +s.invitedAt : null })
   }
   const codes = all.filter((s) => !isOwner(s.email)).map((s) => s.country ?? countryOfZone(s.timezone))
   return { list, mine, codes }
@@ -105,8 +105,8 @@ export async function dashboard() {
     hours,
     /* Joins come from the list, everything else from Redis, newest first. */
     recent: [
-      ...list.map((p) => ({ at: p.at, event: "joined" as Event, country: p.country, phone: null as boolean | null })),
-      ...recent.filter((r) => r.event !== "joined").map((r) => ({ ...r, country: countryName(r.country), phone: r.phone as boolean | null })),
+      ...list.map((p) => ({ at: p.at, event: "joined" as Event, code: p.code, country: p.country, phone: null as boolean | null })),
+      ...recent.filter((r) => r.event !== "joined").map((r) => ({ ...r, code: r.country, country: countryName(r.country), phone: r.phone as boolean | null })),
     ]
       .sort((a, b) => b.at - a.at)
       .slice(0, 30),
