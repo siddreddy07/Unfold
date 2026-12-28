@@ -136,9 +136,8 @@ export function ContactPage() {
       <button type="button" className="h-skip" onClick={() => field.current?.focus()}>Skip to your note</button>
       <div className="ct-first">
         <header className="ct-top">
-          <a href={import.meta.env.BASE_URL} className="h-logo"><img src={`${import.meta.env.BASE_URL}mark.svg`} width="22" height="21" alt="" />Unfold</a>
+          <a href={import.meta.env.BASE_URL} className="h-logo"><img src={`${import.meta.env.BASE_URL}mark.svg`} width="22" height="21" alt="" />Unfold <span>Contact</span></a>
           <nav aria-label="Pages">
-            <a className="ct-link" href={DOCS}>Docs</a>
             <a className="h-button h-small" href={CANVAS}>Start drawing</a>
           </nav>
         </header>

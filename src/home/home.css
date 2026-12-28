@@ -1,6 +1,8 @@
 @import '@fontsource-variable/sora';
 /* The homepage only. The app's stylesheet locks scrolling and sets a small type size; both are undone here. */
 html.home, html.home body { overflow: auto; overflow-x: clip; background: #050506; }
+/* No blue flash over what is tapped on a phone; pressing still shrinks buttons, and keyboard focus still shows. */
+html.home { -webkit-tap-highlight-color: transparent; }
 html.home { scroll-behavior: smooth; }
 /* One quiet fade as the page first appears; between home and docs the browser crossfades. */
 html.home #root { animation: h-first 320ms ease-out both; }

@@ -1,11 +1,13 @@
 /* The contact page: one board, one note. Its classes all begin `ct-`. */
-.ct-first { min-height: 100svh; display: flex; flex-direction: column; padding: 0 var(--edge);
+.ct-first { box-sizing: border-box; min-height: 100svh; display: flex; flex-direction: column; padding: 64px var(--edge) 0;
   /* A little blue behind the board; it has faded out before the footer begins. */
   background: radial-gradient(60% 34% at 50% 62%, rgb(45 88 204 / 0.22), transparent 72%); }
 .ct .h-skip:focus { z-index: 9; }
 
-.ct-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; }
-.ct-top nav { display: flex; align-items: center; gap: 8px; }
+/* The bar stays put; what scrolls under it fades away. */
+.ct-top { position: fixed; z-index: 8; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px var(--edge) 14px; }
+.ct-top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -24px; background: linear-gradient(to bottom, #050506 55%, rgb(5 5 6 / 0.7) 75%, transparent); pointer-events: none; }
+.ct .h-logo span { font-weight: 400; color: #8f9096; }
 .h .ct-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 15px; color: #c4c5cb; cursor: pointer; }
 @media (hover: hover) { .h .ct-link:hover { color: #fff; } }
 
@@ -14,12 +16,12 @@
 .h .ct-head h1 { margin: 0; font-size: clamp(32px, min(5vw, 8svh), 64px); line-height: 1.06; }
 .h .ct-head p { margin: 10px 0 0; font-size: 16px; }
 
-.ct-kinds { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(440px, 100%); min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 999px; background: #0a0b0f; box-shadow: var(--rim); }
+.ct-kinds { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(330px, 100%); min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: 999px; background: #0a0b0f; box-shadow: var(--rim); }
 .ct-kinds legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ct-slide { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; background: var(--brand-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22); transition: transform 380ms var(--ease-out); }
+.ct-slide { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 999px; background: var(--brand-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22); transition: transform 380ms var(--ease-out); }
 .ct-kinds label { position: relative; display: flex; cursor: pointer; }
 .ct-kinds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.ct-kinds label span { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #9a9ca4; pointer-events: none; transition: color 250ms; }
+.ct-kinds label span { flex: 1; display: grid; place-items: center; min-height: 32px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #9a9ca4; pointer-events: none; transition: color 250ms; }
 .ct-kinds input:checked + span { color: #fff; }
 .ct-kinds input:focus-visible + span { outline: 2px solid var(--brand-lit); outline-offset: 2px; }
 .ct-kinds:disabled { opacity: 0.45; }
@@ -69,7 +71,7 @@
 .ct-extras input[type='text'] { width: min(260px, 100%); height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #050506; box-shadow: var(--rim); color: var(--ink); font: inherit; font-size: 16px; }
 .ct-extras input[type='text']:not(:placeholder-shown) { font: 22px 'Patrick Hand', cursive; }
 
-.ct-keep { margin-top: 16px; min-width: 220px; border: 0; border-radius: 999px; font-family: inherit; font-size: 16px; cursor: pointer; }
+.h .ct-keep { margin-top: 14px; min-height: 40px; padding: 0 24px; border: 0; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; }
 .h .ct-honest { margin: 10px 0 0; font-size: 13px; color: #8f9096; text-align: center; }
 .h .ct-honest[data-warn] { color: #fff; }
 
@@ -92,18 +94,19 @@
   .ct-mark em { font-size: 17px; }
 }
 @media (max-width: 640px) {
-  .ct-first { padding: 0 12px; }
-  .ct-top { padding: 10px 4px; }
+  .ct-first { padding: 56px 12px 0; }
+  .ct-top { padding: 2px 16px 10px; }
+  .ct .h-logo { gap: 8px; font-size: 17px; white-space: nowrap; }
+  .ct-top { gap: 8px; }
+  .ct .ct-top .h-button { padding: 0 12px; white-space: nowrap; }
   .ct-main { gap: 16px; }
   .ct-board { padding: 18px 12px 14px; border-radius: 20px; }
   .ct-sheet { padding: 16px 18px; }
   .ct-sheet textarea { font-size: 22px; line-height: 30px; height: 150px; }
-  .ct-keep { width: 100%; }
 }
 /* A tall tablet has room to write in; a phone on its side has very little. The heights are whole lines. */
 @media (min-width: 641px) and (min-height: 1000px) { .ct-sheet textarea { height: 288px; } }
 @media (max-height: 480px) { .ct-sheet textarea { height: 108px; } }
-@media (max-width: 640px) and (max-height: 480px) { .ct-sheet textarea { height: 90px; } }
 /* Room for two lines, so a shorter message never pulls the page up. */
 @media (max-width: 640px) {
   .h .ct-honest { min-height: 3.1em; }
@@ -111,9 +114,61 @@
   .ct-actions .h-button { padding: 0 16px; }
   .h .ct-actions .ct-link { padding: 0 8px; }
 }
-@media (max-width: 360px) { .ct-top .ct-link { display: none; } .ct-mark em { font-size: 15px; } }
+@media (max-width: 360px) { .ct-mark em { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .ct-slide, .ct-outline path, .ct-tail, .ct-extras > *, .ct-extras > [data-on] { transition: none; } .ct .h-button { transition: none; } }
 .ct-extras small { width: 100%; font-size: 12px; color: #8f9096; }
+
+/* Phones and tablets: the note is one screen, and only what comes after it is scrolled to. The
+   box is a little over half of it, and shrinks further where it must. */
+@media (max-width: 1100px) {
+  .ct-first { height: 100svh; min-height: 0; }
+  .ct-main { min-height: 0; justify-content: center; gap: 12px; padding: 4px 0 12px; }
+  .ct-board { flex: 0 1 clamp(320px, 56svh, 580px); min-height: 0; display: flex; flex-direction: column; padding-block: 14px 8px; }
+  .ct-stack { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .ct-form, .ct-done { min-height: 0; }
+  .ct-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ct-sheet { flex: 1; min-height: 0; padding-block: 12px; }
+  .ct-first .ct-sheet textarea { flex: 1; min-height: 0; height: auto; margin-top: 8px; }
+  .ct-extras { margin-top: 20px; }
+  .h .ct-keep { margin-top: 10px; }
+  .h .ct-honest { min-height: 0; margin-top: 6px; font-size: 12px; }
+  .ct-done { max-height: 100%; overflow: auto; justify-content: safe center; }
+  /* Two numbers alone are not worth a scroll of their own here. */
+  .ct-words:not(:has(li)) { display: none; }
+}
+/* A short phone: the marks and the line under the heading make room for the note. */
+@media (max-width: 640px) and (max-height: 740px) {
+  .ct-marks, .h .ct-head p { display: none; }
+  .h .ct-head h1 { font-size: 26px; }
+  .ct-extras input[type='text'] { width: 200px; height: 40px; }
+}
+/* A phone on its side: only the choice, the note and the button. */
+@media (max-width: 1100px) and (max-height: 520px) {
+  .ct-first { padding-top: 46px; }
+  .ct-top { padding-block: 0 2px; }
+  .ct-main { gap: 6px; padding-bottom: 6px; }
+  .ct-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ct-marks, .h .ct-honest:not([data-warn]), .ct-done svg { display: none; }
+  .ct-board { padding-block: 8px; }
+  .ct-sheet { padding-block: 6px; }
+  .ct-first .ct-sheet textarea { margin-top: 2px; }
+  .ct-extras { margin-top: 10px; }
+  .h .ct-keep { margin-top: 6px; min-height: 36px; }
+}
+
+/* Liquid glass on the choice and the send button: clear, lensed edges, a light caught along the top. */
+.ct-kinds, .h .ct-keep, .ct-slide {
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+}
+.ct-kinds { background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02) 55%, rgb(120 160 255 / 0.08));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(160 190 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 8px 24px -14px rgb(60 107 224 / 0.6); }
+.ct-slide, .h .ct-keep {
+  background: radial-gradient(120% 70% at 50% -12%, rgb(255 255 255 / 0.42), transparent 62%),
+    radial-gradient(90% 80% at 50% 118%, rgb(150 190 255 / 0.55), transparent 65%),
+    linear-gradient(180deg, rgb(72 118 232 / 0.55), rgb(30 62 160 / 0.45));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 -1px 1px rgb(175 205 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 0 12px rgb(130 170 255 / 0.3), 0 8px 24px -10px rgb(60 107 224 / 0.8);
+  text-shadow: 0 1px 2px rgb(5 15 60 / 0.5); }
+@media (hover: hover) { .h .ct-keep:hover { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -1px 2px rgb(190 215 255 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 0 16px rgb(140 180 255 / 0.45), 0 14px 34px -10px rgb(60 107 224 / 0.95); } }
 
 /* What people have said, under the board: a flower for each, never a circle. */
 .ct-words { width: 100%; max-width: 1040px; margin: 0 auto; padding: 48px var(--edge) 64px; text-align: center; }
