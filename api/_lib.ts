@@ -52,6 +52,15 @@ export async function mine(request: Request): Promise<boolean> {
 /** The visitor's address, kept only as a short fingerprint and only as long as a limit lasts. */
 const who = (request: Request) => createHash('sha256').update(address(request)).digest('hex').slice(0, 16);
 
+/** Programs that load pages: search engines, link previews, screenshot and speed checkers. */
+export const robot = (request: Request) => /(?<!cu)bot\b|crawl|spider|headless|preview|screenshot|lighthouse|facebookexternalhit/i.test(request.headers.get('user-agent') ?? '');
+
+/**
+ * One visitor, however often their storage is cleared or they open a private window: the connection and
+ * browser, scrambled with a secret. It only ever goes into a counter, which cannot give it back.
+ */
+export const person = (request: Request) => createHash('sha256').update(`${process.env.ADMIN_SECRET}|${address(request)}|${request.headers.get('user-agent')}`).digest('base64url').slice(0, 22);
+
 /** Seconds to wait if this visitor has asked `most` times in the window, else 0. */
 export async function limited(request: Request, what: string, most: number, seconds: number): Promise<number> {
   const key = `unfold:limit:${what}:${who(request)}`;

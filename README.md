@@ -147,7 +147,7 @@ Drawing and saving happen in your browser. Other things leave it only when you u
 - **Voice:** caption sentences are sent to be spoken: to Microsoft through the voice helper, or to ElevenLabs or Deepgram if you choose one.
 - **Creases:** the video is looked up on YouTube.
 - **Contact page:** a note you send is stored in the site's database. A testimonial is shown publicly with the name you give.
-- **Counts:** the live site keeps anonymous totals: visits, who is online (a random id, nothing about you), and how often features are used or fail. Never board text, words you speak or keys.
+- **Counts:** the live site keeps anonymous totals: visits, who is online (a random id), how many different visitors there have been (your connection and browser, scrambled and only added to a counter), and how often features are used or fail. Never board text, words you speak or keys.
 - **Camera:** off until you turn it on (`C`). Frames are processed in memory and are never saved or sent. The preview shows you as you are, so hide it (`Shift+C`) before sharing your screen.
 
 ## Build and host

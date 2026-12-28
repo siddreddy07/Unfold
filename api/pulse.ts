@@ -1,4 +1,4 @@
-import { body, failed, json, KEYS, limited, mine, ONLINE_MS, redis, slow, tally, TTL } from './_lib.js';
+import { body, failed, json, KEYS, limited, mine, ONLINE_MS, person, redis, robot, slow, tally, TTL } from './_lib.js';
 
 /** Two numbers and nothing else: how many are here, and how many Creases have been made. */
 export async function GET(request: Request) {
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     if (!/^[a-z0-9-]{8,40}$/i.test(id)) return json(400, { error: 'bad request' });
     const wait = await limited(request, 'pulse', 60, 60);
     if (wait) return slow(wait);
-    if (await mine(request)) return json(200, { ok: true });
+    if (robot(request) || await mine(request)) return json(200, { ok: true });
     const now = Date.now();
     await redis().multi().zadd(KEYS.online, { score: now, member: id }).zremrangebyscore(KEYS.online, 0, now - ONLINE_MS).expire(KEYS.online, TTL.online).exec();
     let events = Array.isArray(sent!.events) ? (sent!.events as unknown[]) : [];
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       else await redis().incr(KEYS.creases);
     }
     // Vercel says which country a request came from.
-    await tally(events, id, request.headers.get('x-vercel-ip-country'));
+    await tally(events, person(request), request.headers.get('x-vercel-ip-country'));
     return json(200, { ok: true });
   } catch (error) {
     return failed('counting a visit', error);

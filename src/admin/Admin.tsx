@@ -243,7 +243,7 @@ function Story({ data, notes }: { data: Data; notes: (kind: Kind) => void }) {
     <div className="adm-story">
       <Scroll>
         <article ref={words}>
-          <p>{n('visitors', data.visitors, one(data.visitors, 'person', 'people'))} {one(data.visitors, 'has', 'have')} come by{data.online ? <>, <span className="adm-live">{show(data.online)} here now</span></> : ''}.</p>
+          <p>{n('visitors', data.visitors, one(data.visitors, 'unique visitor'))} {one(data.visitors, 'has', 'have')} come by{data.online ? <>, <span className="adm-live">{show(data.online)} here now</span></> : ''}.</p>
           {t['open:canvas'] ? <p>{n('canvas', t['open:canvas'], one(t['open:canvas'], 'time', 'times'))} someone opened the whiteboard.</p> : <p className="adm-quiet">Nobody has opened the whiteboard yet.</p>}
           {drawings ? <p>They spoke {n('drawing', drawings, one(drawings, 'diagram'))} into being, {n('boxes', t.boxes ?? 0, one(t.boxes ?? 0, 'box', 'boxes'))} in all{provider && <>, mostly with <Mark id={provider} /></>}.</p> : <p className="adm-quiet">No diagram has been spoken yet.</p>}
           {lessons ? <p>Unfold explained {n('explain', lessons, one(lessons, 'lesson'))} out loud{voice && <>, mostly in <span className="adm-whole"><Mark id={voice} />’s voice</span></>}.</p> : <p className="adm-quiet">Nothing has been explained yet.</p>}
