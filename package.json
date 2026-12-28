@@ -12,8 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "voice": "python scripts/voice-server.py",
-    "transcripts": "python scripts/transcript-server.py"
+    "voice": "python public/unfold-helper.py --only voice",
+    "transcripts": "python public/unfold-helper.py --only captions"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -24,13 +24,17 @@
     "@fontsource/patrick-hand": "^5.3.1",
     "@fontsource/reenie-beanie": "^5.3.1",
     "@mediapipe/tasks-vision": "0.10.34",
-    "@winkfold/avatars": "^2.6.1",
+    "@upstash/redis": "^1.41.1",
+    "@winkfold/avatars": "^2.8.2",
+    "gsap": "^3.15.1",
+    "mongoose": "^9.13.7",
     "motion": "^15.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.4.0",

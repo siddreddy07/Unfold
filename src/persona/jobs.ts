@@ -1,4 +1,5 @@
 /** Learning from a video and reading a style, carried on in the background so nobody waits at a form. */
+import { count } from '../pulse';
 import { report } from '../ai/trace';
 import { learn } from './pipeline';
 import { patchTeacher, readRoster, saveTeacher } from './store';
@@ -115,7 +116,9 @@ export async function startJob({ id, name, face, url, createdAt }: Spec): Promis
     const learned = await learn(url, { signal, onStep: (stage) => update(id, { stage }) });
     if (signal.aborted) return;
     // Saved as soon as there are words, so nothing learned is lost if the rest fails.
+    const fresh = !(await readRoster()).teachers.some((t) => t.id === id);
     await saveTeacher({ ...learned, id, name, face, createdAt, updatedAt: Date.now() });
+    if (fresh) count('crease');
     update(id, { stage: 'style' });
     let note = '';
     try {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon, Tip } from '../ui/Icons';
+import { Helper } from '../ui/Helper';
 import { Dialog } from '../ui/Panels';
 import { FaceArt, LearningArt } from './Avatar';
 import { StyleSection } from './Card';
@@ -36,6 +37,7 @@ export function Teachers({ onClose }: { onClose(): void }) {
       <MiniSeats teachers={teachers} coming={coming} jobs={jobs} picked={picked} onPick={(id) => void run(pickTeacher(id))} onAdd={() => setEditing('new')} />
       <p className="lead">{chosen ? `Explain on your board now talks like ${chosen.name}. Choose them again to go back to the usual way.` : 'A Crease is one person’s way of teaching, learned from a video of theirs. With one chosen, Explain talks the way they do.'}</p>
       {problem && <p className="problem" role="alert">{problem}</p>}
+      <Helper kind="captions" />
 
       <ul className="seats" aria-label="Your Creases">
         {Array.from({ length: MAX_TEACHERS }, (_, i) => {
@@ -113,6 +115,8 @@ export function Teachers({ onClose }: { onClose(): void }) {
           onForget={() => { cancelJob(chosen.id); void run(patchTeacher(chosen.id, { transcript: { ...chosen.transcript, text: '' } })); }} />
       )}
       {chosen && <RulesSection key={'rules' + chosen.id} teacher={chosen} onChange={(rules) => void run(patchTeacher(chosen.id, { rules }))} />}
+
+      <p className="face-credit">Faces by <a href="https://winkfold.akoder.xyz" target="_blank" rel="noreferrer">Winkfold</a>, made by Aditya (adityakodez).</p>
 
       <div className="more" aria-hidden="true" />
 

@@ -1,6 +1,6 @@
 /**
  * From a video address to what was said in it: the captions YouTube already has, read by
- * scripts/transcript-server.py. No key and no AI call; a browser cannot fetch them itself.
+ * public/unfold-helper.py. No key and no AI call; a browser cannot fetch them itself.
  */
 import { take } from './limits';
 import { PipelineError, videoId, type Learned, type LearnOptions, type Transcript } from './types';
@@ -23,7 +23,7 @@ async function captions(id: string, signal: AbortSignal): Promise<Reply> {
     res = await fetch(`${HELPER}/transcript`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }), signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
   } catch {
     signal.throwIfAborted();
-    throw new PipelineError('The caption helper is not running. Start it with: npm run transcripts');
+    throw new PipelineError('The transcript helper is not running. Set it up with the box above your Creases.');
   }
   const reply = (await res.json().catch(() => ({}))) as Reply;
   if (res.ok) return reply;

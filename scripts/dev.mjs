@@ -91,10 +91,10 @@ function helper(name, command, args, extra = {}) {
 
 const has = (module) => spawnSync(PYTHON, ['-c', `import ${module}`], { stdio: 'ignore' }).status === 0;
 
-async function python(name, port, script, module, pip) {
+async function python(name, port, only, module, pip) {
   if (await inUse(port)) return line(name, `already running on port ${port}`);
   if (!has(module)) return line(name, red(`not started. Install it first: pip install ${pip}`));
-  helper(name, PYTHON, [script, '--port', String(port)]);
+  helper(name, PYTHON, ['public/unfold-helper.py', '--only', only, `--${only}-port`, String(port)]);
   line(name, `on port ${port}`);
 }
 
@@ -123,8 +123,8 @@ async function opencode(origin) {
 const ai = await chooseAi();
 const app = `http://localhost:${options.port}`;
 console.log(`\n${bold('Unfold')}`);
-if (options.voice) await python('Voice', VOICE, 'scripts/voice-server.py', 'edge_tts', 'edge-tts');
-if (options.captions) await python('Captions', CAPTIONS, 'scripts/transcript-server.py', 'youtube_transcript_api', 'youtube-transcript-api');
+if (options.voice) await python('Voice', VOICE, 'voice', 'edge_tts', 'edge-tts');
+if (options.captions) await python('Captions', CAPTIONS, 'captions', 'youtube_transcript_api', 'youtube-transcript-api');
 if (ai === 'opencode') await opencode(app);
 else line('AI', 'add your key in Settings, inside the app');
 line('App', bold(app));

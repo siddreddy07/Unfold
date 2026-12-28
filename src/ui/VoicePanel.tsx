@@ -5,6 +5,7 @@ import { choiceOf, CREDIT_LASTS, edge, keptName, loadVoice, MAX_KEPT, MOODS, sav
 import { report } from '../ai/trace';
 import { chooseVoice, marks } from '../ai/voice';
 import { getSetting, setSetting } from '../storage/db';
+import { Helper } from './Helper';
 import { Icon, ProviderMark, Ring, Tip } from './Icons';
 import './voice-panel.css';
 
@@ -268,7 +269,12 @@ export function VoicePanel() {
         </section>
 
         <div className="choices" key={config.provider}>
-          {!service && <p className="about">Needs the voice helper on your computer (<code>npm run voice</code>). Without it, lessons play as captions. Sentences go to Microsoft.</p>}
+          {!service && (
+            <>
+              <p className="about">Free, through the Unfold helper on your computer. Without it, lessons play as captions. Sentences go to Microsoft.</p>
+              <Helper kind="voice" />
+            </>
+          )}
           {id && service && own && (
             <>
               <div className="field">

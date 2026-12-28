@@ -20,7 +20,7 @@ const TAGGED = /^\[(\w+)\] /;
 /** The sentence without its mood, for a voice that cannot act it. */
 export const plain = (text: string) => text.replace(TAGGED, '');
 
-/** Where scripts/voice-server.py listens. A hosted server is set at build time, and also goes in the CSP. */
+/** Where the voice part of public/unfold-helper.py listens. A hosted server is set at build time, and also goes in the CSP. */
 export const VOICE_URL: string = import.meta.env?.VITE_VOICE_URL || 'http://127.0.0.1:5050';
 
 export const VOICES: [id: string, name: string][] = [
@@ -35,7 +35,7 @@ export async function edge(text: string, voice: string): Promise<Speech> {
   const res = await fetch(`${VOICE_URL}/speak`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text: plain(text), voice }), signal: AbortSignal.timeout(25_000),
-  }).catch(() => { throw new Error('The voice server is not running. Start it with: npm run voice'); });
+  }).catch(() => { throw new Error('The voice helper is not running. Set it up in Settings, Explanation voice'); });
   if (res.status === 429) throw new VoiceBusy(Date.now() + Number(res.headers.get('retry-after') || 30) * 1000);
   if (!res.ok) throw new Error(`The voice server could not speak that (${res.status})`);
   const { audio, words } = await res.json();
