@@ -13,7 +13,7 @@
 .helper-cmd { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #000; text-align: left; }
 .helper-cmd code { flex: 1; min-width: 0; font-size: 11px; line-height: 1.5; color: #e6e7ec; word-break: break-all; user-select: text; }
 .helper-cmd span { flex: none; font-size: 11px; color: #9db6ff; }
-.helper-ai { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.helper .helper-ai { display: block; width: 100%; margin-bottom: 10px; }
 /* In Settings the steps scroll in their own space, above the Save and Use buttons. */
 .choices .helper { flex: none; }
 .choices .helper-steps { max-height: 138px; overflow-y: auto; }

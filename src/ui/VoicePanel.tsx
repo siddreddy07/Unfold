@@ -290,7 +290,7 @@ export function VoicePanel() {
             </>
           )}
 
-          <div className="voice-list" role="radiogroup" aria-label="Voice">
+          <div className="voice-list" data-two={!service || undefined} role="radiogroup" aria-label="Voice">
             {listed.map((v) => (
               <button type="button" role="radio" key={v.id} aria-label={v.id === speaking ? `${v.name}, in use` : v.name} aria-checked={v.id === picked} onClick={() => pick(v.id)}>
                 <i>{v.name[0]}</i><span>{v.name}{v.id === speaking && <small className="used"><Icon name="check" size={11} />In use</small>}<small>{v.note}</small></span>
@@ -327,7 +327,7 @@ export function VoicePanel() {
       </div>
 
       <footer>
-        <p className="status-line" role="status">{status || (!service ? '' : own!.key && !whole ? 'That is not a whole key. Paste all of it.' : `Your key stays in this browser. Only spoken lessons go to ${name} and use credits.`)}</p>
+        <p className="status-line" role="status">{status || (!service ? '' : own!.key && !whole ? 'That is not a whole key. Paste all of it.' : <span className="note"><ProviderMark name={name} size={14} />Spoken lessons use credits. Key stays here.</span>)}</p>
         <span className="acts">
           <button className={canUse ? 'second' : 'primary'} disabled={busy || (!!service && !whole)}>Save</button>
           <button type="button" className={canUse ? 'primary' : 'second'} disabled={busy || !canUse} onClick={() => void save(true)}>{inUse ? 'In use' : 'Use'}</button>
