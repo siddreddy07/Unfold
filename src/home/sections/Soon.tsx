@@ -19,7 +19,7 @@ export function Soon() {
       <Glass story={STORY} className="h-soon-glass">
         <div className="h-soon-words">
           <h2 id="soon-title">Your agent is picking up a pen</h2>
-          <p>Soon Claude Code, Codex, OpenCode and Antigravity can draw on your board. Wipe the glass for an early look.</p>
+          <p>Ask from your terminal, and your agent draws live on the board open in your browser. Wipe the glass for an early look.</p>
           <a className="h-button h-small" href={`${import.meta.env.BASE_URL}soon`}>Read more</a>
           <small>A preview of the idea. It is not built yet.</small>
         </div>
