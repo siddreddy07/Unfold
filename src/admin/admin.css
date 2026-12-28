@@ -36,6 +36,7 @@ html:has(.adm), body:has(.adm) { overflow: hidden; background: #050506; }
 .adm-acts { display: flex; gap: 6px; justify-self: end; }
 .adm .adm-acts button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background: rgb(255 255 255 / 0.05); }
 .adm-acts svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adm-cool { font-size: 10.5px; color: var(--soft); }
 .adm-acts svg[data-spin] { animation: adm-spin 0.8s linear infinite; }
 @keyframes adm-spin { to { rotate: 360deg; } }
 

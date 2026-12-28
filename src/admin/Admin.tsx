@@ -22,6 +22,22 @@ const base = import.meta.env.BASE_URL;
 const address = (name: string) => history.replaceState(null, '', base.replace(/\/?$/, '/') + name);
 const show = (n: number) => n.toLocaleString('en-GB');
 
+/** The shortest time between two tries, in milliseconds. */
+const GAP = 120_000;
+
+/** Seconds left until `until`. It redraws each second while there are any; nothing is asked of the server. */
+function useWait(until: number) {
+  const [, tick] = useState(0);
+  const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  useEffect(() => {
+    if (!left) return;
+    const timer = setTimeout(() => tick((n) => n + 1), 1000);
+    return () => clearTimeout(timer);
+  });
+  return left;
+}
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 async function ask(init?: { body: object }) {
   const res = await fetch('/api/admin', init && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(init.body) });
   const sent = await res.json().catch(() => ({})) as { error?: string };
@@ -33,6 +49,8 @@ export function Admin() {
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** When Reload may be pressed again. */
+  const [until, setUntil] = useState(0);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -40,9 +58,11 @@ export function Admin() {
       const { status, sent } = await ask();
       if (status === 401) { setState('out'); address('admin-login'); return; }
       if (status !== 200) throw new Error(sent.error ?? `The server answered ${status}.`);
+      setUntil(Date.now() + ((sent as { wait?: number }).wait ?? GAP / 1000) * 1000);
       setData(sent as unknown as Data); setState('in'); setError(''); address('admin');
     } catch (e) {
       report('App', 'loading the dashboard', e);
+      setUntil(Date.now() + GAP);
       setError(e instanceof Error ? e.message : 'Could not load.');
       setState((s) => (s === 'loading' ? 'out' : s));
     } finally { setBusy(false); }
@@ -72,7 +92,7 @@ export function Admin() {
 
   if (state === 'loading') return <main className="adm adm-gate"><img className="adm-wait" src={`${base}mark.svg`} width="44" height="42" alt="Loading" /></main>;
   if (state === 'out' || !data) return <SignIn busy={busy} error={error} onSubmit={enter} />;
-  return <Dashboard data={data} busy={busy} error={error} reload={load} leave={leave} />;
+  return <Dashboard data={data} busy={busy} until={until} error={error} reload={load} leave={leave} />;
 }
 
 function SignIn({ busy, error, onSubmit }: { busy: boolean; error: string; onSubmit: (e: FormEvent<HTMLFormElement>) => void }) {
@@ -104,8 +124,9 @@ const ICONS = {
   Notes: 'M2.5 3.5h11v7.500H7L3.5 13.500V11h-1z',
 };
 
-function Dashboard({ data, busy, error, reload, leave }: { data: Data; busy: boolean; error: string; reload: () => void; leave: () => void }) {
+function Dashboard({ data, busy, until, error, reload, leave }: { data: Data; busy: boolean; until: number; error: string; reload: () => void; leave: () => void }) {
   const [tab, setTab] = useState(0);
+  const wait = useWait(until);
   // Notes already read, kept until Reload.
   const kept = useMemo(() => new Map<string, Page>(), [data.at]);
   const [kind, setKind] = useState<Kind>('all');
@@ -122,8 +143,8 @@ function Dashboard({ data, busy, error, reload, leave }: { data: Data; busy: boo
           ))}
         </nav>
         <div className="adm-acts">
-          <button type="button" onClick={reload} disabled={busy} aria-label="Reload" title={`Read at ${new Date(data.at).toLocaleTimeString()}`}>
-            <svg viewBox="0 0 16 16" aria-hidden="true" data-spin={busy || undefined}><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" /></svg>
+          <button type="button" onClick={reload} disabled={busy || wait > 0} aria-label="Reload" title={`Read at ${new Date(data.at).toLocaleTimeString()}${wait ? `. Reload again in ${clock(wait)}` : ''}`}>
+            {wait && !busy ? <span className="adm-cool">{clock(wait)}</span> : <svg viewBox="0 0 16 16" aria-hidden="true" data-spin={busy || undefined}><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" /></svg>}
           </button>
           <button type="button" onClick={leave} aria-label="Sign out" title="Sign out">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2.5h-3v11h3M10 5l3 3-3 3M13 8H6.5" /></svg>
@@ -313,6 +334,9 @@ function World({ countries }: { countries: Data['countries'] }) {
   );
 }
 
+/** When reading each kind of note last failed, so it is not asked again straight away. */
+const failedAt = new Map<string, number>();
+
 /** The newest of one kind, fetched the first time its tab is opened. */
 function useNotes(kind: string, kept: Map<string, Page>, signedOut: () => void) {
   const [, redraw] = useState(0);
@@ -321,6 +345,7 @@ function useNotes(kind: string, kept: Map<string, Page>, signedOut: () => void) 
   useEffect(() => {
     setFailed('');
     if (kept.has(kind)) return;
+    if (Date.now() < (failedAt.get(kind) ?? 0) + GAP) return setFailed(kind);
     let gone = false;
     void (async () => {
       try {
@@ -331,12 +356,14 @@ function useNotes(kind: string, kept: Map<string, Page>, signedOut: () => void) 
         if (!gone) redraw((n) => n + 1);
       } catch (error) {
         report('App', 'reading the notes', error);
+        failedAt.set(kind, Date.now());
         if (!gone) setFailed(kind);
       }
     })();
     return () => { gone = true; };
   }, [kind, again, kept, signedOut]);
-  return { page: kept.get(kind), failed: failed === kind, retry: () => setAgain((n) => n + 1) };
+  const wait = useWait((failedAt.get(kind) ?? 0) + GAP);
+  return { page: kept.get(kind), failed: failed === kind, wait, retry: () => setAgain((n) => n + 1) };
 }
 
 /** The shape of a note while it is on its way. */
@@ -351,7 +378,7 @@ const Waiting = () => (
 /** One note at a time, said large. The newest senders wait underneath as their planets. */
 function Notes({ kept, signedOut, totals, kind, setKind }: { kept: Map<string, Page>; signedOut: () => void; totals: Totals | null; kind: Kind; setKind: (k: Kind) => void }) {
   const [at, setAt] = useState(0);
-  const { page, failed, retry } = useNotes(kind, kept, signedOut);
+  const { page, failed, wait, retry } = useNotes(kind, kept, signedOut);
   const rows = page?.list ?? [], total = page?.total ?? 0;
   const note = rows[Math.min(at, rows.length - 1)];
   const step = (by: number) => setAt((i) => Math.max(0, Math.min(rows.length - 1, i + by)));
@@ -360,7 +387,7 @@ function Notes({ kept, signedOut, totals, kind, setKind }: { kept: Map<string, P
       <div className="adm-kinds" role="group" aria-label="Kind of note">
         {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => <button type="button" key={k} aria-pressed={k === kind} onClick={() => { setKind(k); setAt(0); }}>{KINDS[k]}{totals && <sup>{show(k === 'all' ? all(totals) : totals[k])}</sup>}</button>)}
       </div>
-      {failed ? <p className="adm-silent">The notes could not be read.<button type="button" className="adm-more" onClick={retry}>Try again</button></p>
+      {failed ? <p className="adm-silent">The notes could not be read.<button type="button" className="adm-more" onClick={retry} disabled={wait > 0}>{wait ? `Try again in ${clock(wait)}` : 'Try again'}</button></p>
         : !page ? <Waiting />
         : !note ? <p className="adm-silent">{kind === 'all' ? 'Nobody has written yet.' : 'Nothing of this kind yet.'}</p>
         : (
