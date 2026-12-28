@@ -146,12 +146,3 @@
   .fq-leaf, .fq-leaf button::after, .fq-body, .fq-q, .fq-q::after, .fq-spine, .fq-mark { transition: none !important; }
   [data-open="true"] .fq-answer { animation: none; }
 }
-
-/* The light: how many have joined. */
-.pulse { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; margin: 24px auto 0; font-size: 13px; color: #aebbe8; }
-.pulse i { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8fb0ff; box-shadow: 0 0 8px 2px rgb(111 148 255 / 0.8); }
-/* Someone joined in the last hour: the light sends out a ring. */
-.pulse[data-recent] i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #c9d8ff; animation: ping 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
-@keyframes ping { from { scale: 1; opacity: 0.9; } 70%, to { scale: 3.4; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pulse[data-recent] i::after { animation: none; opacity: 0; } }
-

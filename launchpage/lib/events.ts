@@ -1,6 +1,6 @@
 /* What is counted on the launch page. Shared by the page and the server. */
 export const CLICKS = {
-  cta: "Join button in the bar",
+  cta: "Open Unfold button",
   video: "Watch the launch video",
   unfold: "Hold to unfold",
   faq: "A question opened",
