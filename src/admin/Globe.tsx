@@ -27,7 +27,7 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
   // Read by the drawing loop, so a new pick never rebuilds the globe.
   const now = useRef({ spots, focus });
   now.current = { spots, focus };
-  const spin = useRef({ phi: focus ? facing(focus)[0] : 3.2, theta: 0.25, drag: null as number | null });
+  const spin = useRef({ phi: focus ? facing(focus)[0] : 3.2, theta: 0.25, drag: null as number | null, over: false });
 
   useEffect(() => {
     const canvas = globe.current!, over = beams.current!;
@@ -92,6 +92,8 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
           if (top === undefined) { label.style.visibility = 'hidden'; return; }
           taken.push([left, top, w, h]);
           label.style.visibility = 'visible';
+          // Near an edge the pill opens inwards.
+          label.dataset.side = tx < width * 0.28 ? 'left' : tx > width * 0.72 ? 'right' : 'mid';
           label.style.opacity = String(seen);
           label.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
         });
@@ -112,7 +114,7 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
               const [phi, theta] = facing(to);
               const gap = ((((phi - s.phi) % TURN) + TURN + Math.PI) % TURN) - Math.PI, ease = calm ? 1 : 1 - Math.pow(0.93, step);
               s.phi += gap * ease; s.theta += (theta - s.theta) * ease;
-            } else if (!calm) s.phi += 0.0028 * step;
+            } else if (!calm && !s.over) s.phi += 0.0028 * step;
           }
           state.phi = s.phi; state.theta = s.theta; state.width = width * dpr; state.height = width * dpr;
           draw(t);
@@ -134,9 +136,10 @@ export function Globe({ spots, focus, onPick }: { spots: Spot[]; focus: [number,
         onPointerUp={end} onPointerCancel={end} />
       <canvas ref={beams} className="adm-beams" aria-hidden="true" />
       {spots.map((m) => (
-        <button type="button" key={m.code} className="adm-place" aria-pressed={m.active} aria-label={`${m.name}, ${m.n.toLocaleString('en-GB')}`} title={`${m.name} ${m.n.toLocaleString('en-GB')}`} onClick={() => onPick(m.code)}
+        <button type="button" key={m.code} className="adm-place" aria-pressed={m.active} aria-label={`${m.name}, ${m.n.toLocaleString('en-GB')}`} onPointerEnter={() => { spin.current.over = true; }} onPointerLeave={() => { spin.current.over = false; }} onClick={() => onPick(m.code)}
           ref={(el) => { if (el) names.current.set(m.code, el); else names.current.delete(m.code); }}>
           <Flag code={m.code} />
+          <span className="adm-pill" aria-hidden="true">{m.name}<b>{m.n.toLocaleString('en-GB')}</b></span>
         </button>
       ))}
     </div>

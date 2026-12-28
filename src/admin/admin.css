@@ -119,7 +119,15 @@ html:has(.adm), body:has(.adm) { overflow: hidden; background: #050506; }
 .adm-sphere:active { cursor: grabbing; }
 .adm-beams { pointer-events: none; }
 .adm .adm-place { position: absolute; top: 0; left: 0; display: grid; place-items: center; visibility: hidden; padding: 2px; border-radius: 5px; background: rgb(14 14 20 / 0.92); box-shadow: inset 0 0 0 1px rgb(150 175 255 / 0.45), 0 6px 14px -8px #000; }
+/* A wider place to tap than the flag itself. */
 .adm-place::after { content: ''; position: absolute; inset: -6px; }
+/* The pill: name and visits, for the flag pointed at or chosen. It never shows round the back of the globe. */
+.adm-pill { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 4px 5px 4px 10px; border-radius: 99px; background: #f3f4f7; color: #08080a; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 22px -10px #000; pointer-events: none; opacity: 0; visibility: hidden; scale: 0.9; transition: opacity 160ms, scale 220ms cubic-bezier(0.34, 1.5, 0.5, 1); }
+.adm-pill b { padding: 1px 7px; border-radius: 99px; background: rgb(8 8 10 / 0.09); }
+.adm-place[data-side='left'] .adm-pill { left: 0; translate: 0 0; }
+.adm-place[data-side='right'] .adm-pill { left: auto; right: 0; translate: 0 0; }
+.adm-place[aria-pressed='true'] .adm-pill, .adm-place:focus-visible .adm-pill { opacity: 1; visibility: inherit; scale: 1; }
+@media (hover: hover) { .adm .adm-place:hover { z-index: 4; } .adm-place:hover .adm-pill { opacity: 1; visibility: inherit; scale: 1; } }
 .adm .adm-place[aria-pressed='true'] { z-index: 3; background: var(--ink); box-shadow: 0 0 0 1px #fff, 0 0 16px 2px rgb(111 141 255 / 0.9); }
 .adm-flag { display: block; width: 20px; height: 15px; object-fit: cover; border-radius: 2px; }
 .adm-where li span { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -128,9 +136,9 @@ html:has(.adm), body:has(.adm) { overflow: hidden; background: #050506; }
 .adm-where h2 b { font: 800 56px/1 'Bricolage Grotesque Variable', sans-serif; color: var(--ink); }
 .adm-where > p { align-self: start; max-width: 26ch; color: var(--soft); }
 .adm-where ol { margin: 0; padding: 0; list-style: none; }
-.adm .adm-where li button { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; padding: 9px 0; text-align: left; color: var(--soft); }
+.adm .adm-where li button { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; padding: 9px 12px; border-radius: 12px; text-align: left; color: var(--soft); transition: background-color 180ms; }
 .adm .adm-where li button b { color: var(--ink); }
-.adm .adm-where li button[aria-pressed='true'] { color: var(--ink); }
+.adm .adm-where li button[aria-pressed='true'] { color: var(--ink); background: rgb(90 132 242 / 0.2); box-shadow: inset 0 0 0 1px var(--data); }
 .adm-where li i { grid-column: 1 / -1; height: 2px; border-radius: 9px; background: var(--data); }
 @media (max-width: 760px) {
   .adm-world { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; width: calc(100% - 32px); }

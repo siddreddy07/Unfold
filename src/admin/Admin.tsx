@@ -315,6 +315,9 @@ function World({ countries }: { countries: Data['countries'] }) {
   });
   const pick = (code: string) => setPicked((was) => (was === code ? null : code));
   const most = list[0]?.[1] ?? 1;
+  // A country picked on the globe may be further down the list than can be seen.
+  const rows = useRef<HTMLOListElement>(null);
+  useEffect(() => { rows.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [picked]);
   return (
     <div className="adm-world" data-empty={!list.length || undefined}>
       <Globe spots={spots} focus={spots.find((s) => s.active)?.at ?? null} onPick={pick} />
@@ -322,7 +325,7 @@ function World({ countries }: { countries: Data['countries'] }) {
         <h2><b>{show(list.length)}</b> {one(list.length, 'country', 'countries')}</h2>
         {list.length ? (
           <Scroll>
-            <ol>{list.map(([code, n]) => (
+            <ol ref={rows}>{list.map(([code, n]) => (
               <li key={code}><button type="button" aria-pressed={code === picked} onClick={() => pick(code)}>
                 <span><Flag code={code} />{region.of(code) ?? code}</span><b>{show(n)}</b><i style={{ width: `${(n / most) * 100}%` }} />
               </button></li>
