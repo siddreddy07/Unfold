@@ -65,12 +65,9 @@ export function useSeats(across: [string, number][]) {
   const root = useRef<HTMLDivElement>(null)
   const { contextSafe } = useGSAP(
     () => {
-      if (calm()) return
-      /* A phone moves the two blocks of seats, not six hundred seats one by one. */
-      if (matchMedia("(pointer: coarse), (max-width: 900px)").matches) {
-        gsap.from("figure", { y: 18, autoAlpha: 0, duration: 0.6, ease: "expo.out", stagger: 0.12, clearProps: "transform,opacity,visibility" })
+      /* On a phone the seats are simply there: moving six hundred of them stutters. */
+      if (calm() || matchMedia("(pointer: coarse), (max-width: 900px)").matches)
         return
-      }
       for (const [block, columns] of across) {
         const cells = gsap.utils.toArray<HTMLElement>(`${block} .ad-seat`)
         gsap.from(cells, {
