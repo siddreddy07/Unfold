@@ -28,6 +28,7 @@ import type { FontId } from './shapes/types';
 import { EmptyHint, SnapChip, TextBar, TextEditor } from './ui/Overlays';
 import { Help, StatusBar, StylePanel, ToolTray } from './ui/Panels';
 import { useStore } from './ui/hooks';
+import { Tour } from './ui/Tour';
 
 const editor = new Editor();
 getSetting('recognition', true).then((v) => { editor.recognition = v; editor.emit(); }).catch(() => {});
@@ -267,6 +268,7 @@ export function App() {
         )}
         <p className={toast ? 'toast show' : 'toast'} role="status">{toast}</p>
         <Cleared session={session} />
+        <Tour />
       </main>
       <StatusBar editor={editor} sheet={sheet} onSheet={chooseTheme} sound={sound} onSound={toggleSound} cameraNote={camera && previewHidden ? `Camera on: ${cameraStatus.toLowerCase()}. Press Shift+C to see it` : ''} />
       {panel === 'library' && <Library session={session} notice={notice} onError={say} onClose={() => { setPanel(null); setNotice(undefined); }} />}
