@@ -5,7 +5,6 @@
   .hero .intro p { animation: land-up 900ms var(--land) 320ms backwards; }
   .hero .film-root { animation: land-up 900ms var(--land) 440ms backwards; }
   .hero .word { animation: land-word 1200ms var(--land) 50ms backwards; }
-  .hero .stage { animation: land-board 1200ms var(--land) 250ms backwards; }
   .hero .act { animation: land-up 900ms var(--land) 600ms backwards; }
   .dock { animation: land-dock 900ms var(--land) 700ms backwards; }
 }
@@ -13,6 +12,23 @@
 @keyframes land-up { from { opacity: 0; translate: 0 26px; } }
 @keyframes land-down { from { opacity: 0; translate: 0 -20px; } }
 @keyframes land-word { from { opacity: 0; translate: 0 80px; } }
-@keyframes land-board { from { opacity: 0; scale: 0.92; } }
+/* The board fades in once it has been built (GSAP turns it into place), then floats. The float is a
+   transform, so it costs no drawing. It rests while the board is held open. */
+.stage canvas { opacity: 0; transition: opacity 700ms ease; will-change: transform, opacity; }
+.stage[data-ready] canvas { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-ready] canvas { animation: land-float 4400ms ease-in-out 1400ms infinite alternate; }
+  .stage[data-busy] canvas { animation-play-state: paused; }
+  .hero .word { will-change: translate, opacity; }
+  /* Kept on a layer of their own, so the words do not shift by a pixel when they finish rising. */
+  .hero .intro h1, .hero .intro p, .hero .film-root { will-change: translate; }
+}
+@keyframes land-float { to { translate: 0 -10px; } }
+/* A phone pays dearly for blurring what moves behind a bar: it gets a solid one. */
+@media (pointer: coarse) {
+  .hero .hold, .dock .subscribe form, .dock .kept { backdrop-filter: none; background-color: rgb(9 14 46 / 0.96); }
+}
+/* A returning member never sees the form flash before the script has read that they joined. */
+html[data-kept] .dock form, html[data-kept] .nav .cta { visibility: hidden; }
 /* The bar is centred by its own translate, so it keeps that while it rises. */
 @keyframes land-dock { from { opacity: 0; translate: -50% 40px; } }

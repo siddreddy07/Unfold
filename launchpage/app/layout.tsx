@@ -26,8 +26,12 @@ export const viewport: Viewport = { themeColor: "#05081a", colorScheme: "dark" }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn("dark font-sans antialiased", sans.variable, hand.variable)}>
-      <body>{children}</body>
+    <html lang="en" className={cn("dark font-sans antialiased", sans.variable, hand.variable)} suppressHydrationWarning>
+      <body>
+        {/* Before the first paint: has this browser joined already? */}
+        <script dangerouslySetInnerHTML={{ __html: 'try{if(localStorage.getItem("unfold:waitlist"))document.documentElement.dataset.kept=""}catch(e){}' }} />
+        {children}
+      </body>
     </html>
   )
 }

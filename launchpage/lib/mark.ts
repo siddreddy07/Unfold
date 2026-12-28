@@ -25,7 +25,10 @@ const ARROWS = [
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-function studio(renderer: THREE.WebGLRenderer) {
+/* Lets the page draw a frame between two pieces of work. */
+const breathe = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)))
+
+async function studio(renderer: THREE.WebGLRenderer, small: boolean) {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color("#05081c")
   /* Long soft strip lights, so the gloss has something to reflect. */
@@ -45,18 +48,23 @@ function studio(renderer: THREE.WebGLRenderer) {
     m.lookAt(0, 0, 0)
     scene.add(m)
   }
+  /* The lights' own shader is made first, apart; a phone's reflections are kept at half the size. */
+  await renderer.compileAsync(scene, new THREE.PerspectiveCamera())
+  await breathe()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const map = pmrem.fromScene(scene, 0.015).texture
+  const map = pmrem.fromScene(scene, 0.015, 0.1, 100, { size: small ? 128 : 256 }).texture
   pmrem.dispose()
   return map
 }
 
-/* A canvas drawn once, at 1800 by 1280, and sent to the GPU once. */
-function surface(draw: (g: CanvasRenderingContext2D) => void, data = false) {
+/* A canvas drawn once, in a space of 1800 by 1280, and sent to the GPU once. A phone gets half the pixels. */
+function surface(draw: (g: CanvasRenderingContext2D) => void, size: number, data = false) {
   const canvas = document.createElement("canvas")
-  canvas.width = 1800
-  canvas.height = 1280
-  draw(canvas.getContext("2d")!)
+  canvas.width = 1800 * size
+  canvas.height = 1280 * size
+  const g = canvas.getContext("2d")!
+  g.scale(size, size)
+  draw(g)
   const texture = new THREE.CanvasTexture(canvas)
   if (data) {
     /* Numbers, not colours: read exactly as written. */
@@ -64,7 +72,7 @@ function surface(draw: (g: CanvasRenderingContext2D) => void, data = false) {
     texture.minFilter = texture.magFilter = THREE.NearestFilter
   } else {
     texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = 8
+    texture.anisotropy = size < 1 ? 4 : 8
   }
   return texture
 }
@@ -203,21 +211,27 @@ function face(i: number) {
   return geometry
 }
 
-export function createMark(host: HTMLElement, font: string) {
+/* Built in pieces, so the entrance around it never stops for it. */
+export async function createMark(host: HTMLElement, font: string) {
+  const small = matchMedia("(max-width: 900px), (pointer: coarse)").matches
+  const size = small ? 0.5 : 1
+  await breathe()
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  host.appendChild(renderer.domElement)
+  await breathe()
 
   const scene = new THREE.Scene()
-  scene.environment = studio(renderer)
+  scene.environment = await studio(renderer, small)
   scene.environmentIntensity = 0.45
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100)
 
-  const skin = surface(board)
-  const light = surface((g) => boxes(g, font))
-  const lines = surface(arrows)
-  const times = surface(order, true)
+  await breathe()
+
+  const skin = surface(board, size)
+  const light = surface((g) => boxes(g, font), size)
+  const lines = surface(arrows, size)
+  const times = surface(order, size, true)
   const uniforms = {
     arrowMap: { value: lines },
     orderMap: { value: times },
@@ -231,7 +245,7 @@ export function createMark(host: HTMLElement, font: string) {
     shader.fragmentShader =
       "uniform sampler2D arrowMap;\nuniform sampler2D orderMap;\nuniform vec3 reveal;\nuniform vec4 tips[3];\n" + shader.fragmentShader.replace("#include <emissivemap_fragment>", SHADE)
   }
-  const box = new RoundedBoxGeometry(W, H, D, 8, 0.062)
+  const box = new RoundedBoxGeometry(W, H, D, small ? 4 : 8, 0.062)
   const mark = new THREE.Group()
   const leaves = FOLD.map((_, i) => {
     const leaf = new THREE.Group()
@@ -245,7 +259,7 @@ export function createMark(host: HTMLElement, font: string) {
   const shear = new THREE.Matrix4()
   scene.add(mark)
 
-  const render = (open: number, tiltX: number, tiltY: number, bob: number) => {
+  const render = (open: number, tiltX: number, tiltY: number, arrive: number) => {
     ARROWS.forEach((arrow, i) => {
       const s = mix(0.16, 1, clamp(open * 1.8 - i * 0.35))
       const [x, y] = along(arrow, s)
@@ -276,14 +290,28 @@ export function createMark(host: HTMLElement, font: string) {
       leaf.matrix.multiply(shear.set(1, 0, 0, 0, ((RISE[i + 1] - RISE[i]) / W) * Math.cos(FOLD[i]) * (1 - e), 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))
       leaf.matrixWorldNeedsUpdate = true
     })
-    mark.rotation.set(mix(0.05, 0, e) + tiltY, mix(-0.06, 0, e) + tiltX, 0)
-    mark.position.y = bob * (1 - e)
+    /* Arriving, it turns to face you and comes up into its place. */
+    const still = 1 - arrive
+    mark.rotation.set(mix(0.05, 0, e) + tiltY + still * 0.25, mix(-0.06, 0, e) + tiltX - still * 1.15, 0)
+    mark.position.y = -still * 0.45
+    mark.scale.setScalar(1 - still * 0.18)
     /* Step back far enough for whatever shape the screen is. */
     const t = 2 * Math.tan(THREE.MathUtils.degToRad(14))
     const fit = (w: number, h: number) => Math.max(h / t, w / (t * camera.aspect))
     camera.position.set(0, 0, mix(fit(3.7, 3.85), fit(4.85, 3.75), e))
     renderer.render(scene, camera)
   }
+
+  /* The shaders and pictures are made ready off the main path, one at a time. */
+  camera.position.z = 8
+  for (const texture of [skin, light, lines, times]) {
+    await breathe()
+    renderer.initTexture(texture)
+  }
+  await breathe()
+  await renderer.compileAsync(scene, camera)
+  await breathe()
+  host.appendChild(renderer.domElement)
 
   return {
     render,

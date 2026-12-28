@@ -13,6 +13,15 @@
 }
 @media (max-width: 560px) { .film-button { font-size: 23px; gap: 10px; } .film-mini { width: 48px; height: 48px; } }
 
+/* Drawn by hand as the page arrives. The dashes are dropped once drawn, so GSAP can draw the ring again. */
+/* Not on a phone: drawing a line needs the script thread, which is busy just then, so it would stutter. */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .film-ink { animation: film-ink 800ms cubic-bezier(0.77, 0, 0.175, 1) 500ms backwards; }
+  .film-play { animation-delay: 800ms; }
+  .film-words .film-ink { animation-delay: 1100ms; }
+}
+@keyframes film-ink { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+
 /* The room the screen unfolds in. */
 .film { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; background: transparent; color: var(--ink); pointer-events: auto; }
 .film::backdrop { background: transparent; }

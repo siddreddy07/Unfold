@@ -37,9 +37,8 @@ export function Film() {
       CustomEase.create("travel", "0.77,0,0.175,1")
       CustomEase.create("arrive", "0.23,1,0.32,1")
       letters.current = SplitText.create(".film-say", { type: "words,chars", mask: "words" }).chars
-      /* The button is drawn as you arrive, and its circle is drawn again now and then. */
-      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".film-ink", { drawSVG: 0, duration: 0.8, ease: "travel", stagger: 0.3, delay: 0.5 })
+      /* The button is drawn as you arrive (in film.css), and its circle is drawn again now and then. */
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (pointer: fine)", () => {
         gsap.fromTo(".film-ring", { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.9, ease: "travel", repeat: -1, repeatDelay: 4, delay: 5, immediateRender: false })
       })
     },
@@ -104,13 +103,13 @@ export function Film() {
     <div className="film-root" ref={root}>
       <button ref={button} type="button" className="film-button" onClick={open} aria-haspopup="dialog">
         <svg className="film-mini" viewBox="0 0 64 64" aria-hidden="true">
-          <path className="film-ink film-ring" d="M45 11C31 2 10 9 7 28S16 58 34 58 61 45 58 28 45 6 25 9" />
-          <path className="film-ink film-play" d="M25 21C24.5 29 25.5 36 25 44C32 40.5 39 36 46 32C39 28 32 24 25 21Z" />
+          <path className="film-ink film-ring" pathLength={1} d="M45 11C31 2 10 9 7 28S16 58 34 58 61 45 58 28 45 6 25 9" />
+          <path className="film-ink film-play" pathLength={1} d="M25 21C24.5 29 25.5 36 25 44C32 40.5 39 36 46 32C39 28 32 24 25 21Z" />
         </svg>
         <span className="film-words">
           Watch the launch video
           <svg viewBox="0 0 220 10" preserveAspectRatio="none" aria-hidden="true">
-            <path className="film-ink" d="M3 7C44 2 96 8 142 5s58-2 75-3" />
+            <path className="film-ink" pathLength={1} d="M3 7C44 2 96 8 142 5s58-2 75-3" />
           </svg>
         </span>
       </button>

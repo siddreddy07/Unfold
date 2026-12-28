@@ -1,7 +1,8 @@
 "use client"
 
+import gsap from "gsap"
 import { useEffect, useRef, useState } from "react"
-import { createMark } from "@/lib/mark"
+import type { createMark } from "@/lib/mark"
 import { Film } from "./film"
 import { Logo } from "./logo"
 
@@ -48,7 +49,7 @@ export function Stage() {
     addEventListener("keydown", down)
     addEventListener("keyup", up)
 
-    let mark: ReturnType<typeof createMark> | null = null
+    let mark: Awaited<ReturnType<typeof createMark>> | null = null
     let frame = 0
     let gone = false
     let seen = true
@@ -59,14 +60,23 @@ export function Stage() {
     let mx = 0
     let my = 0
     let last = performance.now()
+    /* What is on screen now: nothing is drawn again until one of these moves. */
+    let drawn = ""
+    /* The mark's arrival, run by GSAP and drawn by the loop below. */
+    const arrival = { n: 0 }
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || calm) return
+      /* Not over the words and bars: redrawing the board there would make them stutter. */
+      if (e.pointerType !== "mouse" || calm || (e.target as Element).closest?.(".intro, .nav, .dock")) return
       mx = (e.clientX / innerWidth - 0.5) * 0.22
       my = (e.clientY / innerHeight - 0.5) * 0.12
     }
     addEventListener("pointermove", move)
-    const sized = new ResizeObserver(() => mark?.resize())
+    /* A new size empties the canvas, so it is drawn again at once. */
+    const sized = new ResizeObserver(() => {
+      mark?.resize()
+      drawn = ""
+    })
     const view = new IntersectionObserver(([e]) => (seen = e.isIntersecting))
 
     const tick = (now: number) => {
@@ -81,40 +91,54 @@ export function Stage() {
         setOpen(true)
       }
       setFlat(p > 0.97)
+      host.current!.toggleAttribute("data-busy", p > 0)
       /* The ring and its glow repaint only when they would look different. */
       const shown = Math.round(p * 100) / 100
       if (shown !== ring) button.current?.style.setProperty("--p", String((ring = shown)))
       tx += (mx - tx) * 0.06
       ty += (my - ty) * 0.06
-      /* Nothing to draw while the video covers it. */
-      if (seen && !document.querySelector(".film[open]")) mark?.render(p, tx, ty, calm ? 0 : Math.sin(now / 1400) * 0.05)
+      /* Nothing to draw while the video covers it, or while nothing has moved. */
+      const next = `${p.toFixed(4)} ${tx.toFixed(3)} ${ty.toFixed(3)} ${arrival.n.toFixed(4)}`
+      if (next !== drawn && seen && !document.querySelector(".film[open]")) {
+        mark?.render(p, tx, ty, arrival.n)
+        drawn = next
+      }
     }
 
     const family = getComputedStyle(document.documentElement).getPropertyValue("--font-hand") || "cursive"
-    document.fonts
-      .load(`82px ${family}`)
-      .catch(() => {})
-      .then(() => {
-        if (gone || !host.current) return
-        try {
-          mark = createMark(host.current, family)
-        } catch (error) {
-          console.error("[Unfold] launch page: starting the 3D mark", error)
-          host.current.dataset.flat = "true"
-          h.broken = true
-          h.wanted = 0
-          setOpen(false)
-          setBroken(true)
-          return
-        }
-        mark.resize()
-        sized.observe(host.current)
-        view.observe(host.current)
-        frame = requestAnimationFrame(tick)
-      })
+    const begin = async () => {
+      await document.fonts.load(`82px ${family}`).catch(() => {})
+      /* The words and the drawn button finish arriving first: building the board would make them stutter. */
+      const arriving = host.current?.closest(".hero")?.getAnimations({ subtree: true }) ?? []
+      await Promise.allSettled(arriving.filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished))
+      /* The 3D library is fetched apart, so the page answers to touches before it has arrived. */
+      const { createMark } = await import("@/lib/mark")
+      if (gone || !host.current) return
+      const made = await createMark(host.current, family)
+      if (gone) return made.dispose()
+      mark = made
+      mark.resize()
+      sized.observe(host.current)
+      view.observe(host.current)
+      host.current.dataset.ready = "true"
+      if (calm) arrival.n = 1
+      else gsap.to(arrival, { n: 1, duration: 1.4, ease: "expo.out" })
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    }
+    begin().catch((error) => {
+      console.error("[Unfold] launch page: starting the 3D mark", error)
+      if (gone || !host.current) return
+      host.current.dataset.flat = "true"
+      h.broken = true
+      h.wanted = 0
+      setOpen(false)
+      setBroken(true)
+    })
 
     return () => {
       gone = true
+      gsap.killTweensOf(arrival)
       cancelAnimationFrame(frame)
       sized.disconnect()
       view.disconnect()
