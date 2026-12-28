@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { numbers, testimonials, type Shown } from './send';
 
-// The flowers are large pictures, so they arrive just after the page does.
-const PetalsAvatar = lazy(() => import('@winkfold/avatars/petals').then((m) => ({ default: m.PetalsAvatar })));
+// The planets are large pictures, so they arrive just after the page does.
+const PlanetsAvatar = lazy(() => import('@winkfold/avatars/planets').then((m) => ({ default: m.PlanetsAvatar })));
 
-/** A Winkfold petal face drawn from the name, never in a circle. */
-export const Petals = ({ name, size = 56 }: { name: string; size?: number }) => (
+/** A Winkfold planet chosen by the name, with no circle drawn round it. */
+export const Planet = ({ name, size = 56 }: { name: string; size?: number }) => (
   <Suspense fallback={<span style={{ width: size, height: size }} />}>
-    <PetalsAvatar name={name.trim() || 'someone'} size={size} shape="auto" interactive role="none" aria-hidden="true" />
+    <PlanetsAvatar name={name.trim() || 'someone'} size={size} shape="auto" interactive role="none" aria-hidden="true" />
   </Suspense>
 );
 
@@ -31,7 +31,7 @@ export function KindWords({ again }: { again: number }) {
         {list.map((t, i) => (
           <li key={i}>
             <blockquote>{t.text}</blockquote>
-            <p><Petals name={t.name} size={44} />{t.name}</p>
+            <p><Planet name={t.name} size={44} />{t.name}</p>
           </li>
         ))}
       </ul>

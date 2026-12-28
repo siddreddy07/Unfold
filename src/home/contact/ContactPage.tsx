@@ -4,7 +4,7 @@ import { report } from '../../ai/trace';
 import { CANVAS } from '../common';
 import { Close } from '../sections/Close';
 import { Marks } from './Marks';
-import { KindWords, Petals } from './KindWords';
+import { KindWords, Planet } from './KindWords';
 import { send, type Kind, type Note } from './send';
 import '../home.css';
 import './contact.css';
@@ -182,7 +182,7 @@ export function ContactPage() {
                 <div className="ct-extras">
                   <p data-on={kind === 'feature' || undefined}>One idea to a note keeps it clear.</p>
                   <div data-on={kind === 'testimonial' || undefined}>
-                    <Petals name={name} size={48} />
+                    <Planet name={name} size={48} />
                     <input type="text" aria-label="Your name" placeholder="Your name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
                     <small>Shown on this page with your note.</small>
                   </div>
