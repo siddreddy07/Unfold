@@ -1,4 +1,4 @@
-<img src="public/share.jpg" alt="Unfold: a whiteboard you talk to. It draws, then explains." width="100%">
+<img src="public/share.jpg" alt="Unfold: say it, watch it unfold." width="100%">
 
 # Unfold
 
