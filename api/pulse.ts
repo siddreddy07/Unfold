@@ -29,7 +29,8 @@ export async function POST(request: Request) {
       if (await limited(request, 'made', 10, 86_400)) events = events.filter((e) => !Array.isArray(e) || e[0] !== 'crease');
       else await redis().incr(KEYS.creases);
     }
-    await tally(events, id);
+    // Vercel says which country a request came from.
+    await tally(events, id, request.headers.get('x-vercel-ip-country'));
     return json(200, { ok: true });
   } catch (error) {
     return failed('counting a visit', error);

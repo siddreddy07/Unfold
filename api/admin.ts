@@ -57,35 +57,43 @@ export async function POST(request: Request) {
 
 const numbers = (hash: unknown) => Object.fromEntries(Object.entries((hash ?? {}) as Record<string, unknown>).map(([k, v]) => [k, Number(v) || 0]));
 
-/** Only the newest of each kind, however many there are, and how many there are in all. */
-async function latest() {
-  const all = await notes(), kinds = ['feature', 'testimonial', 'help'] as const;
-  const read = await Promise.all(kinds.map((kind) => Promise.all([
-    all.find({ kind }, { _id: 0, kind: 1, text: 1, name: 1, createdAt: 1 }).sort({ createdAt: -1 }).limit(LATEST).lean(),
-    all.countDocuments({ kind }),
-  ])));
-  return {
-    list: read.flatMap(([found]) => found).map((n) => ({ kind: n.kind, text: n.text, name: n.name ?? '', at: +n.createdAt })).sort((a, b) => b.at - a.at),
-    totals: Object.fromEntries(kinds.map((kind, i) => [kind, read[i][1]])),
-  };
+const KINDS = ['feature', 'testimonial', 'help'] as const;
+
+/** How many notes of each kind there are. Their words are not read. */
+async function noteCounts() {
+  const all = await notes();
+  const found = await Promise.all(KINDS.map((kind) => all.countDocuments({ kind })));
+  return Object.fromEntries(KINDS.map((kind, i) => [kind, found[i]]));
 }
 
-/** Everything the dashboard shows, read when it opens and when Reload is pressed. */
+/** Only the newest of one kind, or of them all, however many there are. */
+async function latest(kind: string) {
+  const all = await notes(), one = KINDS.find((k) => k === kind), filter = one ? { kind: one } : {};
+  const [found, total] = await Promise.all([
+    all.find(filter, { _id: 0, kind: 1, text: 1, name: 1, createdAt: 1 }).sort({ createdAt: -1 }).limit(LATEST).lean(),
+    all.countDocuments(filter),
+  ]);
+  return { list: found.map((n) => ({ kind: n.kind, text: n.text, name: n.name ?? '', at: +n.createdAt })), total };
+}
+
+/** The counts, read when the dashboard opens; with ?notes=, one tab of notes, read when that tab is opened. */
 export async function GET(request: Request) {
   if (!signedIn(request)) return json(401, { error: 'Sign in first.' });
   try {
+    const kind = new URL(request.url).searchParams.get('notes');
+    if (kind) return json(200, await latest(kind));
     await ignore(request);
     const dates = Array.from({ length: SHOWN }, (_, i) => new Date(Date.now() - (SHOWN - 1 - i) * 86_400_000).toISOString().slice(0, 10));
-    const batch = redis().multi().zcount(KEYS.online, Date.now() - ONLINE_MS, '+inf').get(KEYS.creases).hgetall(KEYS.totals).pfcount(KEYS.visitors);
+    const batch = redis().multi().zcount(KEYS.online, Date.now() - ONLINE_MS, '+inf').get(KEYS.creases).hgetall(KEYS.totals).pfcount(KEYS.visitors).hgetall(KEYS.countries);
     for (const date of dates) batch.hgetall(KEYS.day(date)).pfcount(KEYS.dayVisitors(date));
     const [counts, list] = await Promise.all([
       batch.exec<unknown[]>(),
       // The counts still show if the notes cannot be read.
-      latest().catch((error) => { console.error('[Unfold] dashboard: reading notes:', error); return null; }),
+      noteCounts().catch((error) => { console.error('[Unfold] dashboard: reading notes:', error); return null; }),
     ]);
-    const [online, creases, totals, visitors, ...days] = counts;
+    const [online, creases, totals, visitors, countries, ...days] = counts;
     return json(200, {
-      at: Date.now(), online: Number(online), creases: Number(creases ?? 0), visitors: Number(visitors), totals: numbers(totals),
+      at: Date.now(), online: Number(online), creases: Number(creases ?? 0), visitors: Number(visitors), totals: numbers(totals), countries: numbers(countries),
       days: dates.map((date, i) => ({ date, visitors: Number(days[i * 2 + 1]), counts: numbers(days[i * 2]) })),
       notes: list,
     });

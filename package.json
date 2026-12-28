@@ -5,7 +5,10 @@
   "license": "MIT",
   "description": "A whiteboard you talk to. It draws, then explains.",
   "author": "Siddharth Reddy (https://siddharth-reddy.cv)",
-  "repository": { "type": "git", "url": "git+https://github.com/siddreddy07/Unfold.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siddreddy07/Unfold.git"
+  },
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-wasm.mjs",
@@ -29,6 +32,7 @@
     "@mediapipe/tasks-vision": "0.10.34",
     "@upstash/redis": "^1.41.1",
     "@winkfold/avatars": "^2.8.2",
+    "cobe": "^0.6.5",
     "gsap": "^3.15.1",
     "mongoose": "^9.13.7",
     "motion": "^15.0.3",

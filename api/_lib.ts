@@ -12,6 +12,8 @@ export const KEYS = {
   online: 'unfold:online',
   /** A running total, so it has no expiry. */
   creases: 'unfold:creases',
+  /** Pages opened from each country, by its two letters. Never an address. */
+  countries: 'unfold:countries',
   /** Every count since the start, and every visitor ever (roughly). Neither expires. */
   totals: 'unfold:totals',
   visitors: 'unfold:visitors',
@@ -61,7 +63,7 @@ export async function limited(request: Request, what: string, most: number, seco
 /** Every count there is. Anything else sent in is ignored, so nobody can fill the database with names. */
 const EVENT = /^(open:(home|canvas|docs|contact|soon)|drawing|boxes|explain|voice:(edge|elevenlabs|deepgram)|provider:(groq|gemini|openrouter|openai|claude|anthropic|opencode)|camera|export:(png|svg|json)|board|crease|note:(feature|testimonial|help)|failed:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60})$/;
 
-export async function tally(events: unknown, visitor?: string) {
+export async function tally(events: unknown, visitor?: string, country?: string | null) {
   const good = (Array.isArray(events) ? events.slice(0, 8) : [])
     .filter((e): e is [string, number] => Array.isArray(e) && EVENT.test(String(e[0])))
     .map(([name, by]) => [name, Math.min(Math.max(Math.round(Number(by)) || 1, 1), 200)] as const);
@@ -70,6 +72,8 @@ export async function tally(events: unknown, visitor?: string) {
   const batch = redis().multi();
   for (const [name, by] of good) batch.hincrby(KEYS.totals, name, by).hincrby(day, name, by);
   if (good.length) batch.expire(day, TTL.day);
+  const opened = good.filter(([name]) => name.startsWith('open:')).length;
+  if (opened && /^[A-Z]{2}$/.test(country ?? '')) batch.hincrby(KEYS.countries, country!, opened);
   if (visitor) batch.pfadd(KEYS.visitors, visitor).pfadd(seen, visitor).expire(seen, TTL.day);
   await batch.exec();
 }

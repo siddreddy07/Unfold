@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import '@fontsource-variable/sora';
 import './admin.css';
+import { Globe } from './Globe';
+import places from './countries.json';
 import { report } from '../ai/trace';
 
 interface Note { kind: 'feature' | 'testimonial' | 'help'; text: string; name: string; at: number }
-interface Inbox { list: Note[]; totals: Record<Note['kind'], number> }
-const all = (inbox: Inbox | null) => Object.values(inbox?.totals ?? {}).reduce((a, b) => a + b, 0);
+/** How many notes of each kind there are. */
+type Totals = Record<Note['kind'], number>;
+const all = (totals: Totals | null) => Object.values(totals ?? {}).reduce((a, b) => a + b, 0);
+interface Page { list: Note[]; total: number }
 interface Data {
-  at: number; online: number; creases: number; visitors: number; totals: Record<string, number>;
-  days: { date: string; visitors: number; counts: Record<string, number> }[]; notes: Inbox | null;
+  at: number; online: number; creases: number; visitors: number; totals: Record<string, number>; countries: Record<string, number>;
+  days: { date: string; visitors: number; counts: Record<string, number> }[]; notes: Totals | null;
 }
+
+// The planets are large pictures, so they come only when a note is looked at.
+const Planet = lazy(() => import('@winkfold/avatars/planets').then((m) => ({ default: m.PlanetsAvatar })));
 
 const base = import.meta.env.BASE_URL;
 const address = (name: string) => history.replaceState(null, '', base.replace(/\/?$/, '/') + name);
@@ -89,16 +96,30 @@ function SignIn({ busy, error, onSubmit }: { busy: boolean; error: string; onSub
   );
 }
 
-const TABS = ['Overview', 'Usage', 'Problems', 'Notes'] as const;
+const TABS = ['Story', 'World', 'Notes'] as const;
+/** Shown in place of the words on phones and tablets. */
+const ICONS = {
+  Story: 'M2.5 4h11M2.5 8h11M2.5 12h6',
+  World: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2M2 8h12M8 2c-4 3.5-4 8.500 0 12M8 2c4 3.5 4 8.500 0 12',
+  Notes: 'M2.5 3.5h11v7.500H7L3.5 13.500V11h-1z',
+};
 
 function Dashboard({ data, busy, error, reload, leave }: { data: Data; busy: boolean; error: string; reload: () => void; leave: () => void }) {
   const [tab, setTab] = useState(0);
+  // Notes already read, kept until Reload.
+  const kept = useMemo(() => new Map<string, Page>(), [data.at]);
+  const [kind, setKind] = useState<Kind>('all');
   return (
     <div className="adm adm-app">
-      <header className="adm-top">
+      <header className="adm-notch">
         <a href={base} className="adm-brand"><img src={`${base}mark.svg`} width="24" height="23" alt="" />Unfold</a>
         <nav className="adm-tabs" aria-label="Views" style={{ '--at': tab } as React.CSSProperties}>
-          {TABS.map((name, i) => <button type="button" key={name} aria-current={i === tab ? 'page' : undefined} onClick={() => setTab(i)}>{name}</button>)}
+          <i aria-hidden="true" />
+          {TABS.map((name, i) => (
+            <button type="button" key={name} aria-label={name} title={name} aria-current={i === tab ? 'page' : undefined} onClick={() => setTab(i)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ICONS[name]} /></svg><span>{name}</span>
+            </button>
+          ))}
         </nav>
         <div className="adm-acts">
           <button type="button" onClick={reload} disabled={busy} aria-label="Reload" title={`Read at ${new Date(data.at).toLocaleTimeString()}`}>
@@ -111,13 +132,14 @@ function Dashboard({ data, busy, error, reload, leave }: { data: Data; busy: boo
       </header>
       {error && <p className="adm-error" role="alert">{error}</p>}
       <main className="adm-view" key={tab}>
-        {tab === 0 ? <Overview data={data} /> : tab === 1 ? <Usage data={data} /> : tab === 2 ? <Problems data={data} /> : <Notes notes={data.notes} />}
+        {tab === 0 ? <Story data={data} notes={(k) => { setKind(k); setTab(2); }} />
+          : tab === 1 ? <World countries={data.countries} /> : <Notes key={data.at} kept={kept} signedOut={reload} totals={data.notes} kind={kind} setKind={setKind} />}
       </main>
     </div>
   );
 }
 
-/** A box that scrolls inside itself, fading whichever edge has more beyond it. */
+/** A part of the page that scrolls inside itself, fading whichever edge has more beyond it. */
 function Scroll({ children, className = '' }: { children: ReactNode; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const look = useCallback(() => {
@@ -136,132 +158,229 @@ function Scroll({ children, className = '' }: { children: ReactNode; className?:
   return <div ref={box} className={`adm-scroll ${className}`} onScroll={look} tabIndex={0}>{children}</div>;
 }
 
-const open = (c: Record<string, number>) => Object.entries(c).reduce((sum, [k, n]) => (k.startsWith('open:') ? sum + n : sum), 0);
-const CHARTS = [
-  { name: 'Visitors', of: (d: Data['days'][number]) => d.visitors },
-  { name: 'Page opens', of: (d: Data['days'][number]) => open(d.counts) },
-  { name: 'Drawings', of: (d: Data['days'][number]) => d.counts.drawing ?? 0 },
-  { name: 'Lessons', of: (d: Data['days'][number]) => d.counts.explain ?? 0 },
-];
-const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+type Day = Data['days'][number];
+/** The sum of every count whose name starts with `start`. */
+const sum = (c: Record<string, number>, start: string) => Object.entries(c).reduce((n, [k, v]) => (k.startsWith(start) ? n + v : n), 0);
+/** The most used name under `start`. */
+const top = (c: Record<string, number>, start: string) => Object.entries(c).filter(([k, v]) => v && k.startsWith(start)).sort((a, b) => b[1] - a[1])[0]?.[0].slice(start.length);
+const one = (n: number, word: string, more = `${word}s`) => (n === 1 ? word : more);
 
-function Chart({ days }: { days: Data['days'] }) {
-  const [pick, setPick] = useState(0);
-  const [at, setAt] = useState<number | null>(null);
-  const values = days.map(CHARTS[pick].of);
-  const most = Math.max(...values, 1);
-  const on = at ?? days.length - 1;
-  return (
-    <section className="adm-panel adm-chart">
-      <div className="adm-head">
-        <h2><b>{show(values[on])}</b> <span>{CHARTS[pick].name.toLowerCase()} · {day(days[on].date)}</span></h2>
-        <div className="adm-chips" role="group" aria-label="What to draw">
-          {CHARTS.map((c, i) => <button type="button" key={c.name} aria-pressed={i === pick} onClick={() => setPick(i)}>{c.name}</button>)}
-        </div>
-      </div>
-      <div className="adm-bars" onPointerLeave={() => setAt(null)}>
-        {values.map((v, i) => (
-          <button type="button" key={days[i].date} data-on={i === on || undefined} aria-label={`${day(days[i].date)}: ${v}`}
-            onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)}>
-            <i style={{ height: `${(v / most) * 100}%`, '--i': i } as React.CSSProperties} />
-          </button>
-        ))}
-      </div>
-      <p className="adm-ends"><span>{day(days[0].date)}</span><span>most {show(most === 1 && !values.some(Boolean) ? 0 : most)}</span><span>Today (UTC)</span></p>
-    </section>
-  );
-}
+/** What each number draws when tapped. */
+const LINES = {
+  visitors: ['visitors', (d: Day) => d.visitors],
+  drawing: ['spoken diagrams', (d: Day) => d.counts.drawing ?? 0],
+  boxes: ['boxes drawn', (d: Day) => d.counts.boxes ?? 0],
+  explain: ['lessons', (d: Day) => d.counts.explain ?? 0],
+  board: ['new boards', (d: Day) => d.counts.board ?? 0],
+  camera: ['camera starts', (d: Day) => d.counts.camera ?? 0],
+  exports: ['exports', (d: Day) => sum(d.counts, 'export:')],
+  crease: ['Creases', (d: Day) => d.counts.crease ?? 0],
+  canvas: ['whiteboard opens', (d: Day) => d.counts['open:canvas'] ?? 0],
+  failed: ['failures', (d: Day) => sum(d.counts, 'failed:')],
+} as const;
+type Line = keyof typeof LINES;
 
-/** Names and numbers, each with a thin bar against the biggest. */
-function Table({ title, head = 'What', rows, empty = 'Nothing yet.' }: { title: string; head?: string; rows: [string, number][]; empty?: string }) {
-  const most = Math.max(...rows.map((r) => r[1]), 1);
-  return (
-    <section className="adm-panel">
-      <h2>{title}</h2>
-      <Scroll>
-        {rows.length ? (
-          <table>
-            <thead><tr><th scope="col">{head}</th><th scope="col">Times</th></tr></thead>
-            <tbody>{rows.map(([name, n]) => <tr key={name}><th scope="row">{name}{n > 0 && <i style={{ width: `${(n / most) * 100}%` }} />}</th><td>{show(n)}</td></tr>)}</tbody>
-          </table>
-        ) : <p className="adm-none">{empty}</p>}
-      </Scroll>
-    </section>
-  );
-}
-
-/** The counts whose name starts with `start`, biggest first. */
-const under = (totals: Data['totals'], start: string, names: Record<string, string> = {}): [string, number][] =>
-  Object.entries(totals).filter(([k]) => k.startsWith(start)).map(([k, n]): [string, number] => [names[k.slice(start.length)] ?? k.slice(start.length), n]).sort((a, b) => b[1] - a[1]);
+const NAMES: Record<string, string> = { groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', openai: 'OpenAI', claude: 'Claude', anthropic: 'Claude', opencode: 'OpenCode', edge: 'Edge', elevenlabs: 'ElevenLabs', deepgram: 'Deepgram' };
+const Mark = ({ id }: { id: string }) => <span className="adm-mark"><img src={`${base}providers/${id === 'anthropic' ? 'claude' : id}.svg`} alt="" />{NAMES[id] ?? id}</span>;
 
 const PAGES = { home: 'Homepage', canvas: 'Whiteboard', docs: 'Docs', contact: 'Contact', soon: 'Coming soon' };
-const AI = { groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', openai: 'OpenAI', claude: 'Claude', anthropic: 'Claude', opencode: 'OpenCode' };
-const VOICES = { edge: 'Edge (free)', elevenlabs: 'ElevenLabs', deepgram: 'Deepgram' };
 
-function Overview({ data }: { data: Data }) {
+/** What happened, told in sentences. A number is a button: its thirty days draw themselves below. */
+function Story({ data, notes }: { data: Data; notes: (kind: Kind) => void }) {
+  const [line, setLine] = useState<Line>('visitors');
+  const [broken, setBroken] = useState(false);
   const t = data.totals;
-  const tiles: [string, number][] = [['Visitors', data.visitors], ['Online now', data.online], ['Drawings', t.drawing ?? 0], ['Lessons', t.explain ?? 0], ['Creases', data.creases], ['Notes', all(data.notes)]];
-  return (
-    <Scroll className="adm-over">
-      <dl className="adm-tiles">{tiles.map(([name, n], i) => <div key={name} style={{ '--i': i } as React.CSSProperties}><dt>{name}</dt><dd>{show(n)}</dd></div>)}</dl>
-      <Chart days={data.days} />
-      <Table title="Pages opened" head="Page" rows={under(t, 'open:', PAGES)} />
-    </Scroll>
+  const n = (key: Line, value: number, words: string) => (
+    <button type="button" className="adm-n" aria-pressed={line === key} onClick={() => setLine(key)}><b>{show(value)}</b> {words}</button>
   );
-}
-
-function Usage({ data }: { data: Data }) {
-  const t = data.totals;
-  const used: [string, number][] = ([['Voice drawings', t.drawing], ['Boxes drawn', t.boxes], ['Lessons played', t.explain], ['Boards made', t.board], ['Camera turned on', t.camera], ['Creases made', t.crease]] as [string, number | undefined][])
-    .map(([name, n]): [string, number] => [name, n ?? 0]).sort((a, b) => b[1] - a[1]);
+  const drawings = t.drawing ?? 0, lessons = t.explain ?? 0, boards = t.board ?? 0, camera = t.camera ?? 0, creases = data.creases, exports = sum(t, 'export:'), failures = sum(t, 'failed:');
+  const provider = top(t, 'provider:'), voice = top(t, 'voice:');
+  const inbox = ([['feature', 'idea', 'ideas'], ['testimonial', 'kind word', 'kind words'], ['help', 'call for help', 'calls for help']] as const)
+    .map(([k, single, many]) => ({ k, n: data.notes?.[k] ?? 0, word: one(data.notes?.[k] ?? 0, single, many) }));
+  const extras = [
+    boards > 0 && n('board', boards, one(boards, 'new board')),
+    camera > 0 && n('camera', camera, one(camera, 'camera start')),
+    exports > 0 && n('exports', exports, one(exports, 'export')),
+    creases > 0 && n('crease', creases, one(creases, 'Crease')),
+  ].filter(Boolean) as ReactNode[];
+  const where = Object.entries(t).filter(([k]) => k.startsWith('failed:')).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const words = useRef<HTMLElement>(null);
+  // The words are made as large as lets the whole story and its graph sit on one screen.
+  useLayoutEffect(() => {
+    const text = words.current!, box = text.parentElement!;
+    const fit = () => {
+      text.style.fontSize = '';
+      for (let size = parseFloat(getComputedStyle(text).fontSize); size > 14 && box.scrollHeight > box.clientHeight + 1; size -= 0.5) text.style.fontSize = `${size}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box.parentElement!);
+    void document.fonts.ready.then(fit);
+    return () => watch.disconnect();
+  }, [data, broken]);
   return (
-    <Scroll className="adm-grid">
-      <Table title="Features" head="Feature" rows={used} />
-      <Table title="AI chosen" head="Provider" rows={under(t, 'provider:', AI)} />
-      <Table title="Voice used" head="Voice" rows={under(t, 'voice:', VOICES)} />
-      <Table title="Exports" head="Format" rows={under(t, 'export:', { png: 'PNG', svg: 'SVG', json: 'Board file' })} />
-    </Scroll>
-  );
-}
-
-function Problems({ data }: { data: Data }) {
-  return (
-    <div className="adm-one">
-      <Table title="Failures, by step" head="Where" empty="Nothing has failed." rows={under(data.totals, 'failed:').map(([k, n]) => [k.replace(':', ' › ').replace(/-/g, ' '), n])} />
+    <div className="adm-story">
+      <Scroll>
+        <article ref={words}>
+          <p>{n('visitors', data.visitors, one(data.visitors, 'person', 'people'))} {one(data.visitors, 'has', 'have')} come by{data.online ? <>, <span className="adm-live">{show(data.online)} here now</span></> : ''}.</p>
+          {t['open:canvas'] ? <p>{n('canvas', t['open:canvas'], one(t['open:canvas'], 'time', 'times'))} someone opened the whiteboard.</p> : <p className="adm-quiet">Nobody has opened the whiteboard yet.</p>}
+          {drawings ? <p>They spoke {n('drawing', drawings, one(drawings, 'diagram'))} into being, {n('boxes', t.boxes ?? 0, one(t.boxes ?? 0, 'box', 'boxes'))} in all{provider && <>, mostly with <Mark id={provider} /></>}.</p> : <p className="adm-quiet">No diagram has been spoken yet.</p>}
+          {lessons ? <p>Unfold explained {n('explain', lessons, one(lessons, 'lesson'))} out loud{voice && <>, mostly in <span className="adm-whole"><Mark id={voice} />’s voice</span></>}.</p> : <p className="adm-quiet">Nothing has been explained yet.</p>}
+          {extras.length > 0 && <p>Along the way: {extras.map((x, i) => <span key={i}><span className="adm-whole">{x}{i < extras.length - 2 ? ',' : i === extras.length - 1 ? '.' : ''}</span>{i === extras.length - 2 ? ' and ' : ' '}</span>)}</p>}
+          <p>
+            In your inbox:{' '}
+            {data.notes ? inbox.map((x, i) => (
+              <span key={x.k}>
+                {x.n ? <button type="button" className="adm-n" onClick={() => notes(x.k)}><b>{show(x.n)}</b> {x.word}</button> : <span className="adm-quiet">no {x.word}</span>}
+                {i === 0 ? ', ' : i === 1 ? ' and ' : '.'}
+              </span>
+            )) : <span className="adm-quiet">it could not be read. Press Reload.</span>}
+          </p>
+          <p className="adm-small">Pages opened: {Object.entries(PAGES).map(([k, name]) => <span key={k} className="adm-page">{name} <b>{show(t[`open:${k}`] ?? 0)}</b></span>)}</p>
+          <p className="adm-small">
+            {failures ? <>{n('failed', failures, one(failures, 'thing broke', 'things broke'))} <button type="button" className="adm-more" aria-expanded={broken} onClick={() => setBroken(!broken)}>{broken ? 'hide' : 'where?'}</button></> : 'Nothing has broken.'}
+            <span className="adm-read">Read at {new Date(data.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          </p>
+          {broken && <ul className="adm-broke">{where.map(([k, v]) => <li key={k}>{k.slice(7).replace(':', ', while ').replace(/-/g, ' ')}<b>×{show(v)}</b></li>)}</ul>}
+        </article>
+      </Scroll>
+      <Ridge days={data.days} line={line} />
     </div>
   );
 }
 
-const KINDS = { all: 'All', feature: 'Ideas', testimonial: 'Testimonials', help: 'Help' } as const;
-
-function Notes({ notes }: { notes: Inbox | null }) {
-  const [kind, setKind] = useState<keyof typeof KINDS>('all');
-  const rows = (notes?.list ?? []).filter((n) => kind === 'all' || n.kind === kind).slice(0, 20);
-  const total = kind === 'all' ? all(notes) : notes?.totals[kind] ?? 0;
+/** Thirty days as a ridge of light along the bottom. Point along it to read a day. */
+function Ridge({ days, line }: { days: Data['days']; line: Line }) {
+  const [at, setAt] = useState<number | null>(null);
+  const [name, of] = LINES[line];
+  const values = days.map(of), last = values.length - 1, most = Math.max(...values, 1);
+  const x = (i: number) => (i / last) * 100, y = (v: number) => 94 - (v / most) * 80;
+  // A curve through the middle of each pair of days, so it never dips below nothing.
+  const path = values.map((v, i) => (i ? `C${(x(i) + x(i - 1)) / 2} ${y(values[i - 1])} ${(x(i) + x(i - 1)) / 2} ${y(v)} ${x(i)} ${y(v)}` : `M0 ${y(v)}`)).join('');
+  const on = at ?? last;
+  const point = (e: React.PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) / r.width) * last))));
+  };
+  const date = (i: number) => new Date(`${days[i].date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
-    <div className="adm-one">
-      <section className="adm-panel">
-        <div className="adm-head">
-          <h2>Notes <span>{total > rows.length ? `latest ${rows.length} of ${show(total)}` : show(total)}</span></h2>
-          <div className="adm-chips" role="group" aria-label="Kind">
-            {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => <button type="button" key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>{KINDS[k]}</button>)}
-          </div>
-        </div>
-        <Scroll key={kind}>
-          {rows.length ? (
-            <table className="adm-notes">
-              <thead><tr><th scope="col">From</th><th scope="col">Note</th><th scope="col">When</th></tr></thead>
-              <tbody>{rows.map((n) => (
-                <tr key={`${n.at}-${n.text}`}>
-                  <th scope="row">{n.name || 'No name'}<small>{KINDS[n.kind]}</small></th>
-                  <td>{n.text}</td>
-                  <td>{new Date(n.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          ) : <p className="adm-none">{notes ? 'No notes yet.' : 'The notes could not be read. Press Reload.'}</p>}
-        </Scroll>
-      </section>
+    <figure className="adm-ridge">
+      <figcaption><b>{show(values[on])}</b> {name} {on === last ? 'today' : `on ${date(on)}`}<span>30 days, UTC</span></figcaption>
+      <div tabIndex={0} role="img" aria-label={`${name} over 30 days, ${values[last]} today`} onPointerMove={point} onPointerDown={point} onPointerLeave={() => setAt(null)}
+        onKeyDown={(e) => { if (e.key === 'ArrowLeft') setAt(Math.max(0, on - 1)); if (e.key === 'ArrowRight') setAt(Math.min(last, on + 1)); }}>
+        <svg key={line} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="adm-under" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#3f68d8" stopOpacity="0.55" /><stop offset="1" stopColor="#3f68d8" stopOpacity="0" /></linearGradient></defs>
+          <path d={`${path}L100 100L0 100Z`} fill="url(#adm-under)" />
+          <path className="adm-stroke" d={path} />
+        </svg>
+        <i style={{ left: `${x(on)}%`, top: `${y(values[on])}%` }} />
+      </div>
+    </figure>
+  );
+}
+
+const KINDS = { all: 'Everyone', feature: 'Ideas', testimonial: 'Kind words', help: 'Needs help' } as const;
+type Kind = keyof typeof KINDS;
+
+const region = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** Where the pages were opened from: the globe, and the countries beside it. */
+function World({ countries }: { countries: Data['countries'] }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const list = Object.entries(countries).sort((a, b) => b[1] - a[1]);
+  const spots = list.flatMap(([code, n]) => {
+    const at = (places as unknown as Record<string, [number, number]>)[code];
+    return at ? [{ code, name: region.of(code) ?? code, n, at, active: code === picked }] : [];
+  });
+  const pick = (code: string) => setPicked((was) => (was === code ? null : code));
+  const most = list[0]?.[1] ?? 1;
+  return (
+    <div className="adm-world" data-empty={!list.length || undefined}>
+      <Globe spots={spots} focus={spots.find((s) => s.active)?.at ?? null} onPick={pick} />
+      <div className="adm-where">
+        <h2><b>{show(list.length)}</b> {one(list.length, 'country', 'countries')}</h2>
+        {list.length ? (
+          <Scroll>
+            <ol>{list.map(([code, n]) => (
+              <li key={code}><button type="button" aria-pressed={code === picked} onClick={() => pick(code)}>
+                <span>{region.of(code) ?? code}</span><b>{show(n)}</b><i style={{ width: `${(n / most) * 100}%` }} />
+              </button></li>
+            ))}</ol>
+          </Scroll>
+        ) : <p>Countries are noted from now on, on the live site. Nobody yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** The newest of one kind, fetched the first time its tab is opened. */
+function useNotes(kind: string, kept: Map<string, Page>, signedOut: () => void) {
+  const [, redraw] = useState(0);
+  const [failed, setFailed] = useState('');
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    setFailed('');
+    if (kept.has(kind)) return;
+    let gone = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/admin?notes=${kind}`);
+        if (res.status === 401) return signedOut();
+        if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+        kept.set(kind, await res.json() as Page);
+        if (!gone) redraw((n) => n + 1);
+      } catch (error) {
+        report('App', 'reading the notes', error);
+        if (!gone) setFailed(kind);
+      }
+    })();
+    return () => { gone = true; };
+  }, [kind, again, kept, signedOut]);
+  return { page: kept.get(kind), failed: failed === kind, retry: () => setAgain((n) => n + 1) };
+}
+
+/** The shape of a note while it is on its way. */
+const Waiting = () => (
+  <>
+    <div className="adm-said adm-bones" role="status" aria-label="Loading notes"><blockquote><i /><i /><i /><i /></blockquote></div>
+    <div className="adm-faces adm-bones" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i}><i /></span>)}</div>
+    <p className="adm-count adm-bones" aria-hidden="true"><i /></p>
+  </>
+);
+
+/** One note at a time, said large. The newest senders wait underneath as their planets. */
+function Notes({ kept, signedOut, totals, kind, setKind }: { kept: Map<string, Page>; signedOut: () => void; totals: Totals | null; kind: Kind; setKind: (k: Kind) => void }) {
+  const [at, setAt] = useState(0);
+  const { page, failed, retry } = useNotes(kind, kept, signedOut);
+  const rows = page?.list ?? [], total = page?.total ?? 0;
+  const note = rows[Math.min(at, rows.length - 1)];
+  const step = (by: number) => setAt((i) => Math.max(0, Math.min(rows.length - 1, i + by)));
+  return (
+    <div className="adm-notes" onKeyDown={(e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); }}>
+      <div className="adm-kinds" role="group" aria-label="Kind of note">
+        {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => <button type="button" key={k} aria-pressed={k === kind} onClick={() => { setKind(k); setAt(0); }}>{KINDS[k]}{totals && <sup>{show(k === 'all' ? all(totals) : totals[k])}</sup>}</button>)}
+      </div>
+      {failed ? <p className="adm-silent">The notes could not be read.<button type="button" className="adm-more" onClick={retry}>Try again</button></p>
+        : !page ? <Waiting />
+        : !note ? <p className="adm-silent">{kind === 'all' ? 'Nobody has written yet.' : 'Nothing of this kind yet.'}</p>
+        : (
+          <>
+            <Scroll className="adm-said" key={`${note.at}-${note.text}`}>
+              <blockquote data-long={note.text.length > 220 || undefined}>
+                <p>{note.text}</p>
+                <footer><b>{note.name || 'No name'}</b> {KINDS[note.kind].toLowerCase()} · {new Date(note.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</footer>
+              </blockquote>
+            </Scroll>
+            <div className="adm-faces">
+              {rows.map((n, i) => (
+                <button type="button" key={`${n.at}-${n.text}`} aria-pressed={n === note} aria-label={`Note from ${n.name || 'no name'}`} onClick={() => setAt(i)}>
+                  <Suspense fallback={<i />}><Planet name={n.name || String(n.at)} size={44} shape="auto" role="none" aria-hidden="true" /></Suspense>
+                </button>
+              ))}
+            </div>
+            <p className="adm-count">{total > rows.length ? `The latest ${rows.length} of ${show(total)}` : `${show(total)} ${one(total, 'note')}`}</p>
+          </>
+        )}
     </div>
   );
 }
