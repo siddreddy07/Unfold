@@ -1,0 +1,14 @@
+# Never uploaded with a deploy: keys, local notes, and the launch page, which is its own project.
+.env*
+.unfold
+.claude
+.agents
+.taste-skill
+/docs
+/launchpage
+/CLAUDE.md
+/Handboard Product Plan.md
+/skills-lock.json
+node_modules
+dist
+test-results
