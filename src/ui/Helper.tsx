@@ -35,7 +35,7 @@ export function setup() {
   const install = windows ? 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"' : 'curl -LsSf https://astral.sh/uv/install.sh | sh';
   // The helper is told to answer only this site.
   const site = location.origin;
-  const run = `uv run ${site}${import.meta.env.BASE_URL}unfold-helper.py --allow ${site}`;
+  const run = `uv run ${new URL(`${import.meta.env.BASE_URL}unfold-helper.py`, location.href).href} --allow ${site}`;
   const forAI = `Set up the Unfold helper on this computer. It gives a free voice (edge-tts) and reads YouTube transcripts. 1) If uv is not installed, install it: ${install}  2) Then start the helper and leave it running: ${run}  It serves only this computer, on ports 5050 and 5051. Show me the script first if I ask.`;
   return { windows, install, run, forAI };
 }

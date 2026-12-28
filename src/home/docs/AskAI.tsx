@@ -11,7 +11,7 @@ const PLACES = [
 export function AskAI() {
   const box = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
-  const ask = `Read ${location.origin}${import.meta.env.BASE_URL}llms.txt, then answer my questions about Unfold, the whiteboard you talk to.`;
+  const ask = `Read ${new URL(`${import.meta.env.BASE_URL}llms.txt`, location.href).href}, then answer my questions about Unfold, the whiteboard you talk to.`;
   const shut = () => box.current?.removeAttribute('open');
 
   const copy = () => void navigator.clipboard?.writeText(ask)

@@ -19,7 +19,7 @@ function Cmd({ children }: { children: string }) {
 /* Every part of the canvas: what it is and how you use it, in a sentence or two. Only what the app does today. */
 type Entry = [string, ReactNode];
 /** The same line the app shows, for the site the person is on. */
-const HELPER_RUN = `uv run ${location.origin}${import.meta.env.BASE_URL}unfold-helper.py --allow ${location.origin}`;
+const HELPER_RUN = `uv run ${new URL(`${import.meta.env.BASE_URL}unfold-helper.py`, location.href).href} --allow ${location.origin}`;
 /** Steps a feature does not work without. */
 const IMPORTANT = new Set(['Set up Edge, the free voice', 'Set up the transcript helper first']);
 const K2 = (...keys: string[]) => <>{keys.map((k) => <K key={k}>{k}</K>)}</>;
