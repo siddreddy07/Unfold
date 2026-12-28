@@ -17,3 +17,4 @@ Handboard Product Plan.md
 
 .vercel
 .env*
+!.env.example
