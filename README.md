@@ -6,6 +6,8 @@
 
 A free, open source whiteboard for desktop browsers. Say what you want and it draws the diagram, then explains it out loud. You can also draw with a mouse and keyboard, or with your hand in front of a webcam.
 
+**Try it: [unfold-board.vercel.app](https://unfold-board.vercel.app)**
+
 Boards, keys and history stay in your browser. No account. The only server parts are the contact page and anonymous usage counts (see [Privacy](#privacy)).
 
 ## What it does
