@@ -100,6 +100,12 @@ export function resample(pts: Point[], n: number): Point[] {
   return out;
 }
 
+/** Where a line or arrow starts and finishes, however it curves between. */
+export function ends(el: El): [Point, Point] {
+  const pts = worldPoints(el);
+  return [pts[0], pts[pts.length - 1]];
+}
+
 /** World positions of a linear or freehand element's points. */
 export function worldPoints(el: El): Point[] {
   const pts = (el.points ?? []).map(([x, y]) => ({ x: el.x + x, y: el.y + y }));

@@ -32,6 +32,10 @@ export interface El extends Style, Box {
   underline?: Range[];
   start?: string;
   end?: string;
+  /** How far the middle of an arrow curves out, to the right of the way it points when positive. */
+  bend?: number;
+  /** A shape with no outline: only its words are seen, as a chemical formula is written. */
+  bare?: boolean;
 }
 
 export const isLinear = (el: El) => el.kind === 'line' || el.kind === 'arrow';

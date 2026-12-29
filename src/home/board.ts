@@ -62,7 +62,7 @@ function stroke(ctx: CanvasRenderingContext2D, el: El, done: number) {
   const label = el.text && isLinear(el) ? labelBox(el) : el;
   const x = Math.min(el.x, label.x) - 8, y = Math.min(el.y, label.y) - 8;
   const w = Math.max(el.x + el.w, label.x + label.w) - x + 8, h = Math.max(el.y + el.h, label.y + label.h) - y + 8;
-  const [a, b] = el.points ?? [[0, 0], [1, 0]];
+  const a = el.points?.[0] ?? [0, 0], b = el.points?.at(-1) ?? [1, 0];
   const down = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]);
   const back = down ? b[1] < a[1] : b[0] < a[0];
   ctx.save();

@@ -1,6 +1,6 @@
 // One requestAnimationFrame loop. It draws only when something changed or a morph is running.
 import type { Editor } from '../editor/editor';
-import { bounds, center, rotate, unionBounds, worldPoints } from '../shapes/geometry';
+import { bounds, center, ends, rotate, unionBounds } from '../shapes/geometry';
 import { isLinear, type El, type Point } from '../shapes/types';
 import { drawElement } from './render';
 import { drawSprite, dropSprites } from './sprites';
@@ -158,7 +158,7 @@ export function startScene(editor: Editor, canvas: HTMLCanvasElement, top: HTMLC
         if (isLinear(el)) {
           if (sel.length > 1) ring(el, 4 / editor.view.zoom);
           else {
-            const [a, b] = worldPoints(el).map((p) => editor.toScreen(p));
+            const [a, b] = ends(el).map((p) => editor.toScreen(p));
             ctx.strokeStyle = blend(Math.min(a.y, b.y), Math.max(a.y, b.y), MARK);
             ctx.setLineDash([3, 4]);
             ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -179,7 +179,7 @@ export function startScene(editor: Editor, canvas: HTMLCanvasElement, top: HTMLC
       for (const h of editor.handles()) {
         ctx.fillStyle = blend(h.y - 5, h.y + 5, HANDLE);
         ctx.beginPath();
-        if (h.id === 'rotate' || h.id === 'p0' || h.id === 'p1') ctx.arc(h.x, h.y, 5, 0, Math.PI * 2);
+        if (h.id === 'rotate' || h.id === 'p0' || h.id === 'p1' || h.id === 'bend') ctx.arc(h.x, h.y, 5, 0, Math.PI * 2);
         else ctx.roundRect(h.x - 4.5, h.y - 4.5, 9, 9, 2.5);
         ctx.fill();
         ctx.stroke();

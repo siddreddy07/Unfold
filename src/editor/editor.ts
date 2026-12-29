@@ -5,14 +5,14 @@ import { follow, toggle } from '../shapes/marks';
 import type { PaperSound } from '../sound/paper';
 import { History } from '../history/history';
 import { recognize, type Recognized } from '../recognize/recognize';
-import { bindTarget, contains, resolveBindings } from '../shapes/binding';
+import { bindTarget, contains, resolveBindings, route } from '../shapes/binding';
 import {
-  bounds, boxFrom, center, dist, fromWorld, intersects, outline, polylineDistance, resample, rotate, unionBounds, worldPoints,
+  bounds, boxFrom, center, dist, ends, fromWorld, intersects, outline, polylineDistance, resample, rotate, unionBounds, worldPoints,
 } from '../shapes/geometry';
 import { canHoldText, canLabel, isLinear, newSeed, uid, type Box, type El, type Point, type Style, type Tool } from '../shapes/types';
 import type { BoardRecord, View } from '../storage/db';
 
-export type HandleId = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'rotate' | 'p0' | 'p1';
+export type HandleId = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'rotate' | 'p0' | 'p1' | 'bend';
 export interface Input {
   /** screen coordinates relative to the canvas */
   x: number; y: number;
@@ -37,7 +37,7 @@ type Drag =
 export const HANDLE_CURSOR: Record<HandleId, string> = {
   n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize',
   ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize',
-  rotate: 'grab', p0: 'crosshair', p1: 'crosshair',
+  rotate: 'grab', p0: 'crosshair', p1: 'crosshair', bend: 'grab',
 };
 
 export class Editor {
@@ -349,8 +349,11 @@ export class Editor {
     const sel = this.selected;
     if (!sel.length || this.editing) return [];
     if (sel.length === 1 && isLinear(sel[0])) {
-      const [a, b] = worldPoints(sel[0]);
-      return [{ id: 'p0', ...this.toScreen(a) }, { id: 'p1', ...this.toScreen(b) }];
+      const [a, b] = ends(sel[0]);
+      // The middle of an arrow can be pulled into a curve. A very short one has no room for it.
+      const line = worldPoints(sel[0]), mid = line.length > 2 ? line[line.length >> 1] : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const curving = sel[0].kind === 'arrow' && dist(a, b) * this.view.zoom > 50;
+      return [{ id: 'p0', ...this.toScreen(a) }, { id: 'p1', ...this.toScreen(b) }, ...(curving ? [{ id: 'bend' as const, ...this.toScreen(mid) }] : [])];
     }
     const single = sel.length === 1 ? sel[0] : null;
     const box = single ?? unionBounds(sel)!;
@@ -525,14 +528,23 @@ export class Editor {
 
   private resize(d: Extract<Drag, { type: 'resize' }>, p: Point, keepRatio: boolean) {
     const h = d.handle;
+    if (h === 'bend') {
+      const el = d.orig[0], [a, b] = ends(el), dx = b.x - a.x, dy = b.y - a.y;
+      const out = (dx * (p.y - (a.y + b.y) / 2) - dy * (p.x - (a.x + b.x) / 2)) / (Math.hypot(dx, dy) || 1);
+      // Close to straight is straight again.
+      const bend = Math.abs(out) < 8 / this.view.zoom ? undefined : Math.max(-2000, Math.min(2000, out));
+      const next = { ...el, ...fromWorld(route(a, b, bend)), angle: 0, bend };
+      this.elements = resolveBindings(d.before.map((e) => (e.id === el.id ? next : e)));
+      return this.touch();
+    }
     if (h === 'p0' || h === 'p1') {
       const el = d.orig[0];
-      const pts = worldPoints(el);
+      const pts = ends(el);
       const other = h === 'p0' ? el.end : el.start;
       const target = bindTarget(d.before, p, other);
       this.bindHint = target?.id ?? null;
       pts[h === 'p0' ? 0 : 1] = p;
-      const next = { ...el, ...fromWorld(pts), angle: 0, [h === 'p0' ? 'start' : 'end']: target?.id };
+      const next = { ...el, ...fromWorld(route(pts[0], pts[1], el.bend)), angle: 0, [h === 'p0' ? 'start' : 'end']: target?.id };
       this.elements = resolveBindings(d.before.map((e) => (e.id === el.id ? next : e)));
       return this.touch();
     }

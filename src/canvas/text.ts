@@ -32,10 +32,13 @@ export function measureText(text: string, size: number, font: FontId = DEFAULT_F
 }
 
 /** Where the words on an arrow or line sit: centred on its middle. */
-export function labelBox(el: { x: number; y: number; w: number; h: number; text?: string; fontSize?: number; font?: FontId }) {
+export function labelBox(el: { x: number; y: number; w: number; h: number; text?: string; fontSize?: number; font?: FontId; points?: [number, number, number][] }) {
   const m = measureText(el.text ?? '', el.fontSize ?? TEXT_SIZE, el.font);
   const w = m.w + 14, h = m.h + 2;
-  return { x: el.x + el.w / 2 - w / 2, y: el.y + el.h / 2 - h / 2, w, h };
+  // On a curved arrow the middle of the line is not the middle of its box.
+  const curve = el.points && el.points.length > 2 ? el.points[el.points.length >> 1] : null;
+  const x = el.x + (curve ? curve[0] : el.w / 2), y = el.y + (curve ? curve[1] : el.h / 2);
+  return { x: x - w / 2, y: y - h / 2, w, h };
 }
 
 /**

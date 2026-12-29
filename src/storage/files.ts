@@ -24,7 +24,9 @@ function readElement(raw: any): El | null {
   const points: Pt[] | undefined = Array.isArray(raw.points)
     ? raw.points.slice(0, 20000).filter(Array.isArray).map((p: unknown[]) => [num(p[0], 0), num(p[1], 0), num(p[2], 0.5, 0, 1)] as Pt)
     : undefined;
-  if ((raw.kind === 'line' || raw.kind === 'arrow') && points?.length !== 2) return null;
+  const bend = raw.kind === 'arrow' && raw.bend ? num(raw.bend, 0, -2000, 2000) : undefined;
+  // A straight line has its two ends; a curved arrow the points along it.
+  if ((raw.kind === 'line' || raw.kind === 'arrow') && !(points?.length === 2 || (bend && points && points.length > 2 && points.length <= 40))) return null;
   if (raw.kind === 'free' && !points?.length) return null;
   return {
     id: str(raw.id, 64) || uid(), kind: raw.kind,
@@ -35,7 +37,7 @@ function readElement(raw: any): El | null {
     points, text: str(raw.text, 5000),
     fontSize: raw.fontSize === undefined ? undefined : num(raw.fontSize, 20, 6, 400),
     bold: marks(raw.bold), underline: marks(raw.underline),
-    start: str(raw.start, 64), end: str(raw.end, 64),
+    start: str(raw.start, 64), end: str(raw.end, 64), ...(bend && { bend }), ...(raw.bare === true && { bare: true }),
     font: Object.hasOwn(FONTS, raw.font) ? raw.font : undefined,
   };
 }

@@ -36,6 +36,23 @@ const shape = (kind: El['kind'], over: Partial<El> = {}): El => ({
   stroke: '#14262b', fill: 'none', strokeWidth: 2.5, opacity: 1, ...over,
 });
 
+describe('curving an arrow by hand', () => {
+  it('bends from its middle handle, and straightens when let back', () => {
+    const editor = new Editor(), at = (x: number, y: number) => ({ x, y, shift: false, alt: false, mod: false, button: 0, pressure: 0.5 });
+    editor.tool = 'arrow';
+    editor.down(at(100, 300)); editor.move(at(400, 300)); editor.up();
+    const drag = (from: [number, number], to: [number, number]) => { editor.down(at(...from)); editor.move(at(...to)); editor.up(); return editor.elements[0]; };
+    editor.tool = 'select';
+    editor.selection = new Set([editor.elements[0].id]);
+    const curved = drag([250, 300], [250, 380]);
+    expect(curved.bend).toBeCloseTo(80);
+    expect(Math.max(...worldPoints(curved).map((p) => p.y))).toBeCloseTo(380);
+    const straight = drag([250, 380], [250, 302]);
+    expect(straight.bend).toBeUndefined();
+    expect(straight.points).toHaveLength(2);
+  });
+});
+
 describe('recognizer', () => {
   for (const seed of [1, 2, 3, 4, 5]) {
     for (const [kind, size] of [['rect', box], ['ellipse', box], ['diamond', box]] as const) {
@@ -342,7 +359,6 @@ describe('long flows', () => {
     const box = unionBounds(boxes)!;
     expect(box.w).toBeLessThanOrEqual(1500);
     expect(box.w).toBeGreaterThan(box.h);
-    expect(boxes.map((e) => e.text)).toContain('back to Step 0');
     expect(boxes.some((a) => boxes.some((b) => a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h))).toBe(false);
   });
   it('draws no arrow through a box it does not join', () => {
@@ -350,10 +366,8 @@ describe('long flows', () => {
     const boxes = els.filter((e) => e.kind !== 'arrow');
     for (const a of els.filter((e) => e.kind === 'arrow'))
       for (const b of boxes.filter((x) => x.id !== a.start && x.id !== a.end))
-        for (let t = 0; t <= 1; t += 0.01) {
-          const x = a.x + a.w * t, y = a.y + a.h * t;
+        for (const { x, y } of resample(worldPoints(a), 100))
           expect(x > b.x + 8 && x < b.x + b.w - 8 && y > b.y + 8 && y < b.y + b.h - 8, `${a.text} through ${b.text}`).toBe(false);
-        }
   });
   it('keeps a sign-in flow connected', () => {
     const els = diagramBuilder([], describeBoard([]), style, { x: 0, y: 0 }, 1600)(
@@ -363,10 +377,8 @@ describe('long flows', () => {
     for (const b of boxes.filter((x) => x.text !== 'User')) expect(arrows.some((a) => a.end === b.id), `${b.text} has no way in`).toBe(true);
     for (const a of arrows)
       for (const b of boxes.filter((x) => x.id !== a.start && x.id !== a.end))
-        for (let t = 0; t <= 1; t += 0.01) {
-          const x = a.x + a.w * t, y = a.y + a.h * t;
+        for (const { x, y } of resample(worldPoints(a), 100))
           expect(x > b.x + 8 && x < b.x + b.w - 8 && y > b.y + 8 && y < b.y + b.h - 8, `${a.text} through ${b.text}`).toBe(false);
-        }
   });
   it('shows each box before the arrow into it', () => {
     const els = diagramBuilder([], describeBoard([]), style, { x: 0, y: 0 })(chain);

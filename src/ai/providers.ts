@@ -1,3 +1,4 @@
+import { answer } from './tidy';
 import { getSetting, removeSetting, setSetting } from '../storage/db';
 import { cached } from './cache';
 import { report } from './trace';
@@ -179,7 +180,7 @@ async function opencode({ key, model, system, user, signal, onText }: Ask): Prom
     if (failed?.type === 'provider.free-limit') throw new AiError('limit', 'OpenCode free limit reached', Date.now() + (failed.retryAfterMs ?? 600_000));
     if (failed) throw new AiError('other', `OpenCode could not answer: ${String(failed.message).slice(0, 120)}`);
     const replies = messages.filter((m) => m.type === 'assistant');
-    onText(replies.flatMap((m) => m.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n'));
+    onText(answer(replies.flatMap((m) => m.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n')));
     const sum = (of: (t: any) => number) => replies.reduce((n, m) => n + (m.tokens ? of(m.tokens) : 0), 0);
     return {
       tokensIn: sum((t) => t.input + (t.cache?.read ?? 0) + (t.cache?.write ?? 0)),

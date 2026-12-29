@@ -1,7 +1,7 @@
 import { count } from '../pulse';
 import { useEffect, useRef, useState } from 'react';
 import { describe, diagramBuilder, ignored, order } from '../ai/diagram';
-import { draw } from '../ai/draw';
+import { draw, offTopic } from '../ai/draw';
 import { narrator } from '../ai/explain';
 import { addEntry, type Entry } from '../ai/log';
 import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, type AiConfig, type ProviderId } from '../ai/providers';
@@ -154,13 +154,18 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         Object.assign(entry, usage);
         if (editor.opened !== board) return setState('idle');
         entry.failedAt = 'drawing';
-        const lost = ignored(entry.reply, known.els.keys());
+        const off = offTopic(entry.reply);
+        const lost = off ? [] : ignored(entry.reply, known.els);
         if (lost.length) report('Hold to talk', 'reading the reply', `Ignored ${lost.length} ${lost.length === 1 ? 'line' : 'lines'}: ${lost.join(' | ')}`);
         if (order(base, target).some((e) => !shown.has(e.id))) await new Promise<void>((ok) => { drawn = ok; if (!pacer) step(); });
         if (editor.opened !== board) return setState('idle');
         if (control.signal.aborted) { editor.preview(base); record('Cancelled.'); return dropped('Stopped. Nothing was added.'); }
         editor.preview(target);
         if (!editor.keep(base)) {
+          if (off) {
+            record('Not something to draw.');
+            return rest('error', 'I only draw. Try “how a login works”.', 6000);
+          }
           record('The reply had nothing that could be drawn.');
           return rest('error', 'Nothing to draw from that. Try naming the parts.', 6000, [{ label: 'Retry', run: () => void send(said, 0, local, performance.now()) }]);
         }

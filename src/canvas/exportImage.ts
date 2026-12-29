@@ -50,7 +50,8 @@ export function svgString(els: El[], sketch: boolean, paper: string, fontData: P
     else if (d.guide) out += `<path d="${d.guide}" fill="none" stroke="${paint(el.stroke)}" stroke-width="${el.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
     if (el.text) {
       const size = el.fontSize ?? TEXT_SIZE, lines = el.text.split('\n'), inside = el.kind !== 'text';
-      const x = inside ? c.x : el.x, top = inside ? c.y - (lines.length * size * LINE) / 2 : el.y;
+      const on = el.kind === 'arrow' || el.kind === 'line' ? labelBox(el) : null;
+      const x = on ? on.x + on.w / 2 : inside ? c.x : el.x, top = inside ? (on ? on.y + on.h / 2 : c.y) - (lines.length * size * LINE) / 2 : el.y;
       if (el.kind === 'arrow' || el.kind === 'line') {
         const l = labelBox(el);
         out += `<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${paper}"/>`;

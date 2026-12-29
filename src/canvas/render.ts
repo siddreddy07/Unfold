@@ -81,8 +81,10 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: El, sketch: boole
     };
     // Where each line starts in the whole text, so marks can be found on it.
     let from = 0;
-    const x = inside ? el.x + el.w / 2 : el.x;
-    const top = inside ? el.y + el.h / 2 - (lines.length * size * LINE) / 2 : el.y;
+    // Words on an arrow sit where its label box is: on a curve, not the middle of its bounds.
+    const on = el.kind === 'arrow' || el.kind === 'line' ? labelBox(el) : el;
+    const x = inside ? on.x + on.w / 2 : el.x;
+    const top = inside ? on.y + on.h / 2 - (lines.length * size * LINE) / 2 : el.y;
     lines.forEach((line, i) => {
       const left = inside ? x - measureText(line, size, el.font).w / 2 : x;
       const y = top + (i + 0.5) * size * LINE;

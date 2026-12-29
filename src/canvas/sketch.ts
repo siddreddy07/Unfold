@@ -1,5 +1,5 @@
 // The pencil. Turns elements into SVG path data used by both the canvas and SVG export.
-import { dist, outline, resample, worldPoints } from '../shapes/geometry';
+import { dist, outline, pathLength, resample, worldPoints } from '../shapes/geometry';
 import { isLinear, type El, type Point } from '../shapes/types';
 
 import { rng } from './random';
@@ -60,7 +60,7 @@ export function buildDrawing(el: El, sketch: boolean): Drawing {
   const rand = rng(el.seed);
   const sw = el.strokeWidth;
 
-  if (el.kind === 'text') return { fill: '', ink: '', guide: '', fillShift: 0 };
+  if (el.kind === 'text' || el.bare) return { fill: '', ink: '', guide: '', fillShift: 0 };
 
   if (el.kind === 'free') {
     const pts = (el.points ?? []).map(([x, y, p]) => ({ x: el.x + x, y: el.y + y, p }));
@@ -83,12 +83,13 @@ export function buildDrawing(el: El, sketch: boolean): Drawing {
   }
 
   if (isLinear(el)) {
-    const [a, b] = worldPoints({ ...el, angle: 0 });
-    let ink = sketch ? pass([a, b], sw, rand, 1) : '';
-    let guide = poly([a, b]);
+    const line = worldPoints({ ...el, angle: 0 });
+    const a = line[line.length - 2], b = line[line.length - 1];
+    let ink = sketch ? pass(line, sw, rand, 1) : '';
+    let guide = poly(line);
     if (el.kind === 'arrow') {
       const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      const size = Math.min(10 + sw * 3, dist(a, b) * 0.45);
+      const size = Math.min(10 + sw * 3, pathLength(line) * 0.45);
       for (const side of [-1, 1]) {
         const tip = { x: b.x - Math.cos(angle + side * 0.45) * size, y: b.y - Math.sin(angle + side * 0.45) * size };
         if (sketch) ink += pass([tip, b], sw, rand, 0.5);
