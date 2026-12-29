@@ -14,7 +14,23 @@ export function Close() {
         <p>Needs a computer with a keyboard.</p>
       </div>
       <div className="h-cols">
-        <p>A free, open source whiteboard you can talk to.</p>
+        <div className="h-say">
+          <p>A free, open source whiteboard you can talk to.</p>
+          {/* A cup folded in the logo's three panels. */}
+          <a className="h-coffee" href="https://buymeacoffee.com/siddharthreddy" target="_blank" rel="noreferrer">
+            {/* The steam is two boxes of its own, so only their place and fade move: smooth. */}
+            <span className="h-cup" aria-hidden="true">
+              <i /><i />
+              <svg viewBox="0 16 48 32">
+                <path fill="#a9c0ff" d="M8 19l9.5 3v20H15a7 7 0 0 1-7-7z" />
+                <path fill="#2249b8" d="M17.5 22l9.5-3.5V42h-9.5z" />
+                <path fill="#4a73e4" d="M27 18.5l9 3V35a7 7 0 0 1-7 7h-2z" />
+                <path className="h-ear" d="M36 25h2a5.5 5.5 0 0 1 0 11h-2.5M7 46h30" />
+              </svg>
+            </span>
+            Buy me a coffee
+          </a>
+        </div>
         <nav aria-label="Features">
           <h3>Features</h3>
           <button type="button" onClick={() => goTo('explain')}>Explain</button>
