@@ -12,7 +12,7 @@ import { unionBounds } from '../shapes/geometry';
 import { isLinear, type Box, type El } from '../shapes/types';
 import type { Session } from '../storage/session';
 import { VoiceHistory } from './History';
-import { Icon, Ring, Tip } from './Icons';
+import { Elapsed, Icon, Ring, Tip } from './Icons';
 import { VoiceSetup } from './VoiceSetup';
 import { useStore } from './hooks';
 
@@ -39,6 +39,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
   const [actions, setActions] = useState<Action[]>([]);
   /** The message is how long a drawing took, so it gets the stopwatch. */
   const [timed, setTimed] = useState(false);
+  /** The words have gone to the AI, so the clock is running. */
+  const [asked, setAsked] = useState(false);
   /** The browser is downloading its speech model: a ring turns until it has. */
   const [fetching, setFetching] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -143,6 +145,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       try {
         // The clock the person sees starts when the words go to the AI.
         const sent = performance.now();
+        setAsked(true);
         const usage = await draw({ id, key: c.keys[id]!, model, signal: abort.signal }, said, known.text, (lines) => {
           clearTimeout(patience);
           patience = window.setTimeout(() => { late = true; abort?.abort(); }, patienceFor(id));
@@ -210,6 +213,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         clearTimeout(pacer);
         busy = false;
         setProgress(undefined);
+        setAsked(false);
         editor.locked = false;
       }
     };
@@ -336,6 +340,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           {state === 'thinking' && <Ring name={who || 'Groq'} value={progress && progress.done / progress.total} />}
           <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{fetching && state === 'done' && <i className="notch-wait" aria-hidden="true" />}{label}</span>
           {drawing && <span className="notch-count">{progress.done} of {progress.total}</span>}
+          {state === 'thinking' && asked && <Elapsed />}
         </button>
         {(state === 'listening' || state === 'thinking') && <Glow key={state} level={state === 'listening' ? level : undefined} />}
         {actions.length > 0 && <div className="notch-actions">{actions.map((a) => <button key={a.label} onClick={a.run}>{a.label}</button>)}</div>}

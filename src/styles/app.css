@@ -610,3 +610,7 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 
 /* A switch the person cannot change. */
 .voice-setup .switch:has(input:disabled) { opacity: 0.45; cursor: default; }
+
+/* How long the AI has been busy: small, and still while the digits change. */
+.elapsed { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lesson-dock .about small .elapsed { margin-left: 8px; vertical-align: -2px; }

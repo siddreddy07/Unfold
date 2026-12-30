@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 // One hand-made set: 24 grid, 1.7 stroke, currentColor. Lines lean slightly, like the board's own.
 const PATHS = {
   font: 'M4 19l6-14h1.500l6 14M6.200 14h9.100M19 5v6M16 8h6',
@@ -125,4 +125,16 @@ export function Ring({ name, value, size = 40 }: { name: string; value?: number;
       <ProviderMark name={name} size={Math.round(size * 0.4)} />
     </span>
   );
+}
+
+/** A running stopwatch, counting from when it appears. */
+export function Elapsed() {
+  const [ms, setMs] = useState(0);
+  useEffect(() => {
+    const from = performance.now(), t = setInterval(() => setMs(performance.now() - from), 100);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.floor(ms / 1000);
+  // Hidden from screen readers: a status line must not be read out ten times a second.
+  return <span className="elapsed" aria-hidden="true"><Icon name="timer" size={12} />{ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>;
 }

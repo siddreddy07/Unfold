@@ -11,7 +11,7 @@ import { useCamera } from './camera';
 import { isLinear, type El } from '../shapes/types';
 import { getSetting, setSetting } from '../storage/db';
 import type { Session } from '../storage/session';
-import { Folds, Icon, Tip } from './Icons';
+import { Elapsed, Folds, Icon, Tip } from './Icons';
 import { VoiceSetup, type Tab } from './VoiceSetup';
 import { useStore } from './hooks';
 
@@ -210,6 +210,8 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
                 <small>
                   {status === 'writing' ? (narrator.as ? `Like ${narrator.as}` : 'In simple English')
                     : cue && <><span className="count">Step {index + 1} of {total}{narrator.complete ? '' : '+'}</span>{status === 'paused' && ' · Paused'}{status === 'ended' && ' · Finished'}{narrator.as && ` · Like ${narrator.as}`}</>}
+                  {/* Outside the choice above, so the clock does not start again when the first caption arrives. */}
+                  {writing && <Elapsed />}
                 </small>
               </div>
             </div>
