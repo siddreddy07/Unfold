@@ -75,7 +75,7 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
     let noted = 0;
     const lines = tidy(reply, wordsOn(known.els));
     // Once anything is written as a formula, the words on arrows and below are chemistry too.
-    const chemistry = lines.some((l) => NODE.exec(l)?.[2].includes('|')) || base.some((e) => e.bare);
+    const chemistry = lines.some((l) => NODE.exec(l)?.[2].includes('|')) || [...known.els.values()].some((e) => e.bare);
     const set = (words: string) => (chemistry ? formulas(words) : words);
 
     for (const line of lines) {
@@ -172,8 +172,7 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
     // The notes sit under the whole of what was just drawn.
     const under = shapes.length ? unionBounds(shapes) : area;
     // No diagram, no writing: a board is not a place for a written answer.
-    const boxes = [...shapes, ...kept.filter((e) => canHoldText(e))].length;
-    const text = boxes < 2 ? '' : notes.join('\n'), size = measureText(text, NOTE_FONT);
+    const text = byKey.size < 2 ? '' : notes.join('\n'), size = measureText(text, NOTE_FONT);
     const note: El[] = !text ? [] : [{ ...style, fill: 'none', ...mark('notes'), kind: 'text', angle: 0, text, fontSize: NOTE_FONT, w: size.w, h: size.h, x: under?.x ?? centre.x - size.w / 2, y: under ? under.y + under.h + 70 : centre.y }];
     return resolveBindings([...kept, ...shapes, ...arrows, ...note]);
   };

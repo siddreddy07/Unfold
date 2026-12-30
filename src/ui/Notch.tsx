@@ -9,7 +9,7 @@ import { installed, listen, meter, speechMode } from '../ai/speech';
 import { report } from '../ai/trace';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
-import { isLinear, type Box } from '../shapes/types';
+import { isLinear, type Box, type El } from '../shapes/types';
 import type { Session } from '../storage/session';
 import { VoiceHistory } from './History';
 import { Icon, Ring, Tip } from './Icons';
@@ -107,7 +107,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         void addEntry(boardId, entry).catch(() => {});
       };
       const base = editor.elements, board = editor.opened;
-      const known = describe(base);
+      // Every request is a drawing of its own: the AI is not shown the board, so it cannot join or change one.
+      const known = describe([]);
       const build = diagramBuilder(base, known, { ...editor.style, fill: 'none' }, editor.toWorld(editor.size.w / 2, editor.size.h / 2), Math.max(800, editor.size.w - 220));
       // Shapes appear one at a time, even when a provider sends the whole reply in one piece.
       const had = new Set(base.map((e) => e.id)), shown = new Set<string>();
@@ -121,7 +122,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         if (!entry.first && shown.size) entry.first = since();
         // Frame the finished drawing first, so the view holds still while it fills in.
         editor.preview(target);
-        reveal(editor);
+        reveal(editor, target.filter((e) => !had.has(e.id)));
         editor.preview(target.filter((e) => had.has(e.id) || shown.has(e.id)));
         const fresh = order(base, target), boxes = fresh.filter((e) => !isLinear(e) && e.kind !== 'text'), seen = boxes.filter((e) => shown.has(e.id));
         const last = seen.at(-1);
@@ -355,12 +356,15 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
   );
 }
 
-/** Pull back just enough that everything being drawn is on screen. */
-function reveal(editor: Editor) {
-  const b = unionBounds(editor.elements);
+/** Moves to the new drawing if any of it is off screen, never closer than 100%. Older ones do not shrink the view. */
+function reveal(editor: Editor, fresh: El[]) {
+  const b = unionBounds(fresh);
   if (!b) return;
   const a = editor.toScreen({ x: b.x, y: b.y }), z = editor.toScreen({ x: b.x + b.w, y: b.y + b.h });
-  if (a.x < 0 || a.y < 56 || z.x > editor.size.w || z.y > editor.size.h) editor.fit();
+  if (a.x < 0 || a.y < 56 || z.x > editor.size.w || z.y > editor.size.h) {
+    editor.fit(0, 0, fresh);
+    if (editor.view.zoom > 1) editor.resetZoom();
+  }
 }
 
 /** A soft light hugging the notch. It only brightens and dims: nothing moves. */

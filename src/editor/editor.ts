@@ -312,8 +312,8 @@ export class Editor {
     return this.view;
   }
   /** `right` and `bottom` leave that many pixels free for a panel. */
-  fit(right = 0, bottom = 0) {
-    const b = unionBounds(this.elements);
+  fit(right = 0, bottom = 0, els = this.elements) {
+    const b = unionBounds(els);
     if (!b) { this.view = { ...this.view, x: 0, y: 0, zoom: 1 }; return this.touch(); }
     const zoom = Math.min(2, Math.max(0.1, Math.min((this.size.w - right - 168) / (b.w || 1), (this.size.h - 120 - bottom) / (b.h || 1))));
     this.view = { ...this.view, zoom, x: b.x + b.w / 2 - (this.size.w - right) / 2 / zoom, y: b.y + b.h / 2 - (this.size.h - bottom) / 2 / zoom };
