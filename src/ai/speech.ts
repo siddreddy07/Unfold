@@ -1,4 +1,5 @@
-/** Speech to text while the key is held, using the browser's own recogniser. */
+/** Speech to text while the key is held: tinyasr (tiny.ts) where it runs, else the browser's own recogniser. */
+import { fetchTiny, tinySaved, tinyWorks, warmTiny } from './tiny';
 import { report } from './trace';
 
 interface Recognition extends EventTarget {
@@ -16,7 +17,7 @@ interface RecognitionClass {
 const scope = () => window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass; SpeechRecognitionPhrase?: new (p: string, b: number) => unknown };
 const Impl = () => scope().SpeechRecognition ?? scope().webkitSpeechRecognition;
 
-export type Mode = 'device' | 'online' | 'downloading' | 'none';
+export type Mode = 'tiny' | 'device' | 'online' | 'downloading' | 'none';
 
 /** The browser's download of its speech model. It says when it ends, never how far it has got. */
 let installing: Promise<boolean> = Promise.resolve(false);
@@ -25,15 +26,33 @@ export const installed = () => installing;
 /** A download that ended without a model: the browser's online service is used instead. */
 let failed = false;
 
+/** Loads a saved tinyasr model ahead of the first press, unless the browser's own model will be used anyway. */
+export async function getReady(lang: string) {
+  if (tinyWorks() && (await own(lang)) !== 'available' && (await tinySaved())) await warmTiny();
+}
+
+/** The browser's own model for this language, on this computer: installed, to be had, or neither. */
+const own = async (lang: string) => Impl()?.available?.({ langs: [lang], processLocally: true }).catch(() => 'unavailable' as const);
+
 /**
- * Where speech would be recognised: on this computer whenever the browser can (fetching its model
- * first if need be), and by the browser's own online service where it cannot.
+ * Where speech would be recognised. The browser's own model if it is already installed: it is quicker and
+ * nothing has to be fetched. Else tinyasr, with the browser's online service while that downloads. Where
+ * tinyasr cannot run: the browser fetches its model if it can, and else uses its online service.
  */
 export async function speechMode(lang: string): Promise<Mode> {
-  const R = Impl();
-  if (!R) return 'none';
-  const state = await R.available?.({ langs: [lang], processLocally: true }).catch(() => 'unavailable' as const);
+  const R = Impl(), state = await own(lang);
   if (state === 'available') return 'device';
+  if (tinyWorks()) {
+    if (await tinySaved()) {
+      if (await warmTiny()) return 'tiny';
+    } else {
+      const download = fetchTiny();
+      if (R) return 'online';
+      installing = download;
+      return 'downloading';
+    }
+  }
+  if (!R) return 'none';
   if ((state === 'downloadable' || state === 'downloading') && !failed) {
     installing = R.install?.({ langs: [lang], processLocally: true }).catch(() => false) ?? Promise.resolve(false);
     void installing.then((ready) => { failed = !ready; });
@@ -43,7 +62,7 @@ export async function speechMode(lang: string): Promise<Mode> {
 }
 
 // Words a general recogniser tends to miss.
-const VOCABULARY = ['API gateway', 'load balancer', 'microservice', 'database', 'cache', 'Redis', 'Kafka', 'queue', 'webhook', 'flowchart', 'frontend', 'backend', 'Postgres', 'CDN', 'auth'];
+export const VOCABULARY = ['API gateway', 'load balancer', 'microservice', 'database', 'cache', 'Redis', 'Kafka', 'queue', 'webhook', 'flowchart', 'frontend', 'backend', 'Postgres', 'CDN', 'auth'];
 let phrasesWork = true;
 
 export function listen(lang: string, local: boolean, words: string[], onText: (text: string) => void, onFail: (error: string) => void) {

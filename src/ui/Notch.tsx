@@ -5,7 +5,8 @@ import { draw, offTopic } from '../ai/draw';
 import { narrator } from '../ai/explain';
 import { addEntry, type Entry } from '../ai/log';
 import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, type AiConfig, type ProviderId } from '../ai/providers';
-import { installed, listen, meter, speechMode } from '../ai/speech';
+import { getReady, installed, listen, meter, speechMode, VOCABULARY } from '../ai/speech';
+import { listenTiny, tinyWorks } from '../ai/tiny';
 import { report } from '../ai/trace';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
@@ -61,6 +62,10 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
     setLimit(block?.why === 'limit' ? { name: PROVIDERS[c.provider].name, until: block.until } : undefined);
   });
   useEffect(() => { void check.current(); }, [setup]);
+  // A saved speech model is loaded ahead of time, so the first press does not wait for it.
+  useEffect(() => {
+    void getReady('en-US').catch((error) => report('Hold to talk', 'getting ready', error));
+  }, []);
   useEffect(() => {
     if (!limit) return;
     const t = setInterval(() => (Date.now() >= limit.until ? setLimit(undefined) : tick((n) => n + 1)), 1000);
@@ -246,7 +251,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         if (!held) return;
         if (mode === 'downloading') {
           held = false;
-          rest('done', 'Downloading speech, first time only (about 200 MB)', 600_000);
+          rest('done', `Downloading speech, first time only (about ${tinyWorks() ? 35 : 200} MB)`, 600_000);
           setFetching(true);
           void installed().then((ready) => {
             // Not over the top of something that has begun since.
@@ -263,15 +268,18 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         setActions([]);
         setState('listening');
         step = 'listening';
-        const mic = meter();
-        level.current = mic.level;
         let failed = '';
         const words = editor.elements.flatMap((e) => (e.text ? [e.text] : []));
-        const ear = listen(lang, mode === 'device', words, setText, (error) => {
+        const fail = (error: string) => {
           failed = error === 'not-allowed' ? 'Microphone access was blocked.' : `Speech recognition failed (${error}).`;
           report('Hold to talk', 'listening', failed);
           stop.current();
-        });
+        };
+        // tinyasr hears through its own microphone; the browser's recogniser needs a second one for the glow.
+        const tiny = mode === 'tiny' ? listenTiny([...VOCABULARY, ...words.slice(0, 40)], setText, fail) : undefined;
+        const ear = tiny ?? listen(lang, mode === 'device', words, setText, fail);
+        const mic = tiny ? { level: tiny.level, stop() {} } : meter();
+        level.current = mic.level;
         const go = await new Promise<boolean>((ok) => {
           stop.current = () => ok(true);
           abort = new AbortController();
@@ -292,7 +300,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         if (!said) report('Hold to talk', step, 'No words were heard');
         if (!said) return rest('error', 'I did not catch that. Hold the key while you speak.', 2600);
         step = 'sending your words';
-        await send(said, Math.round(performance.now() - released), mode === 'device', released, control);
+        await send(said, Math.round(performance.now() - released), mode !== 'online', released, control);
       })().catch((error: Error) => {
         report('Hold to talk', step, error);
         held = busy = false;

@@ -26,7 +26,7 @@ const K2 = (...keys: string[]) => <>{keys.map((k) => <K key={k}>{k}</K>)}</>;
 const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   { name: 'Start', where: <>Unfold is a whiteboard you can draw on, talk to and listen to. It runs in your browser, with no account and nothing to install. Your boards stay on your computer.</>, items: [
     ['Open and draw', <>Press <b>Start drawing</b>. Shapes, arrows, text, saving and export work at once, with nothing to set up. You need a computer with a keyboard.</>],
-    ['Draw by talking', <>Add your own AI key under <b>AI settings</b>, then hold the {K2('`')} key and describe your diagram. Your browser needs built-in speech recognition.</>],
+    ['Draw by talking', <>Add your own AI key under <b>AI settings</b>, then hold the {K2('`')} key and describe your diagram. Speech is turned into text as you talk.</>],
     ['Extras, when you want them', <>The free spoken voice is set up under <b>AI settings</b>, and learning from a YouTube video under <b>Creases</b>.</>],
   ] },
   { name: 'Canvas', where: <>This is where you draw, with a mouse and keyboard. The tools are on the board, and the less frequent settings sit behind the sliders button at the top.</>, items: [
@@ -39,9 +39,9 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
     ['Speaking a diagram', <>Hold the {K2('`')} key, or press the black bar at the top, and describe the steps in order. When you let go, the boxes and arrows are drawn one by one.</>],
     ['What to say', <>Talk the way you would explain it to a friend, for example “a user signs in, we check the password, then we start a session”.</>],
     ['Changing the drawing', <>Hold the key again and say what to add, remove or rename. {K2('Esc')} cancels while it is listening or drawing.</>],
-    ['How your speech becomes text', <>Unfold uses the speech recognition built into your browser. Your words appear live while you hold the key, and when you let go, your AI gets that text, not the sound.</>],
-    ['On your computer or online', <>If your browser has a speech model for your language, this happens on your computer. The first time, the browser may need to download it: a ring turns in the notch until it has. If there is no model, online speech recognition is used. It is always on: your voice then goes to your browser’s maker, such as Google for Chrome or Microsoft for Edge.</>],
-    ['If it still cannot hear you', <>Allow the microphone for the page. Some browsers have no speech recognition at all, and the online switch cannot add it. It is built into the browser, so there is nothing to download.</>],
+    ['How your speech becomes text', <>If your browser already has its own speech model, Unfold uses it. If not, it uses tinyasr, a small speech model that runs on your computer. Your words appear live while you hold the key, and when you let go, your AI gets that text, not the sound.</>],
+    ['On your computer or online', <>Both work on your computer. tinyasr is about 35 MB and is downloaded once. While it downloads, or where it cannot run, your browser’s online speech recognition may be used, and then your voice goes to your browser’s maker, such as Google for Chrome or Microsoft for Edge.</>],
+    ['If it still cannot hear you', <>Allow the microphone for the page, and check that it is the one you speak into. The first time, wait for the download to finish.</>],
   ] },
   { name: 'AI settings', where: <>Choose which AI draws and writes explanations, and which voice reads them aloud. Point at the black bar and press {K2('···')}, or press {K2(',')}. The window has two tabs: <b>AI provider</b> and <b>Explanation voice</b>.</>, items: [
     ['Picking an AI', <>You can use Groq, Gemini, OpenRouter, Claude, OpenAI, or OpenCode running on your computer. Some have free plans; free plans may keep what you send.</>],
@@ -53,7 +53,7 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
     ['Save and Use', <><b>Save</b> keeps what you typed. <b>Use</b> switches to that service and needs a key. The one marked <b>In use</b> is the one that draws or speaks. The window stays open until you close it.</>],
     ['Your own voices', <>Paste a voice ID and press <b>Save voice</b>. You can keep 3 for each service. <b>Browse voices</b> opens the service’s list.</>],
     ['Samples and costs', <><b>Hear a sample</b> spends no credits. A lesson is charged only after you press Play, one caption at a time, and the sound is kept so a replay is free.</>],
-    ['Online speech recognition', <>Only for when your browser cannot turn speech into text on your computer. It is always on there, and sends your voice to your browser’s maker while you hold the key. <b>Talk</b> explains it fully.</>],
+    ['Online speech recognition', <>Only a backup: used while the speech model downloads, or where it cannot run. It can send your voice to your browser’s maker while you hold the key. <b>Talk</b> explains it fully.</>],
   ] },
   { name: 'Explain', where: <>Unfold can talk you through a diagram, lighting up each box as it goes. Press <b>Explain</b> on the canvas, or {K2('X')}.</>, items: [
     ['Choosing what to explain', <>With one diagram it starts straight away. If the board has several, or you selected only part of one, it asks which you mean.</>],

@@ -143,7 +143,7 @@ export function VoiceSetup({ onClose, start = 'ai' }: { onClose(): void; start?:
         <div className="hearing">
           <label className="switch">
             <input type="checkbox" checked disabled readOnly />
-            <span>Online speech recognition<small>Always on for computers with no speech model. Your voice then goes to Google or Microsoft.</small></span>
+            <span>Online speech recognition<small>Used only while speech downloads, or where it cannot run here. Your voice may then go to your browser’s maker.</small></span>
           </label>
         </div>
 

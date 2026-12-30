@@ -5,8 +5,9 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     baseURL: 'http://127.0.0.1:4179', viewport: { width: 1280, height: 720 },
+    // Tests stand in for the browser's recogniser, so the downloaded one is off.
     // The first-time steps have their own test; everywhere else they have been seen.
-    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4179', localStorage: [{ name: 'unfold.toured', value: '1' }] }] },
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4179', localStorage: [{ name: 'unfold.toured', value: '1' }, { name: 'unfold.tiny', value: 'off' }] }] },
   },
   webServer: { command: 'npm run preview -- --port 4179 --strictPort --host 127.0.0.1', url: 'http://127.0.0.1:4179', reuseExistingServer: false },
   projects: [
