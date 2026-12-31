@@ -40,5 +40,5 @@ html:has(.film[open]) { overflow: hidden; }
 @media (max-height: 520px) { .film-screen { width: min(1100px, 86vw, (100svh - 32px) * 16 / 9); } .film .film-say { display: none; } }
 
 /* The first screen is one screen: on a short, wide one the button joins the row, so the laptop keeps its height. */
-@media (max-height: 760px) and (min-width: 900px) { .film-root { flex-basis: auto; margin: 0 0 0 8px; } .film-button { min-height: 52px; font-size: 22px; } .film-mini { width: 44px; height: 44px; } }
+@media (max-height: 760px) and (min-width: 900px) { .film-root { margin-top: -4px; } .film-button { min-height: 48px; font-size: 22px; } .film-mini { width: 44px; height: 44px; } }
 @media (max-width: 560px) { .film-root { margin-top: 0; } }

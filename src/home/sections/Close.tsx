@@ -14,7 +14,7 @@ export function Close() {
         <p>Needs a computer with a keyboard.</p>
       </div>
       <div className="h-cols">
-        <div className="h-say">
+        <div className="h-about">
           <p>A free, open source whiteboard you can talk to.</p>
           {/* A cup folded in the logo's three panels. */}
           <a className="h-coffee" href="https://buymeacoffee.com/siddharthreddy" target="_blank" rel="noreferrer">

@@ -16,12 +16,17 @@
 /* Held back until the line is on screen. */
 .h-line[data-wait] * { animation-play-state: paused !important; }
 .h-last .h-button { margin-top: 40px; border-radius: 999px; padding-inline: 38px; }
+/* Liquid glass, as on the waitlist page: clear, a thin lit edge, a slight blue inside it. No glow. */
+.h .h-last .h-button { background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.06) 48%, rgb(120 155 255 / 0.16));
+  -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(150 180 255 / 0.35), inset 0 0 14px rgb(111 148 255 / 0.55); text-shadow: 0 1px 2px rgb(3 8 40 / 0.6); }
+@media (hover: hover) { .h .h-last .h-button:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(170 198 255 / 0.55), inset 0 0 18px rgb(111 148 255 / 0.75); } }
 .h .h-last p { margin: 14px 0 0; font-size: 14px; color: #8f9096; }
 @media (prefers-reduced-motion: reduce) { .h-line-said span, .h-line text, .h-line path { animation: none; } }
 .h-cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; padding-top: 28px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1); }
 /* The line starts level with the headings, and the button sits under it on the same left edge. */
-.h-say { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-.h .h-say p { margin: -3px 0 0; max-width: 17em; }
+.h-about { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.h .h-about p { margin: -3px 0 0; max-width: 17em; }
 /* Glossy deep blue, lit along its top edge. */
 .h .h-coffee { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px 0 13px; border-radius: 999px; font-size: 14px; line-height: 1; white-space: nowrap; color: #fff; text-decoration: none; background: linear-gradient(180deg, rgb(62 102 224 / 0.3), rgb(18 36 104 / 0.42)); box-shadow: inset 0 1px 0 rgb(200 216 255 / 0.34), inset 0 0 0 1px rgb(122 158 255 / 0.28), 0 8px 22px -14px #3c6be0; transition: translate 300ms var(--ease-out), box-shadow 300ms; }
 /* A band of light that crosses it once on hover. */
@@ -95,7 +100,7 @@
   .h-close { padding-top: 88px; }
   .h-last .h-button { width: 100%; }
   .h-cols { grid-template-columns: 1fr 1fr; }
-  .h-say { grid-column: 1 / -1; }
+  .h-about { grid-column: 1 / -1; }
   .h-cols nav a, .h-cols nav button { min-height: 44px; }
 }
 
@@ -110,9 +115,9 @@
 }
 @media (max-width: 640px) {
   .h-close { gap: 24px; padding: 72px 16px 0; }
-  .h .h-say p { display: none; }
+  .h .h-about p { display: none; }
   /* The line above it is gone here, so the button follows the links, on their left edge. */
-  .h-say { order: 1; padding-top: 22px; }
+  .h-about { order: 1; padding-top: 22px; }
   .h-cols { gap: 0 16px; }
   .h-legal { font-size: 12px; }
 }
