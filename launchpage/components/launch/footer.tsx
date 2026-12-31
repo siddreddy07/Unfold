@@ -1,12 +1,18 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import { Wordmark } from "./fold"
 import { Pulse } from "./pulse"
 import "./bottom.css"
 
 export function Footer() {
   const end = useRef<HTMLDivElement>(null)
+  /* The page is built ahead of time, so the reader's year replaces the built one once it loads. */
+  const year = useSyncExternalStore(
+    () => () => {},
+    () => new Date().getFullYear(),
+    () => 2026,
+  )
 
   /* At the end of the page the waitlist bar steps up, clear of the big name. */
   useEffect(() => {
@@ -19,7 +25,7 @@ export function Footer() {
     <footer className="ft">
       <Pulse />
       <div className="ft-row ft-legal">
-        <p>© 2026 Unfold</p>
+        <p>© {year} Unfold</p>
         <p>For desktop browsers. Boards stay on your computer.</p>
         <a className="ft-x" href="https://x.com/siddreddy007" target="_blank" rel="noreferrer">
           Follow me on

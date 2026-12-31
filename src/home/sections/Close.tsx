@@ -47,7 +47,7 @@ export function Close() {
         </nav>
       </div>
       <div className="h-legal">
-        <span>© 2026 Unfold. MIT licence.</span>
+        <span>© {new Date().getFullYear()} Unfold. MIT licence.</span>
         <span>Voice drawing and explanations need your own AI key.</span>
         <a className="h-x" href="https://x.com/siddreddy007" target="_blank" rel="noreferrer">
           Follow me on
