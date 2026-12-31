@@ -8,7 +8,7 @@ import { auraSample } from './aura';
 import { cached, forget } from './cache';
 import { report } from './trace';
 
-export interface Speech { audio: Blob; words: [number, string][] }
+export interface Speech { audio: Blob; words: [number, string][]; fresh?: boolean }
 export type Synth<T = Speech> = (text: string) => Promise<T>;
 export class VoiceBusy extends Error {
   constructor(public retryAt: number) { super('The voice service limit is reached'); }
@@ -25,8 +25,7 @@ export const VOICE_URL: string = import.meta.env?.VITE_VOICE_URL || 'http://127.
 
 export const VOICES: [id: string, name: string][] = [
   ['en-US-AvaNeural', 'Ava (US)'], ['en-US-AndrewNeural', 'Andrew (US)'],
-  ['en-IN-NeerjaNeural', 'Neerja (India)'], ['en-IN-PrabhatNeural', 'Prabhat (India)'],
-  ['en-GB-SoniaNeural', 'Sonia (UK)'],
+  ['en-IN-NeerjaNeural', 'Neerja (India)'], ['en-GB-SoniaNeural', 'Sonia (UK)'],
 ];
 
 const audioOf = (parts: string[]) => new Blob(parts.map((p) => Uint8Array.from(atob(p), (c) => c.charCodeAt(0))), { type: 'audio/mpeg' });

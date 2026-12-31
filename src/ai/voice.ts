@@ -123,7 +123,11 @@ export const source: Source = {
     try {
       const speech = await say(spoken(text, mood));
       step = 'playing the sound';
-      return await audioClip(speech, text);
+      const clip = await audioClip(speech, text);
+      // Paid sound is new only the first time it is heard. Edge is free, so nothing is said of it.
+      if ((await loadVoice()).provider !== 'edge') clip.saved = !speech.fresh;
+      speech.fresh = false;
+      return clip;
     } catch (error) {
       report('Explain', step, error);
       throw error;

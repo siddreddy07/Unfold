@@ -88,7 +88,7 @@ export function VoicePanel() {
   const sample = useSample(setStatus);
   useEffect(() => {
     void loadVoice().then((c) => { setConfig(c); setSaved(c); });
-    void getSetting('narration', NARRATION).then((s) => { if (s.voice) { setEdgeVoice(s.voice); setSavedEdge(s.voice); } });
+    void getSetting('narration', NARRATION).then((s) => { if (VOICES.some(([v]) => v === s.voice)) { setEdgeVoice(s.voice); setSavedEdge(s.voice); } });
   }, []);
 
   const id = config && config.provider !== 'edge' ? config.provider : null;

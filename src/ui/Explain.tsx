@@ -39,8 +39,13 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
     return () => removeEventListener(VOICE_CHANGED, changed);
   }, []);
   const scope = useRef<string[]>([]);
-  /** The captions just copied, so the button can say so until they change. */
+  /** The captions just copied, so the button can say so for a moment. */
   const [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(''), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const begin = (ids: string[], again = false) => {
     if (!session.board || editor.locked) return;
@@ -209,7 +214,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
                 <b>{status === 'writing' ? 'Writing the script' : status === 'error' ? 'Could not explain' : topic}</b>
                 <small>
                   {status === 'writing' ? (narrator.as ? `Like ${narrator.as}` : 'In simple English')
-                    : cue && <><span className="count">Step {index + 1} of {total}{narrator.complete ? '' : '+'}</span>{status === 'paused' && ' · Paused'}{status === 'ended' && ' · Finished'}{narrator.as && ` · Like ${narrator.as}`}</>}
+                    : cue && <><span className="count">Step {index + 1} of {total}{narrator.complete ? '' : '+'}</span>{status === 'paused' && ' · Paused'}{status === 'ended' && ' · Finished'}{narrator.saved !== undefined && (narrator.saved ? ' · Saved audio' : ' · New audio')}{narrator.as && ` · Like ${narrator.as}`}</>}
                   {/* Outside the choice above, so the clock does not start again when the first caption arrives. */}
                   {writing && <Elapsed />}
                 </small>
@@ -242,7 +247,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
                   <button aria-label={copied === captions && copied ? 'Captions copied' : 'Copy captions'} disabled={!captions} onClick={copy}>
                     <Icon name={copied === captions && copied ? 'check' : 'copy'} size={16} /><Tip name={copied === captions && copied ? 'Copied' : 'Copy captions'} />
                   </button>
-                  <button aria-label="Rewrite" disabled={!narrator.complete} onClick={() => begin(scope.current, true)}><Icon name="refresh" size={16} /><Tip name="New script" /></button>
+                  <button aria-label="Rewrite" disabled={!narrator.complete} onClick={() => begin(scope.current, true)}><Icon name="refresh" size={16} /><Tip name="Improve script" /></button>
                 </>
               )}
               {/* While the AI is still writing, closing also cancels the request. */}

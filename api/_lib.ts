@@ -50,7 +50,7 @@ export async function mine(request: Request): Promise<boolean> {
 }
 
 /** The visitor's address, kept only as a short fingerprint and only as long as a limit lasts. */
-const who = (request: Request) => createHash('sha256').update(address(request)).digest('hex').slice(0, 16);
+const who = (request: Request) => createHash('sha256').update(`${process.env.ADMIN_SECRET}|${address(request)}`).digest('hex').slice(0, 16);
 
 /** Programs that load pages: search engines, link previews, screenshot and speed checkers. */
 export const robot = (request: Request) => /(?<!cu)bot\b|crawl|spider|headless|preview|screenshot|lighthouse|facebookexternalhit/i.test(request.headers.get('user-agent') ?? '');

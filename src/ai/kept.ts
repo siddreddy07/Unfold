@@ -3,7 +3,7 @@ import { getSetting, removeSetting, setSetting } from '../storage/db';
 import type { Speech } from './tts';
 
 /** Sentences kept. The oldest go first. */
-const MOST = 200;
+const MOST = 2000;
 
 export async function kept(key: string, make: () => Promise<Speech>): Promise<Speech> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
@@ -18,5 +18,6 @@ export async function kept(key: string, make: () => Promise<Speech>): Promise<Sp
     for (const old of all.splice(0, all.length - MOST)) await removeSetting(old);
     await setSetting('spoken', all);
   })().catch(() => {});
-  return speech;
+  // Marked on the copy handed back, never on the saved one.
+  return { ...speech, fresh: true };
 }

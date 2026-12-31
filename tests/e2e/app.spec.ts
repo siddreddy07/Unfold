@@ -566,8 +566,8 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   await expect(page.locator('.lesson-dock')).not.toContainText('Paused');
   // The voice list opens upwards, and Escape shuts only the list.
   await page.getByRole('button', { name: 'Voice: Ava' }).click();
-  // Five built-in voices, and the way to another service.
-  await expect(page.getByRole('menuitemradio')).toHaveCount(5);
+  // Four built-in voices, and the way to another service.
+  await expect(page.getByRole('menuitemradio')).toHaveCount(4);
   await expect(page.getByRole('menuitem', { name: /Other services/ })).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${shots}/${info.project.name}-15d-voices.png` });
@@ -692,6 +692,7 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await expect.poll(() => spoken[0]).toBe('[curious] Why does this matter?');
   await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
   await expect(page.locator('.caption-note')).toHaveCount(0);
+  await expect(page.locator('.lesson-dock')).toContainText('New audio');
 
   // After a reload the sound comes from this browser, not the service.
   const paid = spoken.length;
@@ -701,6 +702,7 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   await page.keyboard.press(' ');
   await expect(page.locator('.lesson-dock')).toContainText('Finished', { timeout: 20_000 });
   expect(spoken.length).toBe(paid);
+  await expect(page.locator('.lesson-dock')).toContainText('Saved audio');
   expect(problems).toEqual([]);
 });
 

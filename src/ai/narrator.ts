@@ -14,6 +14,8 @@ export interface Cue {
 export interface Clip {
   /** Seconds, at normal speed. */
   duration: number;
+  /** For a paid voice: true when this cost no credits now. */
+  saved?: boolean;
   /** Seconds played so far. */
   time(): number;
   /** Where the word being said starts, if the voice reports it. */
@@ -104,6 +106,8 @@ export class Narrator {
   message = '';
   /** Why there is no sound, if there should be. */
   noVoice = '';
+  /** Whether the sentence's sound was already paid for. Unset for a free voice. */
+  saved: boolean | undefined;
   voice = '';
   offers: Offer[] = [];
   /** The provider writing the script. */
@@ -175,6 +179,7 @@ export class Narrator {
   step(by: number) {
     if (!this.cues.length) return;
     this.drop();
+    this.saved = undefined;
     this.index = Math.max(0, Math.min(this.cues.length - 1, this.index + by));
     this.at = 0;
     if (this.status === 'ended') this.status = 'paused';
@@ -189,6 +194,7 @@ export class Narrator {
   /** The sentence is said again in the new voice. */
   setVoice(voice: string) {
     this.voice = voice;
+    this.saved = undefined;
     this.drop();
     this.at = 0;
     if (this.status === 'playing') void this.run();
@@ -199,7 +205,7 @@ export class Narrator {
     this.drop();
     this.abort?.abort();
     this.abort = null;
-    Object.assign(this, { status: 'off', cues: [], index: 0, at: 0, complete: false, message: '', noVoice: '', offers: [], pace: 1 });
+    Object.assign(this, { status: 'off', cues: [], index: 0, at: 0, complete: false, message: '', noVoice: '', saved: undefined, offers: [], pace: 1 });
     this.emit();
   }
 
@@ -239,6 +245,8 @@ export class Narrator {
       }
       if (turn !== this.turn) return clip.stop();
       this.clip = clip;
+      this.saved = clip.saved;
+      this.emit();
     }
     const clip = this.clip;
     clip.setRate(this.rate * this.pace);

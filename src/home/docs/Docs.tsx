@@ -58,7 +58,7 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   { name: 'Explain', where: <>Unfold can talk you through a diagram, lighting up each box as it goes. Press <b>Explain</b> on the canvas, or {K2('X')}.</>, items: [
     ['Choosing what to explain', <>With one diagram it starts straight away. If the board has several, or you selected only part of one, it asks which you mean.</>],
     ['While it plays', <>Nothing is spoken until you press {K2('Space')}. The same key pauses, the arrow keys go back and forward, {K2('M')} mutes and {K2('S')} changes the speed. You can also copy the words, and with the free voices pick another one.</>],
-    ['Replaying', <>The script is saved with the board, so playing it again costs nothing. Press <b>New script</b> only when you want it written again.</>],
+    ['Replaying', <>The script is saved with the board, so playing it again costs nothing. Press <b>Improve script</b> to have your AI rework its weaker lines.</>],
     ['No sound', <>If you see the words but hear nothing, the voice helper is not running. Press <b>Test</b> in Settings under <b>Explanation voice</b>.</>],
   ] },
   { name: 'Creases', where: <>A Crease is one person’s way of teaching. If there is someone whose lessons you follow easily, explanations can use their words and pace. It does not copy their voice. Open it with the Creases button at the top.</>, items: [
@@ -85,7 +85,7 @@ const TOPICS: { name: string; where: ReactNode; items: Entry[] }[] = [
   ] },
   { name: 'Your data', where: <>Everything is kept in this browser on your computer. To see it, press the sliders button and then <b>Your data</b>.</>, items: [
     ['Deleting', <>You can remove one board’s history, a whole board, a saved key, or everything at once. Deleted things cannot be brought back.</>],
-    ['What leaves your computer', <>Your words and box text go to your AI. Sentences read aloud go to Microsoft, ElevenLabs or Deepgram, whichever voice you use, and the video link for a Crease goes to YouTube. Drawing and the camera send nothing.</>],
+    ['What leaves your computer', <>Your words and box text go to your AI. Sentences read aloud go to Microsoft, ElevenLabs or Deepgram, whichever voice you use, and the video link for a Crease goes to YouTube. Your drawings and camera pictures are never sent. The live site counts visits and which features are used, by name only, to know how many people use it.</>],
   ] },
   { name: 'Shortcuts', where: <>{K2('?')} on the canvas.</>, items: [...TOOLS.map((t): Entry => [t.name, <K>{t.key}</K>]), ...HELP.map(([what, keys]): Entry => [what, <K>{keys}</K>])] },
 ];

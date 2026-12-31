@@ -2,7 +2,7 @@ import { unionBounds } from '../../src/shapes/geometry';
 import { retryAt } from '../../src/ai/providers';
 import { describe as describeBoard, diagramBuilder, ignored, order, ranks } from '../../src/ai/diagram';
 import { describe, expect, it, vi } from 'vitest';
-import { parse } from '../../src/ai/explain';
+import { numbered, parse, revise } from '../../src/ai/explain';
 import { cards, srt } from '../../src/ai/log';
 import { only, parts, plan } from '../../src/ai/scope';
 import { LIMITS, waitFor } from '../../src/ai/limiter';
@@ -579,3 +579,17 @@ describe('bold and underline', () => {
   });
 });
 
+
+describe('improving a script', () => {
+  const old = '= All about logins.\nn1: The user.\nn1>n2: They sign in.';
+  it('numbers the lines for the AI', () => {
+    expect(numbered(`${old}\nnoise`)).toBe('1| = All about logins.\n2| n1: The user.\n3| n1>n2: They sign in.');
+  });
+  it('puts in only what changed', () => {
+    expect(revise(old, '2| n1: The user is you.\n2| n1: You want to get in.\n3| -'))
+      .toBe('= All about logins.\nn1: The user is you.\nn1: You want to get in.');
+  });
+  it('gives nothing for a reply with no usable change', () => {
+    expect(revise(old, 'Looks good!\n9| n1: Out of range.\n1| nonsense')).toBe('');
+  });
+});
