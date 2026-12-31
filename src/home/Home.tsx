@@ -34,6 +34,10 @@ export function Home() {
         <Soon />
       </main>
       <Close />
+      <a className="h-feedback" href={`${import.meta.env.BASE_URL}contact`} aria-label="Feedback">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5H7L3.5 13.5V11h-1z" /></svg>
+        <span>Feedback</span>
+      </a>
     </div>
   );
 }
