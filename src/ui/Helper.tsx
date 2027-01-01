@@ -36,9 +36,21 @@ export function setup() {
   // The helper is told to answer only this site.
   const site = location.origin;
   const run = `uv run ${new URL(`${import.meta.env.BASE_URL}unfold-helper.py`, location.href).href} --allow ${site}`;
-  const forAI = `Set up the Unfold helper on this computer. It gives a free voice (edge-tts) and reads YouTube transcripts. 1) If uv is not installed, install it: ${install}  2) Then start the helper and leave it running: ${run}  It serves only this computer, on ports 5050 and 5051. Show me the script first if I ask.`;
-  // What the first-visit tour copies: the person's own AI agent does the free set-up in their terminal.
-  const free = `Set up the free Unfold helper on this computer: the voice, YouTube transcripts and OpenCode. 1) If uv is not installed, install it: ${install}  2) Make sure Node.js is installed (OpenCode needs it). 3) Start the helper and leave it running: ${run} --opencode  It serves only this computer, on ports 5050, 5051 and 4096. Show me the script first if I ask.`;
+  const shell = windows ? 'PowerShell' : 'Terminal';
+  const uv = `Install uv if it is missing: ${install}`;
+  // In its own window, so it does not stop when the agent's session ends.
+  const start = (command: string) => `Run this in a new ${shell} window I can see, and leave it open:\n${command}`;
+  // What the person reads at the end: a few plain points, with the one line they will need again.
+  const tell = (command: string) => `Then tell me only this, in short everyday words:
+- Did it work? If not, what should I do?
+- Go back to Unfold and press "Check again" or "Test" (press Allow if the browser asks).
+- Keep that window open while using Unfold.
+- Next time, open ${shell}, paste this and press Enter:
+${command}`;
+  // The voice and transcripts only: what everyone needs.
+  const forAI = `Set up the free Unfold helper (voice and YouTube transcripts) on this computer.\n1) ${uv}\n2) ${start(run)}\n3) ${tell(run)}`;
+  // The same with OpenCode, for free drawing: the person's own AI agent does the set-up in their terminal.
+  const free = `Set up the free Unfold helper (voice, YouTube transcripts and OpenCode) on this computer.\n1) ${uv}\n2) Install Node.js if it is missing.\n3) ${start(`${run} --opencode`)}\n4) ${tell(`${run} --opencode`)}`;
   return { windows, install, run, forAI, free };
 }
 
@@ -96,12 +108,13 @@ export function Helper({ kind }: { kind: Kind }) {
       {state.is === 'off' && state.why && <p className="helper-why">{state.why}.</p>}
       {open && state.is === 'off' && (
         <div className="helper-steps">
-          <p>About 2 minutes, once. Open {windows ? 'PowerShell' : 'a terminal'} and run:</p>
+          <p>Set up takes about 2 minutes. Open {windows ? 'PowerShell' : 'a terminal'} and run:</p>
           <p className="step">1. Install uv (skip it if you have it), then open a new window.</p>
           {command('install', install)}
           <p className="step">2. Start the helper, and keep the window open.</p>
           {command('run', run)}
           <p>If the browser asks to let this site reach your computer, press <b>Allow</b>. Then press <b>Test</b>.</p>
+          <p>Closed the window or restarted? Run step 2 again.</p>
         </div>
       )}
     </div>

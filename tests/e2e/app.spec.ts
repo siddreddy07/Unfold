@@ -946,9 +946,30 @@ test.describe('the first visit', () => {
     await page.route(/127\.0\.0\.1:505\d/, (route) => route.fulfill({ status: 503, body: '' }));
     await page.goto('/canvas');
     const tour = page.getByRole('region', { name: 'Getting started' });
-    await expect(tour).toContainText('Voice not yet');
-    await expect(tour.getByRole('button', { name: 'Set up with your AI agent' })).toBeVisible();
-    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText('needed');
+    await expect(tour.getByRole('button', { name: 'Copy set-up' })).toBeVisible();
+    const ticks = tour.getByRole('checkbox');
+    await expect(ticks).toHaveCount(2);
+    await expect(ticks.nth(0)).toBeDisabled();
+    await tour.getByRole('radio', { name: 'My own AI key' }).check();
+    // Their own key: nothing to copy until it is in use.
+    await page.route('https://api.anthropic.com/**', (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: { data: [], has_more: false } }));
+    const copy = tour.getByRole('button', { name: 'Copy set-up' });
+    await expect(copy).toHaveCount(0);
+    await tour.getByRole('button', { name: 'Add my key' }).click();
+    await page.getByRole('button', { name: /Claude/ }).first().click();
+    await page.getByLabel('Claude API key').fill('sk-ant-test-0123456789');
+    await page.getByRole('button', { name: 'Use', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('In use. Claude draws now.');
+    await page.keyboard.press('Escape');
+    await expect(tour).toContainText('Drawing · ready');
+    await expect(copy).toBeVisible();
+    const next = tour.getByRole('button', { name: 'Next' });
+    await expect(next).toBeDisabled();
+    // The helper is started: the card is asked to look again.
+    await page.route(/127\.0\.0\.1:505\d/, (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' }));
+    await tour.getByRole('button', { name: 'Check again' }).click();
+    await next.click();
     await expect(tour).toContainText('Explain auth with JWT and cookies');
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(page.locator('.notch-gear')).toHaveCSS('opacity', '1');

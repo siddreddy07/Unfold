@@ -13,7 +13,7 @@ const STEPS = ['Free set-up', 'Hold ` and speak', 'The rest is up top'];
 type Speech = 'getting' | 'ready' | 'failed' | 'none';
 const SPEECH: Record<Speech, string> = {
   getting: 'Getting speech, first time only…',
-  ready: 'Speech is ready.',
+  ready: 'Speech to text is ready.',
   failed: 'Speech did not download. Hold ` to try again.',
   none: 'This browser cannot hear you. Use Chrome or Edge.',
 };
@@ -40,13 +40,19 @@ export function Tour() {
   const [step, setStep] = useState(() => (localStorage.getItem(SEEN) ? -1 : 0));
   const [settings, setSettings] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [ai, setAi] = useState(false);
+  // null until asked, so the second step never claims there is no AI before it knows.
+  const [ai, setAi] = useState<boolean | null>(null);
   const [speech, setSpeech] = useState<Speech>('getting');
   const [copied, setCopied] = useState(false);
+  // Draw with OpenCode (installed by the set-up) or with the person's own key. Null until they choose:
+  // OpenCode, unless an AI is already set up.
+  const [picked, setPicked] = useState<boolean | null>(null);
+
+  const [asked, setAsked] = useState(0);
 
   // Looked at when the card shows, and when the person comes back from their terminal. No timer.
   useEffect(() => {
-    if (step !== 0 || settings) return;
+    if ((step !== 0 && step !== 1) || settings) return;
     let gone = false;
     const look = () => {
       forget('voice');
@@ -56,7 +62,7 @@ export function Tour() {
     look();
     addEventListener('focus', look);
     return () => { gone = true; removeEventListener('focus', look); };
-  }, [step, settings]);
+  }, [step, settings, asked]);
 
   // The last step lights up the settings button, which otherwise shows only under the pointer.
   useEffect(() => {
@@ -67,7 +73,8 @@ export function Tour() {
 
   if (step < 0) return null;
   const end = () => { localStorage.setItem(SEEN, '1'); setStep(-1); };
-  const copy = () => void navigator.clipboard.writeText(setup().free)
+  const draw = picked ?? ai !== true;
+  const copy = () => void navigator.clipboard.writeText(draw ? setup().free : setup().forAI)
     .then(() => setCopied(true))
     .catch((error) => report('App', 'copying a setup command', error));
   /** The browser fetches its speech model as the person moves on, so it is there when they speak. */
@@ -77,6 +84,8 @@ export function Tour() {
       setSpeech((await installed()) ? 'ready' : 'failed');
     } else setSpeech(mode === 'none' ? 'none' : 'ready');
   }).catch((error) => report('App', 'getting speech ready', error));
+  // The voice and the captions come from the helper and are needed, so the first step waits for it.
+  const waiting = step === 0 && !voice;
   const next = () => {
     if (step === 0) hear();
     if (step === STEPS.length - 1) end();
@@ -90,23 +99,54 @@ export function Tour() {
         <small>{step + 1} of {STEPS.length}</small>
         <h2>{STEPS[step]}</h2>
         {step === 0 && <>
-          <p>{voice && ai ? 'All set.' : 'Paste the prompt into an AI agent in your terminal. It does the rest.'}</p>
-          {!(voice && ai) && <button type="button" className="btn" onClick={copy}>{copied ? 'Copied. Paste it to your agent' : 'Set up with your AI agent'}</button>}
-          <p className="tour-state" role="status">
-            <span data-on={ai || undefined}><i aria-hidden="true" />{ai ? 'AI ready' : 'AI not yet'}</span>
-            <span data-on={voice || undefined}><i aria-hidden="true" />{voice ? 'Voice ready' : 'Voice not yet'}</span>
-          </p>
-          <button type="button" className="tour-link" onClick={() => setSettings(true)}>I have an API key</button>
+          {/* What is needed, then the one thing to choose: who draws. */}
+          <ul className="tour-parts" role="status">
+            {([
+              ['sound', 'Voice', 'reads lessons aloud'],
+              ['captions', 'YouTube words', 'learns from videos'],
+            ] as const).map(([icon, name, does]) => (
+              <li key={name} data-on={voice || undefined}>
+                <Icon name={icon} size={16} />
+                <span><b>{name}</b><small>{voice ? 'ready' : `${does} · needed`}</small></span>
+                <input type="checkbox" aria-label={name} checked disabled />
+              </li>
+            ))}
+          </ul>
+          <fieldset className="tour-draw" data-on={ai || undefined}>
+            <legend><Icon name="free" size={14} />Drawing{ai && ' · ready'}</legend>
+            {!ai && ([
+              [true, 'OpenCode', 'Free, no key. Set up for you.'],
+              [false, 'My own AI key', 'Gemini, Groq, Claude, OpenAI and more'],
+            ] as const).map(([value, name, about]) => (
+              <label key={name}>
+                <input type="radio" name="tour-draw" checked={draw === value} onChange={() => { setPicked(value); setCopied(false); }} />
+                <span><b>{name}</b><small>{about}</small></span>
+              </label>
+            ))}
+            {!ai && !draw && <>
+              <button type="button" className="btn tour-wide" onClick={() => setSettings(true)}>Add my key</button>
+              <small>Add it and press Use. Then the set-up button appears.</small>
+            </>}
+          </fieldset>
+          {/* With their own key chosen, there is nothing to copy until that key is in use. */}
+          {(ai || draw) && !(voice && ai) && <>
+            <button type="button" className="btn primary tour-wide" onClick={copy}>
+              <Icon name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Copied' : 'Copy set-up'}
+            </button>
+            <p className="tour-how">{copied ? 'Now paste it to your AI helper, then come back.' : <>Copy<i>→</i>paste to your AI helper<i>→</i>come back</>}</p>
+          </>}
         </>}
         {step === 1 && <>
           <p className="tour-say">Try saying <q>Explain auth with JWT and cookies</q></p>
           <p>Say it, let go, it draws. <kbd>X</kbd> explains it.</p>
+          {ai === false && <p>Drawing needs an AI. <button type="button" className="tour-link" onClick={() => setSettings(true)}>Add one in Settings</button></p>}
           <p className="tour-state" role="status"><span data-on={speech === 'ready' || undefined}><i aria-hidden="true" />{SPEECH[speech]}</span></p>
         </>}
         {step === 2 && <p>Point at the notch for Settings (<kbd>,</kbd>) and History. <span className="tour-name"><Icon name="teacher" size={15} />Creases</span>, in the top bar, explains like a YouTuber you pick.</p>}
         <div className="tour-foot">
-          {step < STEPS.length - 1 && <button type="button" className="tour-link" onClick={end}>Skip</button>}
-          <button type="button" className="btn primary" onClick={next}>{step === STEPS.length - 1 ? 'Done' : 'Next'}</button>
+          {step === 1 && <button type="button" className="tour-link" onClick={end}>Skip</button>}
+          {step === 0 && !(voice && ai) && <button type="button" className="btn tour-again" onClick={() => setAsked(asked + 1)}><Icon name="refresh" size={14} />Check again</button>}
+          <button type="button" className="btn primary" disabled={waiting} onClick={next}>{step === STEPS.length - 1 ? 'Done' : 'Next'}</button>
         </div>
       </section>
       {settings && <VoiceSetup onClose={() => setSettings(false)} />}
