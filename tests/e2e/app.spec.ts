@@ -326,7 +326,7 @@ test('a limit is shown before talking, and the words are not lost', async ({ pag
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   const serve = (chat: () => object) => async (route: any) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }, { id: 'gemini-3.5-flash-lite' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }, { id: 'gemini-3.5-flash-lite' }] } });
     return route.fulfill(chat() as any);
   };
   await page.route('https://api.groq.com/**', serve(() => ({ status: 429, headers: cors, json: { error: { message: 'Rate limit reached. Please try again in 45s.' } } })));
@@ -473,7 +473,7 @@ test('cancel stops words being sent, and Stop stops a reply part way', async ({ 
   let sent = 0;
   await page.route('https://api.groq.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     sent++;
     // Never answers in time, so it can be stopped while it is being made.
     await new Promise((ok) => setTimeout(ok, 8000));
@@ -511,7 +511,7 @@ test('a board is explained with captions, and can be paused, muted and replayed 
   const sse = [{ choices: [{ delta: { content: reply } }] }, { choices: [], usage: { prompt_tokens: 20, completion_tokens: 30 } }];
   await page.route('https://api.groq.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     asked++;
     return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: sse.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n' });
   });
@@ -618,7 +618,7 @@ test('another voice service speaks with its own key, acts the mood, and is not p
   const sse = [{ choices: [{ delta: { content: reply } }] }, { choices: [], usage: { prompt_tokens: 20, completion_tokens: 30 } }];
   await page.route('https://api.groq.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: sse.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n' });
   });
   // Two seconds of silence for every sentence.
@@ -803,7 +803,7 @@ test('asks which diagram to explain, and the AI can be stopped while it writes',
   await page.route('https://api.groq.com/**', async (route) => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     // Never answers, so the request is still open when Stop is pressed.
     asked.push(route.request().postDataJSON().messages[1].content);
   });

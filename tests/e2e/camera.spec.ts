@@ -8,7 +8,7 @@ test('a big diagram is looked at closer while it is explained, and the view come
   const sse = [{ choices: [{ delta: { content: reply } }] }, { choices: [], usage: { prompt_tokens: 20, completion_tokens: 30 } }];
   await page.route('https://api.groq.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: sse.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n' });
   });
   // No voice server: the captions play by themselves.

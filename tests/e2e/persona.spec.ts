@@ -96,7 +96,7 @@ test('teachers are chosen, edited and deleted, and stay after a reload', async (
   await page.route('https://api.groq.com/**', (route) => route.request().method() === 'OPTIONS'
     ? route.fulfill({ status: 204, headers: cors })
     : route.request().method() === 'GET'
-    ? route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } })
+    ? route.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } })
     : route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(card) } }] })}\n\ndata: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 3200, completion_tokens: 600 } })}\n\ndata: [DONE]\n\n` }));
   const style = page.getByRole('region', { name: 'How Maya teaches' });
   await style.getByRole('button', { name: 'Read their style' }).click();
@@ -244,7 +244,7 @@ test('Explain on the board talks like the chosen teacher, and the usual way with
   const prompts: string[] = [];
   await page.route('https://api.groq.com/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (route.request().method() === 'GET') return route.fulfill({ headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (route.request().method() === 'GET') return route.fulfill({ headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     prompts.push(route.request().postDataJSON().messages[0].content);
     return route.fulfill({ headers: { ...cors, 'content-type': 'text/event-stream' }, body: `data: ${JSON.stringify({ choices: [{ delta: { content: '= Okay so, look.\n' } }] })}\n\ndata: [DONE]\n\n` });
   });

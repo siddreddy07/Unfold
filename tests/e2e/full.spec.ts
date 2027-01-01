@@ -249,7 +249,7 @@ test('voice: everything that can go wrong says so', async ({ page, context }) =>
   await page.route('https://api.groq.com/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (request.method() === 'GET') return route.fulfill({ status: mode === 'badkey' ? 401 : 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-20b' }] } });
+    if (request.method() === 'GET') return route.fulfill({ status: mode === 'badkey' ? 401 : 200, headers: cors, json: { data: [{ id: 'openai/gpt-oss-120b' }] } });
     posts++;
     if (mode === 'hang') return;
     if (mode === 'down') return route.abort();
