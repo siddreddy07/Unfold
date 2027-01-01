@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { parse } from '../ai/explain';
-import { clearProblems, readProblems, type Problem } from '../ai/trace';
+import { clearProblems, readProblems, report, type Problem } from '../ai/trace';
 import { cards, readLog, srt, type Card, type Entry } from '../ai/log';
 import { renderToCanvas } from '../canvas/exportImage';
 import { theme } from '../canvas/theme';
@@ -23,6 +23,11 @@ export function VoiceHistory({ boardId, name, editor, onClose }: { boardId: stri
   useEffect(() => { void readProblems().then(setProblems); }, []);
   const when = (p: Problem) => new Date(p.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+  // Each is shown on two lines at most, so its button copies the whole of it.
+  const [copied, setCopied] = useState(-1);
+  const whole = (p: Problem) => `${new Date(p.at).toISOString()} ${p.feature} > ${p.step}: ${p.message}`;
+  const copy = (text: string, done?: () => void) => void navigator.clipboard.writeText(text).then(done).catch((error) => report('App', 'copying a problem', error));
+
   const all = log ?? [], used = total(all);
   const filed = cards(all);
   const days = new Map<string, Card[]>(), providers = new Map<string, Entry[]>();
@@ -34,16 +39,6 @@ export function VoiceHistory({ boardId, name, editor, onClose }: { boardId: stri
   return (
     <Dialog title="Voice history" onClose={onClose} className="history drawer">
       <p className="of">{name}</p>
-      {problems.length > 0 && (
-        <details className="problems">
-          <summary>Problems ({problems.length})</summary>
-          <p>
-            <button className="btn" onClick={() => void navigator.clipboard.writeText(problems.map((p) => `${new Date(p.at).toISOString()} ${p.feature} > ${p.step}: ${p.message}`).join('\n')).catch(() => {})}>Copy all</button>
-            <button className="btn" onClick={() => void clearProblems().then(() => setProblems([]))}>Clear</button>
-          </p>
-          <ul>{problems.map((p, i) => <li key={i}><b>{p.feature}: {p.step}</b><span>{p.message}</span><small>{when(p)}</small></li>)}</ul>
-        </details>
-      )}
       {log && !all.length && (
         <div className="quiet">
           <p>Nothing on this board yet.</p>
@@ -66,14 +61,33 @@ export function VoiceHistory({ boardId, name, editor, onClose }: { boardId: stri
               ))}
             </ul>
           )}
-          {[...days].map(([day, diagrams]) => (
-            <section key={day}>
-              <h3>{day}</h3>
-              <ol>{diagrams.map((c) => <Turn key={c.key} card={c} editor={editor} name={name} />)}</ol>
-            </section>
-          ))}
         </>
       )}
+      <div className="entries">
+        {problems.length > 0 && (
+          <details className="problems">
+            <summary>Problems ({problems.length})</summary>
+            <p>
+              <button className="btn" onClick={() => copy(problems.map(whole).join('\n'))}>Copy all</button>
+              <button className="btn" onClick={() => void clearProblems().then(() => setProblems([]))}>Clear</button>
+            </p>
+            <ul>{problems.map((p, i) => (
+              <li key={i}>
+                <b>{p.feature}: {p.step}</b>
+                <button type="button" aria-label={copied === i ? 'Copied' : 'Copy this problem'} onClick={() => copy(whole(p), () => setCopied(i))}><Icon name={copied === i ? 'check' : 'copy'} size={13} /></button>
+                <span>{p.message}</span>
+                <small>{when(p)}</small>
+              </li>
+            ))}</ul>
+          </details>
+        )}
+        {[...days].map(([day, diagrams]) => (
+          <section key={day}>
+            <h3>{day}</h3>
+            <ol>{diagrams.map((c) => <Turn key={c.key} card={c} editor={editor} name={name} />)}</ol>
+          </section>
+        ))}
+      </div>
     </Dialog>
   );
 }
@@ -118,7 +132,7 @@ function Turn({ card, editor, name }: { card: Card; editor: Editor; name: string
     : e.sketch?.filter((x) => !isLinear(x)).map((x) => x.text).join(', ') || 'Explanation';
 
   return (
-    <li className="turn" data-failed={failed ? '' : undefined}>
+    <li className="turn" data-failed={failed ? '' : undefined} data-reading={reading && lines ? '' : undefined}>
       {!!e.sketch?.length && (
         <button type="button" className="shot" ref={frame} disabled={!here.length} aria-label={here.length ? 'Show on board' : 'This sketch was erased from the board'} onClick={(x) => show(x.currentTarget)}>
           {picture && <img src={picture} alt="The sketch this request made" />}
