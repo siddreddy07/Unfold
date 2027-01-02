@@ -82,6 +82,7 @@ html:has(.adm), body:has(.adm) { overflow: hidden; background: #050506; }
 .adm .adm-more { min-height: 32px; margin-left: 10px; color: #9db6ff; font-size: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .adm-broke { margin: 6px 0 0; padding: 0; list-style: none; font: 400 14px/2 'Sora Variable', sans-serif; letter-spacing: 0; }
 .adm-broke b { margin-left: 10px; color: var(--ink); }
+.adm-broke small { display: block; margin: -6px 0 4px; font-size: 12px; line-height: 1.5; color: var(--soft); }
 
 .adm-ridge { margin: 0; }
 .adm-ridge figcaption { width: min(880px, 100% - 48px); margin-inline: auto; font-size: 13px; color: var(--soft); }

@@ -206,6 +206,13 @@ const Mark = ({ id }: { id: string }) => <span className="adm-mark"><img src={`$
 
 const PAGES = { home: 'Homepage', canvas: 'Whiteboard', docs: 'Docs', contact: 'Contact', soon: 'Coming soon' };
 
+/** The reasons counted for one kind of failure, commonest first. Older failures have none. */
+const whys = (totals: Record<string, number>, failed: string) => {
+  const start = `why:${failed.slice(7)}:`;
+  return Object.entries(totals).filter(([k]) => k.startsWith(start)).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k.slice(start.length).replace(/-/g, ' ')} ×${show(v)}`).join(', ');
+};
+
 /** What happened, told in sentences. A number is a button: its thirty days draw themselves below. */
 function Story({ data, notes }: { data: Data; notes: (kind: Kind) => void }) {
   const [line, setLine] = useState<Line>('visitors');
@@ -262,7 +269,7 @@ function Story({ data, notes }: { data: Data; notes: (kind: Kind) => void }) {
             {failures ? <>{n('failed', failures, one(failures, 'thing broke', 'things broke'))} <button type="button" className="adm-more" aria-expanded={broken} onClick={() => setBroken(!broken)}>{broken ? 'hide' : 'where?'}</button></> : 'Nothing has broken.'}
             <span className="adm-read">Read at {new Date(data.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           </p>
-          {broken && <ul className="adm-broke">{where.map(([k, v]) => <li key={k}>{k.slice(7).replace(':', ', while ').replace(/-/g, ' ')}<b>×{show(v)}</b></li>)}</ul>}
+          {broken && <ul className="adm-broke">{where.map(([k, v]) => <li key={k}>{k.slice(7).replace(':', ', while ').replace(/-/g, ' ')}<b>×{show(v)}</b><small>{whys(t, k)}</small></li>)}</ul>}
         </article>
       </Scroll>
       <Ridge days={data.days} line={line} />

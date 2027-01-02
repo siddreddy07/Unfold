@@ -69,8 +69,10 @@ export async function limited(request: Request, what: string, most: number, seco
   return count > most ? seconds : 0;
 }
 
+/** Why something failed: the words `reason` in src/ai/trace.ts can send. */
+const WHY = 'offline|not-running|wrong-password|bad-key|limit|no-credit|paid-voice|no-voice|no-model|too-slow|no-answer|unreachable|mic-blocked|no-mic|no-words|skipped-lines|empty-reply|bad-audio|too-long|server-error|refused|(type|range|reference|syntax|security|quota-exceeded|invalid-state|not-supported|abort)-error|other';
 /** Every count there is. Anything else sent in is ignored, so nobody can fill the database with names. */
-const EVENT = /^(open:(home|canvas|docs|contact|soon)|drawing|boxes|explain|voice:(edge|elevenlabs|deepgram)|provider:(groq|gemini|openrouter|openai|claude|anthropic|opencode)|camera|export:(png|svg|json)|board|crease|video|note:(feature|testimonial|help)|failed:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60})$/;
+const EVENT = new RegExp(`^(open:(home|canvas|docs|contact|soon)|drawing|boxes|explain|voice:(edge|elevenlabs|deepgram)|provider:(groq|gemini|openrouter|openai|claude|anthropic|opencode)|camera|export:(png|svg|json)|board|crease|video|note:(feature|testimonial|help)|failed:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60}|why:(explain|hold-to-talk|creases|app):[a-z0-9-]{1,60}:(${WHY}))$`);
 
 export async function tally(events: unknown, visitor?: string, country?: string | null) {
   const good = (Array.isArray(events) ? events.slice(0, 8) : [])
