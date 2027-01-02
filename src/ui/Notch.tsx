@@ -6,14 +6,15 @@ import { narrator } from '../ai/explain';
 import { addEntry, type Entry } from '../ai/log';
 import { AiError, IDS, loadConfig, patienceFor, PROVIDERS, saveConfig, setBlock, type AiConfig, type ProviderId } from '../ai/providers';
 import { getReady, installed, listen, meter, speechMode, VOCABULARY } from '../ai/speech';
-import { listenTiny, tinyWorks } from '../ai/tiny';
+import { listenTiny, tinyWorks, TINY_MB, tinyMB, watchTiny } from '../ai/tiny';
 import { report } from '../ai/trace';
 import type { Editor } from '../editor/editor';
 import { unionBounds } from '../shapes/geometry';
 import { isLinear, type Box, type El } from '../shapes/types';
 import type { Session } from '../storage/session';
 import { VoiceHistory } from './History';
-import { Elapsed, Icon, Ring, Tip } from './Icons';
+import { Elapsed, Icon, Ring, LogoRing, Tip } from './Icons';
+import { copyStart } from './Helper';
 import { VoiceSetup } from './VoiceSetup';
 import { useStore } from './hooks';
 
@@ -42,8 +43,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
   const [timed, setTimed] = useState(false);
   /** The words have gone to the AI, so the clock is running. */
   const [asked, setAsked] = useState(false);
-  /** The browser is downloading its speech model: a ring turns until it has. */
-  const [fetching, setFetching] = useState(false);
+  /** A speech model arriving, or just arrived: how much of it is in, where that can be known. */
+  const [fetching, setFetching] = useState<{ value?: number }>();
   const [setup, setSetup] = useState(false);
   const [history, setHistory] = useState(false);
   const [limit, setLimit] = useState<{ name: string; until: number }>();
@@ -79,7 +80,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
       setText(message);
       setActions(offers);
       setTimed(false);
-      setFetching(false);
+      setFetching(undefined);
       clearTimeout(timer);
       timer = window.setTimeout(() => { setState('idle'); setActions([]); }, ms);
     };
@@ -211,7 +212,11 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           })(),
         });
         const fresh = await loadConfig();
-        const offers = [...others(fresh).slice(0, 2).map(again), ...(fresh.blocks[id] ? [] : [again()]), settings];
+        // Closed or restarted since it was set up: the one line that starts it is a press away.
+        const off: Action[] = id === 'opencode' && /is not running/.test(failed.message)
+          ? [{ label: 'Copy start command', run: () => void copyStart().then(() => rest('done', 'Copied. Run it, keep it open, then try again.', 8000, [again()])).catch((why) => report('App', 'copying a setup command', why)) }]
+          : [];
+        const offers = [...off, ...others(fresh).slice(0, 2).map(again), ...(fresh.blocks[id] ? [] : [again()]), settings];
         rest('error', `${failed.message}${failed.retryAt ? `. Ready in ${wait(failed.retryAt)}` : ''}. Your words are kept.`, 30_000, offers);
       } finally {
         clearTimeout(patience);
@@ -251,12 +256,22 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         if (!held) return;
         if (mode === 'downloading') {
           held = false;
-          rest('done', `Downloading speech, first time only (about ${tinyWorks() ? 35 : 200} MB)`, 600_000);
-          setFetching(true);
+          // Only our own download can be measured: the browser says nothing until its model has arrived.
+          const ours = tinyWorks();
+          const say = () => {
+            rest('done', `Wait, downloading speech · ${ours ? `${tinyMB()} of ${TINY_MB} MB` : 'about 200 MB'}`, 600_000);
+            setFetching({ value: ours ? tinyMB() / TINY_MB : undefined });
+          };
+          say();
+          // Not over the top of something that has begun since.
+          const stop = ours ? watchTiny(() => { if (!held && !busy) say(); }) : () => {};
           void installed().then((ready) => {
-            // Not over the top of something that has begun since.
+            stop();
             if (held || busy) return;
-            if (ready) return rest('done', 'Speech is ready. Hold ` and speak.', 6000);
+            if (ready) {
+              rest('done', 'Speech is ready. Hold ` and speak.', 6000);
+              return setFetching({ value: 1 });
+            }
             report('Hold to talk', 'downloading the speech model', 'It did not finish');
             rest('error', 'The speech download did not finish. Try again.', 6000);
           });
@@ -268,6 +283,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         setActions([]);
         setState('listening');
         step = 'listening';
+        const began = performance.now();
         let failed = '';
         const words = editor.elements.flatMap((e) => (e.text ? [e.text] : []));
         const fail = (error: string) => {
@@ -289,6 +305,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         mic.stop();
         if (!go) { ear.abort(); dropped('Cancelled. Nothing was sent.'); return; }
         const released = performance.now();
+        // A tap with nothing said is not something broken.
+        const spoke = released - began > 1000;
         busy = true;
         setState('thinking');
         const control = abort!;
@@ -297,7 +315,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
         busy = false;
         if (control.signal.aborted) return dropped('Cancelled. Nothing was sent.');
         if (failed) return rest('error', failed, 6000);
-        if (!said) report('Hold to talk', step, 'No words were heard');
+        if (!said && spoke) report('Hold to talk', step, 'No words were heard');
         if (!said) return rest('error', 'I did not catch that. Hold the key while you speak.', 2600);
         step = 'sending your words';
         await send(said, Math.round(performance.now() - released), mode !== 'online', released, control);
@@ -337,7 +355,7 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
     : state === 'listening' ? (text.length > 90 ? `…${text.slice(-90)}` : text || 'Listening') : text;
   return (
     <>
-      <div className="notch" data-state={state} data-actions={actions.length ? '' : undefined}>
+      <div className="notch" data-state={state} data-fetching={(fetching && state === 'done') || undefined} data-actions={actions.length ? '' : undefined}>
         <button
           className="notch-main"
           aria-label="Speak a diagram: hold this button or the backtick key"
@@ -346,7 +364,8 @@ export function Notch({ editor, session }: { editor: Editor; session: Session })
           onPointerCancel={() => stop.current()}
         >
           {state === 'thinking' && <Ring name={who || 'Groq'} value={progress && progress.done / progress.total} />}
-          <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{fetching && state === 'done' && <i className="notch-wait" aria-hidden="true" />}{label}</span>
+          {fetching && state === 'done' && <LogoRing value={fetching.value} />}
+          <span className="notch-label" role="status">{timed && state === 'done' && <Icon name="timer" size={14} />}{label}</span>
           {drawing && <span className="notch-count">{progress.done} of {progress.total}</span>}
           {state === 'thinking' && asked && <Elapsed />}
         </button>

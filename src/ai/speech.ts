@@ -36,7 +36,7 @@ const own = async (lang: string) => Impl()?.available?.({ langs: [lang], process
 
 /**
  * Where speech would be recognised. The browser's own model if it is already installed: it is quicker and
- * nothing has to be fetched. Else tinyasr, with the browser's online service while that downloads. Where
+ * nothing has to be fetched. Else tinyasr; while it downloads the person is asked to wait. Where
  * tinyasr cannot run: the browser fetches its model if it can, and else uses its online service.
  */
 export async function speechMode(lang: string): Promise<Mode> {
@@ -47,7 +47,6 @@ export async function speechMode(lang: string): Promise<Mode> {
       if (await warmTiny()) return 'tiny';
     } else {
       const download = fetchTiny();
-      if (R) return 'online';
       installing = download;
       return 'downloading';
     }
@@ -75,9 +74,9 @@ export function listen(lang: string, local: boolean, words: string[], onText: (t
   const Phrase = scope().SpeechRecognitionPhrase;
   if (local && Phrase && phrasesWork && 'phrases' in rec) rec.phrases = [...VOCABULARY, ...words.slice(0, 40)].map((w) => new Phrase(w, 3));
   // The recogniser may stop by itself in a long pause; carry on until the key is let go.
-  let text = '', before = '', stopping = false, fatal = false, ended: () => void = () => {};
+  let text = '', before = '', stopping = false, fatal = false, ended: () => void = () => {}, first: () => void = () => {};
   const done = new Promise<void>((ok) => { ended = ok; });
-  rec.onresult = (e) => { text = [before, ...Array.from(e.results, (r) => r[0].transcript)].join(' ').replace(/\s+/g, ' ').trim(); onText(text); };
+  rec.onresult = (e) => { text = [before, ...Array.from(e.results, (r) => r[0].transcript)].join(' ').replace(/\s+/g, ' ').trim(); onText(text); if (text) first(); };
   rec.onerror = (e) => {
     if (e.error === 'phrases-not-supported') phrasesWork = false;
     if (e.error === 'aborted' || e.error === 'no-speech') return;
@@ -91,11 +90,19 @@ export function listen(lang: string, local: boolean, words: string[], onText: (t
   };
   rec.start();
   return {
-    /** Takes what has been heard as soon as it settles, never waiting more than a third of a second. */
+    /**
+     * Takes what has been heard as soon as it settles, within a third of a second. With nothing heard yet,
+     * as with a short sentence and a slow line, the first words are given two seconds to arrive.
+     */
     async stop() {
       stopping = true;
       rec.stop();
-      await Promise.race([done, new Promise((ok) => setTimeout(ok, 320))]);
+      const settle = () => Promise.race([done, new Promise((ok) => setTimeout(ok, 320))]);
+      if (text) await settle();
+      else {
+        await Promise.race([done, new Promise<void>((ok) => { first = ok; setTimeout(ok, 2000); })]);
+        if (text) await settle();
+      }
       rec.onresult = rec.onerror = rec.onend = null;
       return text;
     },

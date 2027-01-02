@@ -950,7 +950,7 @@ test.describe('the first visit', () => {
     await expect(tour.getByRole('button', { name: 'Copy set-up' })).toBeVisible();
     // Or by hand: the commands themselves, then back to the one button.
     await tour.getByRole('button', { name: 'By hand' }).click();
-    await expect(tour.locator('.helper-cmd')).toHaveCount(2);
+    await expect(tour.locator('.helper-cmd')).toHaveCount(1);
     await expect(tour.locator('.helper-cmd').last()).toContainText('--opencode');
     await tour.getByRole('button', { name: 'My AI agent' }).click();
     const ticks = tour.getByRole('checkbox');
@@ -976,6 +976,17 @@ test.describe('the first visit', () => {
     await tour.getByRole('button', { name: 'Check again' }).click();
     await next.click();
     await expect(tour).toContainText('Explain auth with JWT and cookies');
+    // Nothing to skip it with, and left half way it carries on from here.
+    await expect(tour.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+    await page.reload();
+    await expect(tour).toContainText('2 of 4');
+    await expect(tour).toContainText('Explain auth with JWT and cookies');
+    await tour.getByRole('button', { name: 'Next' }).click();
+    // Settings, and its two tabs: each opens there.
+    await expect(page.locator('.notch-gear')).toHaveCSS('opacity', '1');
+    await tour.getByRole('button', { name: /Explanation voice/ }).click();
+    await expect(page.getByRole('tab', { name: 'Explanation voice' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(page.locator('.notch-gear')).toHaveCSS('opacity', '1');
     await tour.getByRole('button', { name: 'Done' }).click();
@@ -1002,9 +1013,101 @@ test('a first download of the speech model is shown until it ends', async ({ pag
   await saveAndClose(page);
   await page.keyboard.down('Backquote');
   await expect(page.locator('.notch-label')).toContainText('about 200 MB');
-  await expect(page.locator('.notch-wait')).toBeVisible();
+  await expect(page.locator('.notch .logo-ring')).toBeVisible();
   await page.keyboard.up('Backquote');
   await page.evaluate(() => (window as unknown as { finish(ok: boolean): void }).finish(true));
   await expect(page.locator('.notch-label')).toContainText('Speech is ready');
-  await expect(page.locator('.notch-wait')).toHaveCount(0);
+  await expect(page.locator('.notch .logo-ring')).not.toHaveAttribute('data-spin');
+});
+
+test('while the speech model downloads, the notch says how much is in and no error shows', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('unfold.tiny', 'on');
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown };
+    w.SpeechRecognition = w.webkitSpeechRecognition = class {
+      onerror: ((e: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      static available = async () => 'unavailable';
+      start() { setTimeout(() => { this.onerror?.({ error: 'network' }); this.onend?.(); }, 100); }
+      stop() {}
+      abort() {}
+    };
+  });
+  await page.route('https://api.groq.com/**', (route) => route.fulfill({ json: { data: [] } }));
+  // The model never arrives.
+  await page.route('https://huggingface.co/**', () => {});
+  await open(page);
+  await page.locator('.notch-gear').click();
+  await page.getByRole('button', { name: 'Groq' }).first().click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
+  await page.keyboard.down('Backquote');
+  await expect(page.locator('.notch-label')).toContainText(/downloading speech · \d+ of 35 MB/);
+  await expect(page.locator('.notch .logo-ring')).toBeVisible();
+  await page.keyboard.up('Backquote');
+  await expect(page.locator('.notch-label')).toContainText('of 35 MB');
+});
+
+test('words that arrive after the key is let go are still drawn from', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown };
+    w.SpeechRecognition = w.webkitSpeechRecognition = class {
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      static available = async () => 'available';
+      start() {}
+      // A slow line: nothing until well after the key is up.
+      stop() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: 'a login flow' }]] }); this.onend?.(); }, 900); }
+      abort() {}
+    };
+  });
+  const asked: string[] = [];
+  await page.route('https://api.groq.com/**', async (route) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (route.request().method() !== 'POST') return route.fulfill({ status: 200, headers: cors, json: { data: [] } });
+    asked.push(route.request().postData() ?? '');
+    return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: `data: ${JSON.stringify({ choices: [{ delta: { content: 'a[User]\nb[Server]\na>b' } }] })}\n\ndata: [DONE]\n\n` });
+  });
+  await open(page);
+  await page.locator('.notch-gear').click();
+  await page.getByRole('button', { name: 'Groq' }).first().click();
+  await page.getByLabel('Groq API key').fill('gsk-test-0123456789');
+  await saveAndClose(page);
+  await page.keyboard.down('Backquote');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('Backquote');
+  await expect.poll(() => asked.join()).toContain('a login flow');
+});
+
+test('what is running shows as three icons, and a red one copies the start command', async ({ page }) => {
+  let on = true;
+  await page.route(/127\.0\.0\.1:505\d/, (route) => route.fulfill({ status: on ? 200 : 503, headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' }));
+  // Someone whose helper has worked before.
+  await page.addInitScript(() => localStorage.setItem('unfold.helped', '1'));
+  await page.goto('/canvas');
+  const row = page.getByRole('group', { name: 'What is running' });
+  await expect(row.getByRole('img', { name: /: / })).toHaveCount(3);
+  await expect(row.getByRole('img', { name: 'Voice: running' })).toHaveAttribute('data-up');
+  on = false;
+  await page.reload();
+  await expect(row.getByRole('img', { name: 'Voice: off' })).not.toHaveAttribute('data-up');
+  // One copy button for all of them.
+  await expect(row.getByRole('button', { name: 'Copy start command' })).toHaveCount(1);
+  on = true;
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(row.getByRole('img', { name: 'YouTube words: running' })).toBeVisible();
+});
+
+test.describe('on a Mac', () => {
+  test.use({ storageState: { cookies: [], origins: [] }, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' });
+
+  test('the set-up says Terminal and gives Mac commands, never PowerShell', async ({ page }) => {
+    await page.route(/127\.0\.0\.1:505\d/, (route) => route.fulfill({ status: 503, body: '' }));
+    await page.goto('/canvas');
+    const tour = page.getByRole('region', { name: 'Getting started' });
+    await tour.getByRole('button', { name: 'By hand' }).click();
+    await expect(tour).toContainText('Paste in Terminal');
+    await expect(tour.locator('.helper-cmd')).toContainText('curl -LsSf https://astral.sh/uv/install.sh');
+    await expect(tour).not.toContainText(/powershell/i);
+  });
 });

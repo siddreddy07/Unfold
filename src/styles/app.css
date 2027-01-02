@@ -612,8 +612,12 @@ legend, .opacity span { font-weight: 600; font-size: 12px; margin-bottom: 7px; p
 .camera .ring small { font-size: 10px; font-variant-numeric: tabular-nums; }
 
 /* A download with no known length: a small turning ring. */
-.notch-wait { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border-radius: 50%; border: 2px solid var(--hair); border-top-color: var(--brand-lit); animation: turn 900ms linear infinite; }
-@media (prefers-reduced-motion: reduce) { .notch-wait { animation: none; } }
+/* A speech model on its way: the logo in its progress ring, the words beside it. */
+.notch[data-state='done'][data-fetching] { height: 62px; }
+.notch[data-fetching] .notch-main { flex-direction: row; gap: 12px; padding: 0 18px; }
+.notch[data-state='done'][data-fetching] .notch-label { min-width: 0; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.notch[data-fetching] .notch-gear { display: none; }
+.logo-ring img { display: block; height: auto; }
 
 .voice-setup .primary.prompt { align-self: stretch; }
 

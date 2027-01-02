@@ -12,3 +12,6 @@
 node_modules
 dist
 test-results
+
+# Boards exported into the project folder
+/*.svg

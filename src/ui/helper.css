@@ -1,4 +1,4 @@
-/* The helper on this computer: a dot that says whether it answers, a test and the two commands. */
+/* The helper on this computer: a dot that says whether it answers, a test and one copy button. */
 .helper { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.04); text-align: left; font-size: 12px; }
 .helper-row { display: flex; align-items: center; gap: 8px; }
 .helper-state { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-weight: 550; }
@@ -6,14 +6,16 @@
 .helper[data-is='on'] .helper-state i { background: #5a84f2; box-shadow: 0 0 8px 2px rgb(90 132 242 / 0.6); }
 .helper[data-is='off'] .helper-state i { background: #e06c6c; }
 .helper .btn { font-size: 12px; }
-.helper-how { font-size: 12px; color: #9db6ff; text-decoration: underline; text-underline-offset: 3px; }
 .helper-why { margin: 8px 0 0; color: #e8a0a0; }
-.helper-steps { margin-top: 8px; color: #a4a5ad; }
-.helper-steps p { margin: 6px 0; }
 .helper-cmd { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #000; text-align: left; }
 .helper-cmd code { flex: 1; min-width: 0; font-size: 11px; line-height: 1.5; color: #e6e7ec; word-break: break-all; user-select: text; }
 .helper-cmd span { flex: none; font-size: 11px; color: #9db6ff; }
-.helper .helper-ai { display: block; width: 100%; margin-bottom: 10px; }
-/* In Settings the steps scroll in their own space, above the Save and Use buttons. */
+.start-helper { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin-top: 6px; }
+.start-helper .btn { font-size: 12px; }
+.start-helper small { font-size: 11px; color: var(--ink-soft); }
+.helper-need { display: flex; gap: 12px; align-items: flex-start; }
+.helper-need > svg { flex: none; color: #9db6ff; }
+.helper-need p { margin: 4px 0 8px; color: var(--ink-soft); }
+.helper-need .start-helper { justify-content: flex-start; margin: 0 0 8px; }
+/* In Settings it keeps its size above the Save and Use buttons. */
 .choices .helper { flex: none; }
-.choices .helper-steps { max-height: 138px; overflow-y: auto; }

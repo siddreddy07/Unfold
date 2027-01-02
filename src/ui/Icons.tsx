@@ -127,6 +127,19 @@ export function Ring({ name, value, size = 40 }: { name: string; value?: number;
   );
 }
 
+/** The Unfold logo inside a ring, for something of the app's own that is on its way. Turns with no value. */
+export function LogoRing({ value, size = 40 }: { value?: number; size?: number }) {
+  return (
+    <span className="ring logo-ring" data-spin={value === undefined || undefined} style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="16" />
+        <circle className="arc" cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${(value ?? 0.25) * 100} 100`} />
+      </svg>
+      <img src={`${import.meta.env.BASE_URL}mark.svg`} alt="" width={Math.round(size * 0.55)} />
+    </span>
+  );
+}
+
 /** A running stopwatch, counting from when it appears. */
 export function Elapsed() {
   const [ms, setMs] = useState(0);

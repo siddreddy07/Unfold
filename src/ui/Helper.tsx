@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { edge, VOICE_URL, VOICES } from '../ai/tts';
+import { edge, HELPED, VOICE_URL, VOICES } from '../ai/tts';
 import { report } from '../ai/trace';
 import { HELPER } from '../persona/pipeline';
+import { loadConfig } from '../ai/providers';
+import { Icon } from './Icons';
 import './helper.css';
 
 type Kind = 'voice' | 'captions';
@@ -24,7 +26,7 @@ const TESTS: Record<Kind, () => Promise<unknown>> = {
 const known: Partial<Record<Kind, Promise<State>>> = {};
 
 /** Asked once after the page loads, and remembered. Not running is an ordinary answer, so it is not reported. */
-export const status = (kind: Kind) => (known[kind] ??= health(kind).then((): State => ({ is: 'on' }), (): State => ({ is: 'off', why: '' })));
+export const status = (kind: Kind) => (known[kind] ??= health(kind).then((): State => { if (kind === 'voice') localStorage.setItem(HELPED, '1'); return { is: 'on' }; }, (): State => ({ is: 'off', why: '' })));
 
 /** Asks again the next time. */
 export const forget = (kind: Kind) => { delete known[kind]; };
@@ -36,6 +38,10 @@ export function setup() {
   // The helper is told to answer only this site.
   const site = location.origin;
   const run = `uv run ${new URL(`${import.meta.env.BASE_URL}unfold-helper.py`, location.href).href} --allow ${site}`;
+  // For a person typing it: one line for the first time and every time after. uv is installed only if missing.
+  const line = windows
+    ? `if (!(Get-Command uv -ErrorAction SilentlyContinue)) { Set-ExecutionPolicy Bypass -Scope Process -Force; irm https://astral.sh/uv/install.ps1 | iex; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path" }; ${run}`
+    : `command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; PATH="$HOME/.local/bin:$PATH" ${run}`;
   const shell = windows ? 'PowerShell' : 'Terminal';
   const uv = `Install uv if it is missing: ${install}`;
   // In its own window, so it does not stop when the agent's session ends.
@@ -51,14 +57,34 @@ ${command}`;
   const forAI = `Set up the free Unfold helper (voice and YouTube transcripts) on this computer.\n1) ${uv}\n2) ${start(run)}\n3) ${tell(run)}`;
   // The same with OpenCode, for free drawing: the person's own AI agent does the set-up in their terminal.
   const free = `Set up the free Unfold helper (voice, YouTube transcripts and OpenCode) on this computer.\n1) ${uv}\n2) Install Node.js if it is missing.\n3) ${start(`${run} --opencode`)}\n4) ${tell(`${run} --opencode`)}`;
-  return { windows, install, run, forAI, free };
+  return { windows, line, forAI, free };
+}
+
+/** The one line that starts the helper again, for someone who has set it up before. With OpenCode if that draws. */
+export async function startCommand(): Promise<string> {
+  const { line } = setup();
+  return (await loadConfig()).provider === 'opencode' ? `${line} --opencode` : line;
+}
+
+export const copyStart = () => startCommand().then((command) => navigator.clipboard.writeText(command));
+
+/** "It is off: here is what to run." One button, wherever something needed the helper and did not find it. */
+export function StartHelper({ label = 'Copy start command' }: { label?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => void copyStart()
+    .then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })
+    .catch((error) => report('App', 'copying a setup command', error));
+  return (
+    <span className="start-helper">
+      <button type="button" className="btn primary" onClick={copy}>{copied ? 'Copied' : label}</button>
+      <small>{setup().windows ? 'Paste in PowerShell' : 'Paste in Terminal'}, press Enter, keep it open.</small>
+    </span>
+  );
 }
 
 /** Whether the free helper on this computer is running, and how to start it. */
 export function Helper({ kind }: { kind: Kind }) {
   const [state, setState] = useState<State>({ is: 'testing' });
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState('');
 
   // Asked the first time it is shown. After that only Test asks again.
   useEffect(() => { let gone = false; void status(kind).then((next) => gone || setState(next)); return () => { gone = true; }; }, [kind]);
@@ -69,33 +95,31 @@ export function Helper({ kind }: { kind: Kind }) {
       await TESTS[kind]();
       known[kind] = Promise.resolve({ is: 'on' });
       setState({ is: 'on' });
-      setOpen(false);
     } catch (error) {
       report(kind === 'voice' ? 'Explain' : 'Creases', 'testing the helper', error);
       const off: State = { is: 'off', why: (error as Error).message };
       known[kind] = Promise.resolve(off);
       setState(off);
-      setOpen(true);
     }
   };
 
-  const { windows, install, run, forAI } = setup();
-  const copy = (name: string, text: string) => void navigator.clipboard?.writeText(text)
-    .then(() => { setCopied(name); setTimeout(() => setCopied(''), 1500); })
-    .catch((error) => report('App', 'copying a setup command', error));
-  const command = (name: string, text: string) => (
-    <button type="button" className="helper-cmd" onClick={() => copy(name, text)}><code>{text}</code><span>{copied === name ? 'Copied' : 'Copy'}</span></button>
-  );
   const what = kind === 'voice' ? 'Voice helper' : 'Transcript helper';
+
+  // Nobody needs YouTube words until they make a Crease, so here it is asked for, not reported as broken.
+  if (kind === 'captions' && state.is === 'off') return (
+    <div className="helper helper-need" data-is="off">
+      <Icon name="captions" size={20} />
+      <div>
+        <b>To make a Crease, add YouTube words</b>
+        <p>It reads a video’s captions. Start the helper, then press Check again.</p>
+        <StartHelper />
+        <button type="button" className="btn" onClick={() => void test()}>Check again</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="helper" data-is={state.is}>
-      {/* The easy way comes first: the person's own AI agent does the whole set-up. */}
-      {state.is === 'off' && (
-        <button type="button" className="btn primary helper-ai" onClick={() => copy('ai', forAI)}>
-          {copied === 'ai' ? 'Copied. Paste it to your AI, then press Test' : 'Copy prompt for your AI'}
-        </button>
-      )}
       <div className="helper-row">
         <span className="helper-state" role="status">
           <i aria-hidden="true" />
@@ -103,20 +127,10 @@ export function Helper({ kind }: { kind: Kind }) {
         </span>
         {/* Test is always there: the helper may have been closed since it was last asked. */}
         <button type="button" className="btn" disabled={state.is === 'testing'} onClick={() => void test()}>Test</button>
-        {state.is === 'off' && <button type="button" className="helper-how" aria-expanded={open} onClick={() => setOpen(!open)}>By hand</button>}
       </div>
       {state.is === 'off' && state.why && <p className="helper-why">{state.why}.</p>}
-      {open && state.is === 'off' && (
-        <div className="helper-steps">
-          <p>Set up takes about 2 minutes. Open {windows ? 'PowerShell' : 'a terminal'} and run:</p>
-          <p className="step">1. Install uv (skip it if you have it), then open a new window.</p>
-          {command('install', install)}
-          <p className="step">2. Start the helper, and keep the window open.</p>
-          {command('run', run)}
-          <p>If the browser asks to let this site reach your computer, press <b>Allow</b>. Then press <b>Test</b>.</p>
-          <p>Closed the window or restarted? Run step 2 again.</p>
-        </div>
-      )}
+      {/* One button, whether this is the first time or the window was only closed. */}
+      {state.is === 'off' && <StartHelper />}
     </div>
   );
 }

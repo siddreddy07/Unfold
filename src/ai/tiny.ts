@@ -30,21 +30,48 @@ function giveUp(step: string, error: unknown) {
   report('Hold to talk', step, error);
 }
 
+/**
+ * The second pass did not come in time. What was heard live is used, and the worker, still busy, is started
+ * afresh for the next press. With nothing heard live, this computer cannot run it.
+ */
+function tooSlow(live: string) {
+  if (!live) return giveUp('turning speech into text', new Error('this computer is too slow for it'));
+  console.warn('[Unfold] Hold to talk › turning speech into text: too slow, so the live words were used');
+  worker?.terminate();
+  worker = loading = undefined;
+}
+
 export async function tinySaved() {
   const cache = await caches.open(CACHE);
   return (await Promise.all(ALL.map((url) => cache.match(url)))).every(Boolean);
+}
+
+/** Bytes of the speech files on this computer so far, and who wants to hear as they arrive. */
+let got = 0;
+const watchers = new Set<() => void>();
+const more = (bytes: number) => { got += bytes; watchers.forEach((tell) => tell()); };
+/** Whole megabytes, out of the "about 35" that is promised. */
+export const TINY_MB = 35;
+export const tinyMB = () => Math.min(TINY_MB, Math.round(got / 1e6));
+export function watchTiny(tell: () => void) {
+  watchers.add(tell);
+  return () => { watchers.delete(tell); };
 }
 
 let fetching: Promise<boolean> | undefined;
 /** Downloads whatever is missing. False if it could not. */
 export function fetchTiny() {
   return (fetching ??= (async () => {
+    got = 0;
     const cache = await caches.open(CACHE);
     for (const url of ALL) {
-      if (await cache.match(url)) continue;
+      const had = await cache.match(url);
+      if (had) { more((await had.blob()).size); continue; }
       const reply = await fetch(url);
       if (!reply.ok) throw new Error(`${reply.status} for ${url.split('/').pop()}`);
-      await cache.put(url, reply);
+      // Counted on its way into the cache.
+      const counted = reply.body!.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, to) { more(chunk.byteLength); to.enqueue(chunk); } }));
+      await cache.put(url, new Response(counted, { headers: reply.headers }));
     }
     return true;
   })().catch((error) => { giveUp('downloading the speech model', error); return false; }));
@@ -85,7 +112,7 @@ const join = (words: Word[]) => words.map((w, i) => (i && !w.join ? ' ' : '') + 
 
 /** The same shape as the browser's `listen`, with the loudness for the glow: one microphone does both. */
 export function listenTiny(hints: string[], onText: (text: string) => void, onFail: (error: string) => void) {
-  let frozen: Word[] = [], open: Word[] = [], text = '', level = 0, closed = false, finished: () => void = () => {};
+  let frozen: Word[] = [], open: Word[] = [], text = '', level = 0, seconds = 0, closed = false, finished: () => void = () => {};
   let release = () => {};
   const done = new Promise<void>((ok) => { finished = ok; });
   const take = (events: Heard[]) => {
@@ -113,6 +140,7 @@ export function listenTiny(hints: string[], onText: (text: string) => void, onFa
     const node = new AudioWorkletNode(ctx, 'unfold-mic');
     node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       level = Math.min(1, Math.sqrt(data.reduce((s, v) => s + v * v, 0) / data.length) * 5);
+      seconds += data.length / ctx.sampleRate;
       post({ type: 'audio', pcm: data }, [data.buffer]);
     };
     ctx.createMediaStreamSource(stream).connect(node);
@@ -128,7 +156,8 @@ export function listenTiny(hints: string[], onText: (text: string) => void, onFa
       close();
       post({ type: 'stop' });
       let late = 0;
-      await Promise.race([done, new Promise<void>((ok) => { late = window.setTimeout(() => { giveUp('turning speech into text', new Error('this computer is too slow for it')); ok(); }, 8000); })]);
+      // The whole recording is heard again, so a long one is given longer.
+      await Promise.race([done, new Promise<void>((ok) => { late = window.setTimeout(() => { tooSlow(text); ok(); }, 8000 + seconds * 1000); })]);
       clearTimeout(late);
       heard = () => {};
       return text;

@@ -1,0 +1,12 @@
+/* What is running: three icons in the corner, each with a green or red dot, and one copy button if needed. */
+.running { position: absolute; z-index: 4; right: 14px; bottom: 46px; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--lift); }
+.running-one, .running button { position: relative; display: grid; place-items: center; width: 28px; height: 26px; border-radius: 8px; color: var(--ink-soft); }
+.running button { margin-left: 4px; color: #fff; background: var(--brand-fill); }
+.running-one:hover { background: var(--raised); }
+.running-one > i { position: absolute; right: 2px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: #f0575f; }
+.running-one[data-up] > i { background: #3fc46b; }
+.running-one[data-spare] > i { background: #5d5e66; }
+.running .mark { width: auto; height: auto; background: none; box-shadow: none; }
+.running .tip { left: auto; right: 0; top: auto; bottom: calc(100% + 10px); translate: none; white-space: nowrap; }
+.running-one:hover .tip, .running-one:focus-visible .tip, .running button:hover .tip, .running button:focus-visible .tip { opacity: 1; visibility: visible; }
+.running-copied { position: absolute; right: 0; bottom: calc(100% + 44px); padding: 6px 10px; border-radius: 9px; background: var(--surface); box-shadow: var(--lift); font-size: 12px; white-space: nowrap; }

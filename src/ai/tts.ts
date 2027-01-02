@@ -30,6 +30,10 @@ export const VOICES: [id: string, name: string][] = [
 
 const audioOf = (parts: string[]) => new Blob(parts.map((p) => Uint8Array.from(atob(p), (c) => c.charCodeAt(0))), { type: 'audio/mpeg' });
 
+/** Set once the helper has answered here. Only then is it looked for unasked, on the board. */
+export const HELPED = 'unfold.helped';
+const helped = () => { try { localStorage.setItem(HELPED, '1'); } catch { /* no storage: it is simply not remembered */ } };
+
 export async function edge(text: string, voice: string): Promise<Speech> {
   const res = await fetch(`${VOICE_URL}/speak`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -38,6 +42,7 @@ export async function edge(text: string, voice: string): Promise<Speech> {
   if (res.status === 429) throw new VoiceBusy(Date.now() + Number(res.headers.get('retry-after') || 30) * 1000);
   if (!res.ok) throw new Error(`The voice server could not speak that (${res.status})`);
   const { audio, words } = await res.json();
+  helped();
   return { audio: audioOf([audio]), words };
 }
 

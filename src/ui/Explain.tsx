@@ -12,6 +12,7 @@ import { isLinear, type El } from '../shapes/types';
 import { getSetting, setSetting } from '../storage/db';
 import type { Session } from '../storage/session';
 import { Elapsed, Folds, Icon, Tip } from './Icons';
+import { StartHelper } from './Helper';
 import { VoiceSetup, type Tab } from './VoiceSetup';
 import { useStore } from './hooks';
 
@@ -194,6 +195,7 @@ export function Explain({ editor, session }: { editor: Editor; session: Session 
             ) : cue && (
               <>
                 {(narrator.message || narrator.noVoice) && <p className="caption-note">{narrator.message || narrator.noVoice}</p>}
+                {/voice helper is not running/.test(narrator.noVoice ?? '') && <StartHelper />}
                 <p className="caption" key={index} aria-live={narrator.muted || narrator.noVoice ? 'polite' : 'off'}>
                   <span className="line">
                     {[...cue.text.matchAll(/(\S+)(\s*)/g)].map((w) => (

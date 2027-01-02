@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadConfig, PROVIDERS, saveConfig, usableKey } from '../ai/providers';
 import { installed, speechMode } from '../ai/speech';
+import { TINY_MB, tinyMB, watchTiny } from '../ai/tiny';
 import { report } from '../ai/trace';
 import { VOICE_URL } from '../ai/tts';
 import { forget, setup, status } from './Helper';
@@ -9,7 +10,11 @@ import { VoiceSetup } from './VoiceSetup';
 import './tour.css';
 
 const SEEN = 'unfold.toured';
-const STEPS = ['Free set-up', 'Hold ` and speak', 'The rest is up top'];
+/** The step reached, so a tour left half way carries on from there. */
+const AT = 'unfold.tour-step';
+const STEPS = ['Free set-up', 'Hold ` and speak', 'Change it in Settings', 'The rest is up top'];
+/** The two tabs of Settings, by the names they have there. */
+const TABS = [['ai', 'free', 'AI provider', 'who draws and writes'], ['voice', 'sound', 'Explanation voice', 'who reads it aloud']] as const;
 type Speech = 'getting' | 'ready' | 'failed' | 'none';
 const SPEECH: Record<Speech, string> = {
   getting: 'Getting speech, first time only…',
@@ -37,12 +42,16 @@ async function connect(): Promise<boolean> {
 
 /** Three short steps, the first time the board is opened. It covers nothing and never comes back. */
 export function Tour() {
-  const [step, setStep] = useState(() => (localStorage.getItem(SEEN) ? -1 : 0));
-  const [settings, setSettings] = useState(false);
+  const [step, setStep] = useState(() => (localStorage.getItem(SEEN) ? -1 : Math.min(Math.max(Number(localStorage.getItem(AT)) || 0, 0), STEPS.length - 1)));
+  /** The tab Settings is open on, if it is open. */
+  const [settings, setSettings] = useState<'ai' | 'voice'>();
   const [voice, setVoice] = useState(false);
   // null until asked, so the second step never claims there is no AI before it knows.
   const [ai, setAi] = useState<boolean | null>(null);
   const [speech, setSpeech] = useState<Speech>('getting');
+  // How much of the speech download is in, while there is one of ours to measure.
+  const [mb, setMb] = useState(0);
+  useEffect(() => watchTiny(() => setMb(tinyMB())), []);
   /** Which was just copied: the prompt, or one of the two commands. */
   const [copied, setCopied] = useState('');
   // Set up by the person's AI agent, or with the commands typed in themselves.
@@ -76,18 +85,11 @@ export function Tour() {
 
   // The last step lights up the settings button, which otherwise shows only under the pointer.
   useEffect(() => {
-    if (step !== 2) return;
+    if (step < 2) return;
     document.documentElement.dataset.peek = '';
     return () => { delete document.documentElement.dataset.peek; };
   }, [step]);
 
-  if (step < 0) return null;
-  const end = () => { localStorage.setItem(SEEN, '1'); setStep(-1); };
-  const draw = picked ?? ai !== true;
-  const { windows, install, run, free, forAI } = setup();
-  const copy = (name: string, text: string) => void navigator.clipboard.writeText(text)
-    .then(() => setCopied(name))
-    .catch((error) => report('App', 'copying a setup command', error));
   /** The browser fetches its speech model as the person moves on, so it is there when they speak. */
   const hear = () => void speechMode('en-US').then(async (mode) => {
     if (mode === 'downloading') {
@@ -95,12 +97,22 @@ export function Tour() {
       setSpeech((await installed()) ? 'ready' : 'failed');
     } else setSpeech(mode === 'none' ? 'none' : 'ready');
   }).catch((error) => report('App', 'getting speech ready', error));
+  // Opened again part way through: speech is looked at as it was on leaving the first step. Once, on arrival.
+  useEffect(() => { if (step === 1) hear(); }, []);
+
+  if (step < 0) return null;
+  const end = () => { localStorage.setItem(SEEN, '1'); localStorage.removeItem(AT); setStep(-1); };
+  const draw = picked ?? ai !== true;
+  const { windows, line, free, forAI } = setup();
+  const copy = (name: string, text: string) => void navigator.clipboard.writeText(text)
+    .then(() => setCopied(name))
+    .catch((error) => report('App', 'copying a setup command', error));
   // The voice and the captions come from the helper and are needed, so the first step waits for it.
   const waiting = step === 0 && !voice;
   const next = () => {
     if (step === 0) hear();
     if (step === STEPS.length - 1) end();
-    else setStep(step + 1);
+    else { localStorage.setItem(AT, String(step + 1)); setStep(step + 1); }
   };
 
   return (
@@ -114,11 +126,11 @@ export function Tour() {
           <ul className="tour-parts" role="status">
             {([
               ['sound', 'Voice', 'reads lessons aloud'],
-              ['captions', 'YouTube words', 'learns from videos'],
+              ['captions', 'YouTube words', 'for Creases'],
             ] as const).map(([icon, name, does]) => (
               <li key={name} data-on={voice || undefined}>
                 <Icon name={icon} size={16} />
-                <span><b>{name}</b><small>{voice ? 'ready' : `${does} · needed`}</small></span>
+                <span><b>{name}</b><small>{voice ? 'ready' : icon === 'captions' ? `${does}, comes with Voice` : `${does} · needed`}</small></span>
                 <input type="checkbox" aria-label={name} checked disabled />
               </li>
             ))}
@@ -135,7 +147,7 @@ export function Tour() {
               </label>
             ))}
             {!ai && !draw && <>
-              <button type="button" className="btn tour-wide" onClick={() => setSettings(true)}>Add my key</button>
+              <button type="button" className="btn tour-wide" onClick={() => setSettings('ai')}>Add my key</button>
               <small>Add it and press Use. Then the set-up button appears.</small>
             </>}
           </fieldset>
@@ -147,16 +159,8 @@ export function Tour() {
               ))}
             </div>
             {byHand ? <>
-              <p className="tour-how">Run in {windows ? 'PowerShell' : 'Terminal'}. Click to copy.</p>
-              {([
-                ['install', '1. Install uv, then open a new window', install],
-                ['run', draw ? '2. Start it (needs Node.js), keep it open' : '2. Start it, keep it open', draw ? `${run} --opencode` : run],
-              ] as const).map(([name, says, command]) => (
-                <div key={name} className="tour-cmd">
-                  <small>{says}</small>
-                  <button type="button" className="helper-cmd" onClick={() => copy(name, command)}><code>{command}</code><span>{copied === name ? 'Copied' : 'Copy'}</span></button>
-                </div>
-              ))}
+              <p className="tour-how">Paste in {windows ? 'PowerShell' : 'Terminal'}{draw && ' (needs Node.js)'}, keep it open.</p>
+              <button type="button" className="helper-cmd" onClick={() => copy('run', draw ? `${line} --opencode` : line)}><code>{draw ? `${line} --opencode` : line}</code><span>{copied === 'run' ? 'Copied' : 'Copy'}</span></button>
             </> : <>
               <button type="button" className="btn primary tour-wide" onClick={() => copy('ai', draw ? free : forAI)}>
                 <Icon name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Copied' : 'Copy set-up'}
@@ -168,17 +172,27 @@ export function Tour() {
         {step === 1 && <>
           <p className="tour-say">Try saying <q>Explain auth with JWT and cookies</q></p>
           <p>Say it, let go, it draws. <kbd>X</kbd> explains it.</p>
-          {ai === false && <p>Drawing needs an AI. <button type="button" className="tour-link" onClick={() => setSettings(true)}>Add one in Settings</button></p>}
-          <p className="tour-state" role="status"><span data-on={speech === 'ready' || undefined}><i aria-hidden="true" />{SPEECH[speech]}</span></p>
+          {ai === false && <p>Drawing needs an AI. <button type="button" className="tour-link" onClick={() => setSettings('ai')}>Add one in Settings</button></p>}
+          <p className="tour-state" role="status"><span data-on={speech === 'ready' || undefined}><i aria-hidden="true" />{SPEECH[speech]}{speech === 'getting' && mb > 0 && ` ${mb} of ${TINY_MB} MB`}</span></p>
         </>}
-        {step === 2 && <p>Point at the notch for Settings (<kbd>,</kbd>) and History. <span className="tour-name"><Icon name="teacher" size={15} />Creases</span>, in the top bar, explains like a YouTuber you pick.</p>}
+        {step === 2 && <>
+          <p>Point at the notch and press <b className="tour-dots">···</b>, or just press <kbd>,</kbd></p>
+          <div className="tour-tabs">
+            {TABS.map(([tab, icon, name, does]) => (
+              <button key={tab} type="button" onClick={() => setSettings(tab)}>
+                <Icon name={icon} size={16} /><b>{name}</b><small>{does}</small>
+              </button>
+            ))}
+          </div>
+          <p className="tour-how">Press a tab to look.</p>
+        </>}
+        {step === 3 && <p>Point at the notch for History. <span className="tour-name"><Icon name="teacher" size={15} />Creases</span>, in the top bar, explains like a YouTuber you pick.</p>}
         <div className="tour-foot">
-          {step === 1 && <button type="button" className="tour-link" onClick={end}>Skip</button>}
           {step === 0 && !(voice && ai) && <button type="button" className="btn tour-again" onClick={() => setAsked(asked + 1)}><Icon name="refresh" size={14} />Check again</button>}
           <button type="button" className="btn primary" disabled={waiting} onClick={next}>{step === STEPS.length - 1 ? 'Done' : 'Next'}</button>
         </div>
       </section>
-      {settings && <VoiceSetup onClose={() => setSettings(false)} />}
+      {settings && <VoiceSetup start={settings} onClose={() => setSettings(undefined)} />}
     </>
   );
 }

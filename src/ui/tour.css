@@ -23,6 +23,12 @@
 .tour-way button { padding: 5px; border-radius: 8px; font-size: 12px; color: var(--ink-soft); }
 .tour-way button[aria-pressed='true'] { background: rgb(90 132 242 / 0.22); color: var(--ink); }
 .tour-cmd { justify-self: stretch; display: grid; gap: 4px; min-width: 0; }
+.tour-tabs { justify-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tour-tabs button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 6px; border-radius: 12px; background: rgb(255 255 255 / 0.05); text-align: center; color: #9db6ff; }
+.tour-tabs button:hover { background: rgb(90 132 242 / 0.18); }
+.tour-tabs b { font-size: 12px; color: var(--ink); }
+.tour-tabs small { font-size: 11px; }
+.tour-dots { letter-spacing: 1px; color: var(--ink); }
 .tour .tour-how { justify-self: center; font-size: 11px; }
 .tour-how i { margin: 0 5px; font-style: normal; color: #9db6ff; }
 .tour .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
