@@ -948,6 +948,11 @@ test.describe('the first visit', () => {
     const tour = page.getByRole('region', { name: 'Getting started' });
     await expect(tour).toContainText('needed');
     await expect(tour.getByRole('button', { name: 'Copy set-up' })).toBeVisible();
+    // Or by hand: the commands themselves, then back to the one button.
+    await tour.getByRole('button', { name: 'By hand' }).click();
+    await expect(tour.locator('.helper-cmd')).toHaveCount(2);
+    await expect(tour.locator('.helper-cmd').last()).toContainText('--opencode');
+    await tour.getByRole('button', { name: 'My AI agent' }).click();
     const ticks = tour.getByRole('checkbox');
     await expect(ticks).toHaveCount(2);
     await expect(ticks.nth(0)).toBeDisabled();

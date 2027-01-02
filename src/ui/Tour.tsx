@@ -43,7 +43,10 @@ export function Tour() {
   // null until asked, so the second step never claims there is no AI before it knows.
   const [ai, setAi] = useState<boolean | null>(null);
   const [speech, setSpeech] = useState<Speech>('getting');
-  const [copied, setCopied] = useState(false);
+  /** Which was just copied: the prompt, or one of the two commands. */
+  const [copied, setCopied] = useState('');
+  // Set up by the person's AI agent, or with the commands typed in themselves.
+  const [byHand, setByHand] = useState(false);
   // Draw with OpenCode (installed by the set-up) or with the person's own key. Null until they choose:
   // OpenCode, unless an AI is already set up.
   const [picked, setPicked] = useState<boolean | null>(null);
@@ -64,6 +67,13 @@ export function Tour() {
     return () => { gone = true; removeEventListener('focus', look); };
   }, [step, settings, asked]);
 
+  // "Copied" is news for a moment, then the button offers to copy again.
+  useEffect(() => {
+    if (!copied) return;
+    const back = setTimeout(() => setCopied(''), 2000);
+    return () => clearTimeout(back);
+  }, [copied]);
+
   // The last step lights up the settings button, which otherwise shows only under the pointer.
   useEffect(() => {
     if (step !== 2) return;
@@ -74,8 +84,9 @@ export function Tour() {
   if (step < 0) return null;
   const end = () => { localStorage.setItem(SEEN, '1'); setStep(-1); };
   const draw = picked ?? ai !== true;
-  const copy = () => void navigator.clipboard.writeText(draw ? setup().free : setup().forAI)
-    .then(() => setCopied(true))
+  const { windows, install, run, free, forAI } = setup();
+  const copy = (name: string, text: string) => void navigator.clipboard.writeText(text)
+    .then(() => setCopied(name))
     .catch((error) => report('App', 'copying a setup command', error));
   /** The browser fetches its speech model as the person moves on, so it is there when they speak. */
   const hear = () => void speechMode('en-US').then(async (mode) => {
@@ -119,7 +130,7 @@ export function Tour() {
               [false, 'My own AI key', 'Gemini, Groq, Claude, OpenAI and more'],
             ] as const).map(([value, name, about]) => (
               <label key={name}>
-                <input type="radio" name="tour-draw" checked={draw === value} onChange={() => { setPicked(value); setCopied(false); }} />
+                <input type="radio" name="tour-draw" checked={draw === value} onChange={() => { setPicked(value); setCopied(''); }} />
                 <span><b>{name}</b><small>{about}</small></span>
               </label>
             ))}
@@ -130,10 +141,28 @@ export function Tour() {
           </fieldset>
           {/* With their own key chosen, there is nothing to copy until that key is in use. */}
           {(ai || draw) && !(voice && ai) && <>
-            <button type="button" className="btn primary tour-wide" onClick={copy}>
-              <Icon name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Copied' : 'Copy set-up'}
-            </button>
-            <p className="tour-how">{copied ? 'Now paste it to your AI helper, then come back.' : <>Copy<i>→</i>paste to your AI helper<i>→</i>come back</>}</p>
+            <div className="tour-way" role="group" aria-label="How to set up">
+              {([[false, 'My AI agent'], [true, 'By hand']] as const).map(([value, name]) => (
+                <button key={name} type="button" aria-pressed={byHand === value} onClick={() => setByHand(value)}>{name}</button>
+              ))}
+            </div>
+            {byHand ? <>
+              <p className="tour-how">Run in {windows ? 'PowerShell' : 'Terminal'}. Click to copy.</p>
+              {([
+                ['install', '1. Install uv, then open a new window', install],
+                ['run', draw ? '2. Start it (needs Node.js), keep it open' : '2. Start it, keep it open', draw ? `${run} --opencode` : run],
+              ] as const).map(([name, says, command]) => (
+                <div key={name} className="tour-cmd">
+                  <small>{says}</small>
+                  <button type="button" className="helper-cmd" onClick={() => copy(name, command)}><code>{command}</code><span>{copied === name ? 'Copied' : 'Copy'}</span></button>
+                </div>
+              ))}
+            </> : <>
+              <button type="button" className="btn primary tour-wide" onClick={() => copy('ai', draw ? free : forAI)}>
+                <Icon name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Copied' : 'Copy set-up'}
+              </button>
+              <p className="tour-how">{copied ? 'Now paste it to your AI helper, then come back.' : <>Copy<i>→</i>paste to your AI helper<i>→</i>come back</>}</p>
+            </>}
           </>}
         </>}
         {step === 1 && <>
