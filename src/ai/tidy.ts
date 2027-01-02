@@ -61,8 +61,10 @@ function apart(lines: string[], board: Map<string, string>): string[] {
   };
   return lines.map((line) => {
     if (line.startsWith('=') || DELETE.test(line)) return line;
+    // One id given to many shapes points at none of them: a name written after it is what is meant.
+    const meantByName = line.replace(new RegExp(`(?<=^|>\\s*)(${ID}) (?=[A-Z])`, 'g'), (all, id: string) => ((made.get(id)?.size ?? 0) > 1 ? '' : all));
     // A shape or a bare name where one belongs: at the start, or after an arrow.
-    return line.replace(new RegExp(`(?<=^|>\\s*)(${ID})(\\s*${SHAPE})?(?![\\w])`, 'g'), (all, id: string, shape?: string) => {
+    return meantByName.replace(new RegExp(`(?<=^|>\\s*)(${ID})(\\s*${SHAPE})?(?![\\w])`, 'g'), (all, id: string, shape?: string) => {
       if (board.has(id)) return all;
       return shape ? rename(id, shape.trim()) + shape : now.get(id) ?? id;
     });
@@ -112,7 +114,8 @@ function named(lines: string[], board: Map<string, string>): string[] {
     ids.add(node[1]);
     const inside = node[2].slice(1, -1);
     // A formula over a name answers to either.
-    for (const word of [inside, ...inside.split('|')]) words.set(word.trim().toLowerCase(), node[1]);
+    // `JWT | token` is also called by both together.
+    for (const word of [inside, ...inside.split('|'), inside.replace(/\s*\|\s*/, ' ')]) words.set(word.trim().toLowerCase(), node[1]);
   }
   return lines.flatMap((line) => {
     if (!line.includes('>') || line.startsWith('=') || DELETE.test(line)) return [line];
@@ -136,6 +139,14 @@ function named(lines: string[], board: Map<string, string>): string[] {
         // The same for a short name before the words.
         const id = part.includes(' ') && !/^[A-Z]/.test(part) ? words.get(first.toLowerCase()) ?? meant(first, words) : undefined;
         if (id) { changed = true; return id + part.slice(first.length); }
+        // A shape named by its words, then the words on the arrow: `a>Auth Server checks the password`.
+        // The longest name that fits, and only where small letters follow, so a longer name stays its own.
+        const parted = part.split(' ');
+        for (let n = parted.length - 1; n > 0; n--) {
+          const start = parted.slice(0, n).join(' '), rest = parted.slice(n).join(' ');
+          const known = words.get(start.toLowerCase());
+          if (known && /^[a-z]/.test(rest)) { changed = true; return `${known} ${rest}`; }
+        }
       }
       const key = idOf(part);
       // A name of several words that was never declared becomes a box. A lone unknown id stays unknown.
@@ -149,6 +160,15 @@ function named(lines: string[], board: Map<string, string>): string[] {
   });
 }
 
+/** Reasons written under the first note, without its `=`. */
+function noted(lines: string[]): string[] {
+  let under = false;
+  return lines.map((line) => {
+    under ||= line.startsWith('=');
+    return under && /^Why\b.+:/.test(line) ? `= ${line}` : line;
+  });
+}
+
 export function tidy(reply: string, board = new Map<string, string>()): string[] {
-  return named(inline(apart(clean(reply).flatMap(separate), board)), board).map((line) => line.trim());
+  return noted(named(inline(apart(clean(reply).flatMap(separate), board)), board).map((line) => line.trim()));
 }

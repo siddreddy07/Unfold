@@ -16,6 +16,8 @@ const EDGE = /^([A-Za-z_]\w*(?:\s*>\s*[A-Za-z_]\w*)+)(?:\s+(.+))?$/;
 const NOTE = /^=\s*(.+)$/;
 const KIND = { '[': 'rect', '(': 'ellipse', '{': 'diamond' } as const;
 const NOTE_FONT = 20;
+/** What a formula is made of: element symbols (and R and X for any group), counts, charges and bonds. JWT is not one. */
+const FORMULA = /^(?:A[lrsgutcm]|B[aeihrk]?|C[aroudsnlefm]?|D[ysb]|E[urs]|F[erlm]?|G[aed]|H[efgos]?|I[nr]?|Kr?|L[iauvr]|M[gnotcd]|N[aeibdhop]?|O[sg]?|P[dtbormua]?|R[abehfgnu]?|S[icernbgm]?|T[ahebicmls]|U|V|W|X[e]?|Yb?|Z[nr]|\d|[()[\]^+\-=≡·.*\s₀-₉⁺⁻→])+$/;
 /** The most sentences written under a drawing. */
 const NOTES = 3;
 const FONT = 22, GAP_X = 92, GAP_Y = 44, BAND_GAP = 100;
@@ -89,7 +91,7 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
         // `a[C2H5OH | Ethanol]`: a formula over its name, with no box.
         const [top, ...name] = words.split('|').map((s) => s.trim());
         // Ordinary words either side of a | are not a formula, and keep their box.
-        const bare = words.includes('|') && !/[a-z]{2}/.test(top);
+        const bare = words.includes('|') && FORMULA.test(top);
         const text = bare ? [formula(top), name.join(' ')].filter(Boolean).join('\n') : words.replace(/\s*\|\s*/g, ' ').trim();
         const m = measureText(text, FONT);
         const n: Node = bare
@@ -166,7 +168,9 @@ export function diagramBuilder(base: El[], known: Known, style: Style, centre: P
       const reverse = edges.has(`${edge.b}>${edge.a}`) || kept.some((e) => e.start === b.id && e.end === a.id);
       const back = nodes.has(edge.a) && nodes.has(edge.b) && depth.get(edge.b)! <= depth.get(edge.a)!;
       const solid = [...kept.filter((e) => !isLinear(e) && e !== a && e !== b), ...shapes.filter((e) => e !== a && e !== b)];
-      const bend = back || reverse || crosses(a, b, solid) ? around(a, b, solid) ?? (reverse ? 60 : undefined) : undefined;
+      // The same bend the other way round is the other side, so a pair never lies on top of itself.
+      const twin = reverse ? [...arrows, ...kept].find((e) => e.start === b.id && e.end === a.id)?.bend : undefined;
+      const bend = twin || (back || reverse || crosses(a, b, solid) ? around(a, b, solid) ?? (reverse ? 60 : undefined) : undefined);
       arrows.push({ ...style, fill: 'none', ...mark(key), kind: 'arrow', angle: 0, ...geo, start: a.id, end: b.id, text: edge.text, fontSize: 18, ...(bend && { bend }) });
     }
     // The notes sit under the whole of what was just drawn.

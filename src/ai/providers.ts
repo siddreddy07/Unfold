@@ -108,7 +108,9 @@ function failure(name: string, model: string, status: number, header: string | n
 
 const unreachable = (name: string) => new AiError('network', navigator.onLine ? `Could not reach ${name}` : 'You are offline');
 
-export interface Ask { id: ProviderId; key: string; model: string; system: string; user: string; signal: AbortSignal; onText(delta: string): void }
+export interface Ask { id: ProviderId; key: string; model: string; system: string; user: string; signal: AbortSignal; onText(delta: string): void;
+  /** Worth more thought: a drawing, where Groq's least left boxes and steps out. */
+  careful?: boolean }
 export interface Usage { tokensIn: number; tokensOut: number }
 
 export function stream(ask: Ask): Promise<Usage> {
@@ -213,7 +215,7 @@ async function claude({ key, model, system, user, signal, onText }: Ask): Promis
   }
 }
 
-async function compatible({ id, key, model, system, user, signal, onText }: Ask): Promise<Usage> {
+async function compatible({ id, key, model, system, user, signal, onText, careful }: Ask): Promise<Usage> {
   const { name, base, extra } = PROVIDERS[id];
   const post = (more: Record<string, unknown>) => fetch(`${base}/chat/completions`, {
     method: 'POST', signal,
@@ -226,7 +228,7 @@ async function compatible({ id, key, model, system, user, signal, onText }: Ask)
     }),
   }).catch((error) => { throw signal.aborted ? error : unreachable(name); });
 
-  let res = await post(extra ?? {});
+  let res = await post({ ...extra, ...(careful && id === 'groq' && { reasoning_effort: 'medium' }) });
   // Another model of the same provider may not take the speed settings.
   if (res.status === 400 && extra && /reasoning/i.test(await res.clone().text())) res = await post({});
   if (!res.ok || !res.body) throw failure(name, model, res.status, res.headers.get('retry-after'), await res.text());

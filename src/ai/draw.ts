@@ -6,11 +6,17 @@ OUTPUT: only these lines. No prose, no code fence.
 a[Label]   box: a part or a step
 a(Label)   oval: a person, or where it ends
 a{Label}   diamond: a yes/no choice
-a>b label  arrow; the words come after a space, never after another >
+a>b label  arrow, between ids (never labels); the words come after a space, never after another >
 a>b>c      a chain of arrows
 = text     a sentence written under the drawing
 -a   -a>b  delete a shape or an arrow
-Declare a shape before any arrow uses it. Short unique ids. Labels of 1 to 4 words.
+Declare a shape before any arrow uses it. Every shape gets its own id: a, b, c, d, never the same one twice. Labels of 1 to 4 words.
+Example:
+a(User)
+b[Login page]
+c[Server]
+a>b types password
+b>c sends it
 
 THE REQUEST is raw speech: expect mishearings, fillers and self-corrections. Follow the final intent. If they dictate exact steps, draw exactly those.
 
@@ -40,6 +46,7 @@ export async function draw(
   let text = '', sent = 0;
   const usage = await stream({
     ...ask,
+    careful: true,
     system: SYSTEM,
     user: board ? `Board:\n${board}\n\nRequest: ${request}` : request,
     onText(delta) {
